@@ -36,8 +36,6 @@ The Arena Warden reference duplicates the Gladiator job and uses the distinct ID
 - The health reference mods change Gladiator to 18 HP and Butcher to 12 HP. Enabling them together preserves both changes. Disabling one restores that champion's health.
 - Arena Warden adds a thirteenth champion. In the headless game, the fifth Rogue button selected Arena Warden, who entered battle at 16/16 HP.
 - A fresh game without Arena Warden restored the 12-champion roster.
-- A Steam launch on macOS logged all three reference mods. Visible team selection and real input need their own checks.
-
-The headless results came from a disposable macOS game copy. Use the headless runner for game-state checks. Use the visible game for layout and input checks.
+- A Steam launch on macOS logged all three reference mods. The player confirmed the HP changes, Arena Warden selection and battle entry in the visible game.
 
 On Apple Silicon, the patched loader created fresh saves with mode `0644`. In two isolated tests, Continue reopened the same battle after a full game restart. The two tests used zero mods and all three samples.
