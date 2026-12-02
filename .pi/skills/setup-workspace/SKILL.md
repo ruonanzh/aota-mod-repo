@@ -1,6 +1,6 @@
 ---
 name: setup-workspace
-description: 'Use on first use, after a machine change, or when the player asks whether the game path and GDPatch are ready.'
+description: 'Use for initial setup, after the game path or machine changes, or when the player asks whether the workspace is ready.'
 ---
 
 # Get the workspace ready
@@ -14,13 +14,16 @@ Find the game yourself first. Ask for the game directory only when discovery fai
 | Item | Default |
 |---|---|
 | Game directory | Run `try_set_game_dir` with no arguments. It scans the Steam libraries. |
-| GDPatch runtime | Run `check_runtime` after recording the game path. |
+| GDPatch runtime | Run `check_runtime` after `check_game_paths` returns PASS. |
 
 ## 2. Steps
 
+During setup, run each step separately. Wait for its result before starting the next step.
+
 1. Run `try_set_game_dir`. If discovery fails, ask for the install directory and record it with `set_game_dir`.
-2. Run `check_game_paths` to check the recorded game path. It writes nothing.
-3. Run `check_runtime`. If it reports missing setup, run `install_runtime` and repeat `check_runtime` after installation.
+2. Once the path is recorded or confirmed, run `check_game_paths` without arguments. This checks both recorded paths together.
+3. If the path check fails, follow its recovery instruction and repeat the check.
+4. Only after `check_game_paths` returns PASS, run `check_runtime`. If setup is missing, run `install_runtime` and check the runtime again.
 
 If `install_runtime` reports a Steam launch option to apply, use the exact value it supplies. Preserve unrelated options. Run `check_runtime` again after the change. An empty active mods directory is valid.
 
