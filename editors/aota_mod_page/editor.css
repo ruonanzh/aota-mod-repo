@@ -1,0 +1,260 @@
+/* Attack of the Astrals mod-page editor. Follows the host theme through body[data-theme]. */
+:root {
+  /* The host overrides this font stack through editor:init and editor:theme. */
+  --app-font: "Departure Mono", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", monospace;
+  --bg: #ffffff;
+  --fg: #1c1c1e;
+  --muted: #6b6b70;
+  --border: #d8d8dc;
+  --panel: #f6f6f8;
+  --accent: #5ec8bd;
+  /* Keep editor controls visually distinct from generated page content. */
+  --chrome: #9de4dd;
+  --chrome-fg: #102c2c;
+  --chrome-border: #287c76;
+  --field: #f2fffd;
+  --field-border: #287c76;
+  --mark-comment: #ffd54a;
+  --mark-delete: #ff9c9c;
+  --mark-replace: #8ecbff;
+}
+body[data-theme="dark"] {
+  --bg: #1b1b1d;
+  --fg: #e8e8ea;
+  --muted: #9a9aa0;
+  --border: #34343a;
+  --panel: #232327;
+  --accent: #67d0c6;
+  --chrome: #7adbd2;
+  --chrome-fg: #102c2c;
+  --chrome-border: #4b9d96;
+  --field: #122d30;
+  --field-border: #7adbd2;
+  --mark-comment: #a37b12;
+  --mark-delete: #8a3a3a;
+  --mark-replace: #2f5b85;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--fg);
+  font: 13px/1.6 var(--app-font);
+}
+
+#bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 2px solid var(--chrome-border);
+  background: var(--chrome);
+  color: var(--chrome-fg);
+  flex: 0 0 auto;
+}
+
+.spacer {
+  flex: 1;
+}
+
+#state,
+#count {
+  color: var(--chrome-fg);
+  font-weight: 600;
+}
+
+button {
+  font: inherit;
+  color: var(--fg);
+  background: var(--field);
+  border: 1px solid var(--chrome-border);
+  border-radius: 5px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+/* Secondary actions use a bright fill and dark text. */
+#reload,
+#remove,
+#promptCancel {
+  background: var(--accent);
+  border-color: var(--chrome-border);
+  color: #102c2c;
+  font-weight: 700;
+}
+
+#reload:hover,
+#remove:hover,
+#promptCancel:hover {
+  filter: brightness(1.08);
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#scroll {
+  position: relative; /* the mark toolbar is positioned against this box, and scrolls with it */
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 24px 32px 96px;
+}
+
+.page {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.page :is(h1, h2, h3) {
+  line-height: 1.25;
+}
+
+.page :is(img, svg) {
+  max-width: 100%;
+  height: auto;
+}
+
+.page table {
+  border-collapse: collapse;
+}
+
+.page :is(th, td) {
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+}
+
+.page mark[data-comment] {
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+.page mark[data-kind="comment"] {
+  background: var(--mark-comment);
+}
+
+.page mark[data-kind="delete"] {
+  background: var(--mark-delete);
+  text-decoration: line-through;
+}
+
+.page mark[data-kind="replace"] {
+  background: var(--mark-replace);
+}
+
+#toolbar button[data-kind="comment"] {
+  background: #ff9d00;
+  border-color: #b26a00;
+  color: #1a0f00;
+  font-weight: 700;
+}
+
+#toolbar button[data-kind="delete"] {
+  background: #ff4d4d;
+  border-color: #b32b2b;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+#toolbar button[data-kind="replace"] {
+  background: #2f9bff;
+  border-color: #1a6bb5;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* Primary actions use a darker fill and light text. */
+#save:not(:disabled),
+#promptAdd {
+  background: #166662;
+  border-color: #0e514d;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* Give text controls useful dimensions. Page styles can override these values. */
+.page textarea {
+  width: 100%;
+  min-height: 4.5em;
+  resize: vertical;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.page input[type="text"],
+.page input:not([type]) {
+  min-width: 28ch;
+}
+
+#toolbar {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--chrome);
+  color: var(--chrome-fg);
+  border: 1px solid var(--chrome-border);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 32%);
+}
+
+#prompt {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 380px;
+  padding: 10px 12px;
+  background: var(--chrome);
+  color: var(--chrome-fg);
+  border: 2px solid var(--chrome-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 26px rgb(0 0 0 / 34%);
+}
+
+#prompt label {
+  color: var(--chrome-fg);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#promptButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+#prompt input {
+  font: inherit;
+  color: var(--fg);
+  background: var(--field);
+  border: 2px solid var(--chrome-border);
+  border-radius: 5px;
+  padding: 5px 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}

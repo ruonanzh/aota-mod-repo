@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "modType": "godot-gdscript",
+  "game": {
+    "name": "Attack of the Astrals",
+    "steamAppId": "3991790",
+    "platforms": [
+      "mac",
+      "windows"
+    ],
+    "installDirHint": {
+      "mac": "~/Library/Application Support/Steam/steamapps/common/Attack of the Astrals",
+      "windows": "C:/Program Files (x86)/Steam/steamapps/common/Attack of the Astrals"
+    },
+    "executable": {
+      "mac": "astrals_game.app/Contents/MacOS/Attack of the Astrals",
+      "windows": "astrals_game.exe"
+    }
+  },
+  "loader": "gdpatch",
+  "entry": {
+    "manifestFile": "gdpatch_mod.toml"
+  },
+  "modInstall": {
+    "relativeTo": "gameDir",
+    "path": {
+      "mac": "astrals_game.app/Contents/MacOS/GDPatch/mods",
+      "windows": "GDPatch/mods"
+    }
+  },
+  "artifacts": {
+    "manifest": "gdpatch_mod.toml",
+    "script": "data/gdpatch/mods/<mod_id>/mod.gd"
+  },
+  "workshop": {
+    "supported": false
+  },
+  "runtime": {
+    "version": "0.2.4",
+    "vendorDir": "vendor/gdpatch",
+    "platforms": {
+      "mac": {
+        "loaderFile": "libgdpatch_loader.dylib",
+        "loaderPath": "astrals_game.app/Contents/MacOS/GDPatch/libgdpatch_loader.dylib",
+        "sha256": "765095e3a38370cd10720c011a60bc44877c951c180938ced0e396acce6ed902",
+        "launcherPath": "GDPatchLauncher.app"
+      },
+      "windows": {
+        "loaderFile": "gdpatch_loader.dll",
+        "loaderPath": "winmm.dll",
+        "sha256": "c084a385777e2fb38bbd1c2370fd0411d4d2470693c1c87bfe98a83370fde7b0"
+      }
+    }
+  }
+}

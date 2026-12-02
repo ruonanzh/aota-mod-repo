@@ -1,0 +1,278 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const toolSource = process.env.AOTA_TOOL_SOURCE ?? root;
+const configPath = join(root, "mod-repo.json");
+const config = JSON.parse(readFileSync(configPath, "utf8"));
+const platform = process.platform === "win32" ? "windows" : "mac";
+const manifest = 'id = "arena_warden"\n[meta]\nname = "Arena Warden"\nversion = "dev"\n';
+const script = "data/gdpatch/mods/arena_warden/mod.gd";
+
+function write(file, value) {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, value);
+}
+
+function setup(t) {
+  const dir = mkdtempSync(join(tmpdir(), "aota-mod-tools-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const part of [".pi/extensions", ".pi/lib", "scripts/dev-harness.mjs"]) {
+    mkdirSync(dirname(join(dir, part)), { recursive: true });
+    cpSync(join(toolSource, part), join(dir, part), { recursive: true });
+  }
+  const dependency = join(toolSource, "vendor", "smol-toml");
+  if (existsSync(dependency)) {
+    mkdirSync(join(dir, "vendor"));
+    cpSync(dependency, join(dir, "vendor", "smol-toml"), { recursive: true });
+  }
+  if (toolSource !== root) {
+    // The unmodified donor harness needs a module directory at Bun startup.
+    write(
+      join(dir, "node_modules", "typebox", "package.json"),
+      JSON.stringify({ name: "typebox", type: "module", main: "index.js" }),
+    );
+    write(join(dir, "node_modules", "typebox", "index.js"), "export const Type = {};");
+  }
+  cpSync(configPath, join(dir, "mod-repo.json"));
+  const game = join(dir, "game");
+  const mods = join(game, config.modInstall.path[platform]);
+  const disabled = join(dirname(mods), "disabled");
+  const source = join(dir, "your_mods", "player-choice");
+  const record = join(source, ".pi-mod.json");
+  const target = join(mods, "arena_warden");
+  const inactive = join(disabled, "arena_warden");
+  const state = join(dir, ".gamer-agent.local.json");
+  write(join(game, config.game.executable[platform]), "");
+  mkdirSync(mods, { recursive: true });
+  mkdirSync(disabled);
+  write(state, JSON.stringify({ gameDir: game, modInstallDir: mods }));
+  write(join(source, "gdpatch_mod.toml"), manifest);
+  write(join(source, script), "extends Node\n");
+  write(join(source, ".preview", "page.modpage.html"), "preview");
+  write(join(source, "README.md"), "source notes");
+  const invoke = (extension, tool, modDir = source) => {
+    const out = execFileSync(
+      "bun",
+      ["scripts/dev-harness.mjs", `.pi/extensions/${extension}.ts`, tool, JSON.stringify({ modDir })],
+      { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+    );
+    const [content, details] = out.split("--- details ---\n");
+    return { content, details: JSON.parse(details) };
+  };
+  return {
+    dir, game, mods, disabled, source, record, target, inactive, state,
+    validate: (modDir) => invoke("mod-lint", "validate_mod", modDir),
+    install: (modDir) => invoke("mod-install", "install_mod", modDir),
+  };
+}
+
+function assertPass({ content, details }) {
+  assert.equal(details.ok, true, content);
+  assert.match(content, /^PASS:/m);
+  assert.doesNotMatch(content, /^NEXT:/m);
+}
+
+function assertFail({ content, details }) {
+  assert.equal(details.ok, false, content);
+  assert.match(content, /^FAIL:/m);
+  assert.match(content, /^NEXT:/m);
+}
+
+test("validate and install the loose layout through the registered tools", t => {
+  const s = setup(t);
+  assertPass(s.validate("your_mods/player-choice"));
+  assertPass(s.install());
+  assert.equal(readFileSync(join(s.target, script), "utf8"), "extends Node\n");
+  assert.equal(readFileSync(join(s.target, "gdpatch_mod.toml"), "utf8"), manifest);
+  assert.equal(existsSync(join(s.target, ".preview")), false);
+  assert.equal(existsSync(join(s.target, "README.md")), false);
+  assert.equal(JSON.parse(readFileSync(s.record, "utf8")).installedDir, "arena_warden");
+});
+
+test("keep unrelated mods and both forms of disablement across reinstalls", t => {
+  const s = setup(t);
+  const unrelated = join(s.mods, "other", "gdpatch_mod.toml");
+  write(unrelated, 'id = "other"\n');
+  assertPass(s.install());
+  renameSync(s.target, s.inactive);
+  const marker = join(s.inactive, "gdpatch_disabled");
+  write(marker, "");
+  write(join(s.source, script), "extends Node\n# second\n");
+  assertPass(s.install());
+  assert.equal(existsSync(s.target), false);
+  assert.equal(readFileSync(join(s.inactive, script), "utf8"), "extends Node\n# second\n");
+  assert.equal(existsSync(marker), true);
+  renameSync(s.inactive, s.target);
+  write(join(s.source, script), "extends Node\n# third\n");
+  const installed = s.install();
+  assertPass(installed);
+  assert.match(installed.content, /disabled/i);
+  assert.equal(readFileSync(join(s.target, script), "utf8"), "extends Node\n# third\n");
+  assert.equal(existsSync(join(s.target, "gdpatch_disabled")), true);
+  assert.equal(readFileSync(unrelated, "utf8"), 'id = "other"\n');
+});
+
+test("adopt an identical installation and protect changed or extra files", t => {
+  const s = setup(t);
+  write(join(s.target, "gdpatch_mod.toml"), manifest);
+  write(join(s.target, script), "extends Node\n");
+  assertPass(s.install());
+  const extra = join(s.target, "notes.txt");
+  write(extra, "player notes");
+  write(join(s.source, script), "extends Node\n# updated\n");
+  assertFail(s.install());
+  assert.equal(readFileSync(extra, "utf8"), "player notes");
+  assert.equal(readFileSync(join(s.target, script), "utf8"), "extends Node\n");
+  rmSync(extra);
+  assertPass(s.install());
+  assert.equal(readFileSync(join(s.target, script), "utf8"), "extends Node\n# updated\n");
+});
+
+test("reject duplicate IDs, occupied paths, and a spoofed recorded mods directory", t => {
+  const s = setup(t);
+  const duplicate = join(s.mods, "different-name");
+  write(join(duplicate, "gdpatch_mod.toml"), manifest);
+  assertFail(s.install());
+  assert.equal(existsSync(s.target), false);
+  rmSync(duplicate, { recursive: true });
+  write(s.target, "keep me");
+  assertFail(s.install());
+  assert.equal(readFileSync(s.target, "utf8"), "keep me");
+  rmSync(s.target);
+  const fake = join(s.dir, "fake");
+  mkdirSync(fake);
+  write(s.state, JSON.stringify({ gameDir: s.game, modInstallDir: fake }));
+  assertPass(s.install());
+  assert.equal(existsSync(join(fake, "arena_warden")), false);
+});
+
+test("reject symlinked artifacts and destinations without writing through them", t => {
+  const s = setup(t);
+  const external = join(s.dir, "external");
+  mkdirSync(external);
+  const sentinel = join(external, "untouched.txt");
+  write(sentinel, "untouched");
+  symlinkSync(external, s.target, "junction");
+  assertFail(s.install());
+  assert.equal(readFileSync(sentinel, "utf8"), "untouched");
+  rmSync(s.target);
+  if (platform !== "windows") symlinkSync(sentinel, join(s.mods, "unrelated-file-link"), "file");
+  assertPass(s.install());
+  rmSync(s.target, { recursive: true });
+  const data = join(s.source, "data");
+  rmSync(data, { recursive: true });
+  symlinkSync(external, data, "junction");
+  assertFail(s.validate());
+  assertFail(s.install());
+  assert.equal(existsSync(s.target), false);
+});
+
+test("validate standard Lua, loose scene, and PCK layouts without running mod code", t => {
+  const s = setup(t);
+  rmSync(join(s.source, "data"), { recursive: true });
+  write(join(s.source, "patcher.lua"), "error('must not execute during validation')\n");
+  assertPass(s.validate());
+  rmSync(join(s.source, "patcher.lua"));
+  write(join(s.source, script.replace(/\.gd$/, ".tscn")), "[gd_scene format=3]\n");
+  assertPass(s.validate());
+  rmSync(join(s.source, "data"), { recursive: true });
+  const pack = Buffer.alloc(112);
+  pack.write("GDPC");
+  pack.writeUInt32LE(2, 4);
+  pack.writeUInt32LE(4, 8);
+  write(join(s.source, "data.pck"), pack);
+  assertPass(s.validate());
+  assertPass(s.install());
+  assert.deepEqual(readFileSync(join(s.target, "data.pck")), pack);
+});
+
+test("reject malformed TOML, unsafe IDs, missing artifacts, and invalid PCK headers", t => {
+  const s = setup(t);
+  const file = join(s.source, "gdpatch_mod.toml");
+  for (const invalid of [
+    'id = "arena_warden"\n[meta\n',
+    'id = "arena_warden"\nid = "second"\n',
+    'id = "../other"\n',
+    'id = "gdpatch"\n',
+    'id = "arena_warden"\n[meta]\nversion = 1\n',
+  ]) {
+    write(file, invalid);
+    assertFail(s.validate());
+  }
+  write(file, manifest);
+  rmSync(join(s.source, "data"), { recursive: true });
+  assertFail(s.validate());
+  write(join(s.source, "data.pck"), Buffer.alloc(112));
+  assertFail(s.validate());
+  assertFail(s.install());
+  assert.equal(existsSync(s.target), false);
+});
+
+test("return a prerequisite failure for absent runtime directories and throw on bad modDir", t => {
+  const s = setup(t);
+  rmSync(s.disabled, { recursive: true });
+  assertFail(s.install());
+  assert.equal(existsSync(s.disabled), false);
+  assert.throws(() => s.validate("your_mods/missing"), /INVALID_MOD_DIR/);
+  assert.throws(() => s.install("your_mods/missing"), /INVALID_MOD_DIR/);
+});
+
+test("reject unsafe paths in the workspace install record before changing game files", t => {
+  const s = setup(t);
+  assertPass(s.install());
+  const outside = join(s.dir, "outside");
+  const file = join(outside, "untouched");
+  write(file, "untouched");
+  rmSync(s.record);
+  symlinkSync(outside, s.record, "junction");
+  write(join(s.source, script), "extends Node\n# updated\n");
+  assertFail(s.install());
+  assert.equal(readFileSync(file, "utf8"), "untouched");
+  assert.equal(readFileSync(join(s.target, script), "utf8"), "extends Node\n");
+});
+
+test("reject a copied entry whose namespace still uses a different ID", t => {
+  const f = setup(t);
+  write(join(f.source, "gdpatch_mod.toml"), 'id = "new_champion"\n');
+  assertFail(f.validate());
+  assertFail(f.install());
+  assert.equal(existsSync(join(f.mods, "new_champion")), false);
+});
+
+test("adopt an identical mod with a legacy workspace install record", t => {
+  const f = setup(t);
+  write(join(f.target, "gdpatch_mod.toml"), manifest);
+  write(join(f.target, script), "extends Node\n");
+  write(f.record, JSON.stringify({ name: "arena_warden", installedDir: "arena_warden" }));
+  write(join(f.source, script), "extends Node\n# changed\n");
+  assertFail(f.install());
+  write(join(f.source, script), "extends Node\n");
+  assertPass(f.install());
+  assert.match(JSON.parse(readFileSync(f.record, "utf8")).artifactHash, /^[0-9a-f]{64}$/);
+});
+
+test("install_mod leaves the read-only reference tree untouched", t => {
+  const sample = setup(t);
+  const reference = join(sample.dir, "reference", "arena_warden");
+  cpSync(sample.source, reference, { recursive: true });
+  assertPass(sample.validate(reference));
+  assert.throws(() => sample.install(reference), /INVALID_MOD_DIR/);
+  assert.equal(existsSync(join(reference, ".pi-mod.json")), false);
+  assert.equal(existsSync(sample.target), false);
+});

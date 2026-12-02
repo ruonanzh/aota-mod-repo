@@ -1,0 +1,6 @@
+id = "arena_warden"
+
+[meta]
+name = "Arena Warden"
+version = "0.1.0"
+description = "Adds a playable champion with 16 health and the Gladiator skill set."

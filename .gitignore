@@ -1,0 +1,21 @@
+bin/
+obj/
+*.user
+.DS_Store
+# 本地状态（游戏目录等），不入库
+.gamer-agent.local.json
+node_modules/
+.pi-mod.json
+# Decompiled game and framework output lives only under the product data root.
+decompiled/
+# 依赖判定的测试用临时目录（中途崩掉时留下）
+.dep-check-*
+
+# 玩家写 mod 的输出区（被 mod-creator / validate_mod 使用），不入库
+your_mods/
+# 预览与原图目录（付费图片，不入库；原图默认落在 your_mods/<mod>/.preview/）
+.preview/
+
+# Local acceptance build outputs
+scripts/acceptance/libquiet_crash.dylib
+__pycache__/

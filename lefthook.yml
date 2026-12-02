@@ -1,0 +1,16 @@
+# Maintainer checks copied from the STS2 pre-commit workflow.
+pre-commit:
+  parallel: true
+  commands:
+    doc-refs:
+      run: node scripts/check-doc-refs.mjs
+    prompt-standard-en:
+      run: node scripts/check-prompt-standard-en.mjs
+    mod-page:
+      run: node scripts/test-mod-page.mjs
+    game-paths:
+      run: node --test scripts/test-game-paths.mjs
+    runtime:
+      run: node --test scripts/test-runtime.mjs scripts/test-steam-option.mjs
+    mod-install:
+      run: node --test scripts/test-mod-install.mjs
