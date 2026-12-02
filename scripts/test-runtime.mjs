@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import {
+import fs, {
   chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
   readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync,
 } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { after, test } from "node:test";
@@ -68,8 +69,10 @@ const loaderPaths = {
 const accountId = "17";
 const account = "76561197960265745";
 const otherAccount = "76561197960265746";
-const bytes = "stand-in for the official GDPatch asset";
+const bytes = "stand-in for the bundled GDPatch asset";
 const sha256 = createHash("sha256").update(bytes).digest("hex");
+const previousBytes = "stand-in for the previous GDPatch asset";
+const previousSha256 = createHash("sha256").update(previousBytes).digest("hex");
 const appId = "3991790";
 const shellQuote = (text) => '"' + text.replace(/["\\$`]/g, "\\$&") + '"';
 const vdfOption = (option, id = appId) => [
@@ -112,6 +115,8 @@ function fixture(platform) {
         loaderFile: loaderNames[platform],
         loaderPath: loaderPaths[platform],
         sha256,
+        previousSha256,
+        buildLabel: "AOTA macOS save fix",
         ...(platform === "mac" ? { launcherPath: "GDPatchLauncher.app" } : {}),
       },
     } },
@@ -199,6 +204,123 @@ testMac("macOS launch readiness ignores another account and rejects ambiguous ac
   assert.equal((await f.check()).details.ok, false);
 });
 
+testMac("macOS checks and upgrades the previous loader without touching mods or saves", async () => {
+  const f = fixture("mac");
+  write(f.localConfig, vdfOption(f.launcherOption));
+  assert.match((await f.install()).text, /^PASS:/);
+  write(f.loader, previousBytes);
+  const kept = [
+    [join(f.mods, "active", "gdpatch_mod.toml"), "enabled"],
+    [join(f.disabled, "inactive", "gdpatch_mod.toml"), "disabled"],
+    [join(f.cwd, "saves", "player_run.save"), "existing save"],
+  ];
+  for (const [path, content] of kept) write(path, content);
+  const config = readFileSync(f.localConfig);
+  const state = readFileSync(f.statePath);
+  const before = lstatSync(f.loader);
+
+  const checked = await f.check();
+  assert.match(checked.text, /^FAIL:/);
+  assert.match(checked.text, /update/i);
+  assert.match(checked.text, /NEXT:.*install_runtime/);
+  assert.deepEqual(checked.details.changed, []);
+  assert.equal(readFileSync(f.loader, "utf8"), previousBytes);
+  assert.equal(lstatSync(f.loader).ino, before.ino);
+
+  const installed = await f.install();
+  assert.match(installed.text, /^PASS: GDPatch 0\.2\.4 \(AOTA macOS save fix\)/);
+  assert.doesNotMatch(installed.text, /disposable save/);
+  assert.deepEqual(installed.details.changed, [f.loader]);
+  assert.equal(readFileSync(f.loader, "utf8"), bytes);
+  const updated = lstatSync(f.loader);
+  assert.notEqual(updated.ino, before.ino);
+  assert.equal((await f.check()).details.ok, true);
+  assert.deepEqual((await f.install()).details.changed, []);
+  assert.equal(lstatSync(f.loader).ino, updated.ino);
+  assert.equal(lstatSync(f.loader).mtimeMs, updated.mtimeMs);
+  assert.deepEqual(readFileSync(f.localConfig), config);
+  assert.deepEqual(readFileSync(f.statePath), state);
+  for (const [path, content] of kept) assert.equal(readFileSync(path, "utf8"), content);
+});
+
+testMac("macOS preserves unknown, linked and previous loaders when replacement is unsafe", async () => {
+  const f = fixture("mac");
+  write(f.loader, "foreign loader");
+  assert.match((await f.install()).text, /mismatch/i);
+  assert.equal(readFileSync(f.loader, "utf8"), "foreign loader");
+
+  rmSync(f.loader);
+  const target = join(f.cwd, "outside-game", "previous-loader");
+  write(target, previousBytes);
+  symlinkSync(target, f.loader);
+  assert.match((await f.install()).text, /symbolic link/i);
+  assert.equal(lstatSync(f.loader).isSymbolicLink(), true);
+  assert.equal(readFileSync(target, "utf8"), previousBytes);
+
+  rmSync(f.loader);
+  write(f.loader, previousBytes);
+  write(f.vendorLoader, "corrupt bundled loader");
+  assert.match((await f.install()).text, /Bundled asset.*SHA-256 mismatch/i);
+  assert.equal(readFileSync(f.loader, "utf8"), previousBytes);
+  assert.equal(existsSync(f.mods), false);
+  assert.equal(existsSync(f.launcher), false);
+});
+
+testMac("macOS rechecks the installed loader after staging the upgrade", async () => {
+  for (const replacement of [bytes, "concurrent foreign loader"]) {
+    const f = fixture("mac");
+    write(f.localConfig, vdfOption(f.launcherOption));
+    assert.match((await f.install()).text, /^PASS:/);
+    write(f.loader, previousBytes);
+    const copyFileSync = fs.copyFileSync;
+    try {
+      fs.copyFileSync = function (source, ...args) {
+        copyFileSync(source, ...args);
+        if (source === f.vendorLoader) write(f.loader, replacement);
+      };
+      syncBuiltinESMExports();
+      const result = await f.install();
+      assert.equal(result.details.ok, replacement === bytes, result.text);
+      assert.deepEqual(result.details.changed, []);
+      assert.equal(readFileSync(f.loader, "utf8"), replacement);
+    } finally {
+      fs.copyFileSync = copyFileSync;
+      syncBuiltinESMExports();
+    }
+  }
+});
+
+testMac("macOS preserves a loader replaced while it was being checked for upgrade", async () => {
+  const f = fixture("mac");
+  write(f.localConfig, vdfOption(f.launcherOption));
+  assert.match((await f.install()).text, /^PASS:/);
+  write(f.loader, previousBytes);
+  const target = join(f.cwd, "outside-game", "previous-loader");
+  write(target, previousBytes);
+  const open = fs.openSync;
+  let loaderOpens = 0;
+  try {
+    fs.openSync = function (path, ...args) {
+      const fd = open(path, ...args);
+      if (path === f.loader && ++loaderOpens === 2) {
+        rmSync(f.loader);
+        symlinkSync(target, f.loader);
+      }
+      return fd;
+    };
+    syncBuiltinESMExports();
+    const result = await f.install();
+    assert.match(result.text, /^FAIL:/);
+    assert.match(result.text, /symbolic link/i);
+    assert.deepEqual(result.details.changed, []);
+    assert.equal(lstatSync(f.loader).isSymbolicLink(), true);
+    assert.equal(readFileSync(target, "utf8"), previousBytes);
+  } finally {
+    fs.openSync = open;
+    syncBuiltinESMExports();
+  }
+});
+
 testMac("macOS preserves a foreign launcher and reports a modified launch script", async () => {
   const f = fixture("mac");
   write(f.launcherExe, "foreign launcher");
@@ -220,7 +342,7 @@ testMac("macOS preserves a foreign launcher and reports a modified launch script
 test("Windows copies the pinned loader to winmm.dll and fills missing directories only", async () => {
   const f = fixture("windows");
   assert.match((await f.check()).text, /^FAIL:/);
-  assert.match((await f.install()).text, /^PASS:/);
+  assert.match((await f.install()).text, /^PASS: GDPatch 0\.2\.4 files are ready\./);
   assert.match((await f.check()).text, /^PASS:/);
   assert.equal(readFileSync(f.loader, "utf8"), bytes);
   write(join(f.mods, "player-mod", "keep.txt"), "mod data");
@@ -234,12 +356,12 @@ test("Windows copies the pinned loader to winmm.dll and fills missing directorie
   assert.deepEqual(readdirSync(f.disabled), []);
 });
 
-test("Windows preserves a foreign DLL, and a corrupt bundled DLL does not install", async () => {
+test("Windows preserves a DLL with the previous checksum and rejects a corrupt bundled DLL", async () => {
   const f = fixture("windows");
-  write(f.loader, "foreign DLL");
+  write(f.loader, previousBytes);
   assert.ok((await f.check()).text.includes(f.loader));
   assert.match((await f.install()).text, /^FAIL:/);
-  assert.equal(readFileSync(f.loader, "utf8"), "foreign DLL");
+  assert.equal(readFileSync(f.loader, "utf8"), previousBytes);
   assert.equal(existsSync(f.mods), false);
   rmSync(f.loader);
   write(f.vendorLoader, "corrupt vendor DLL");

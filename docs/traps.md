@@ -10,8 +10,8 @@
 | Validation passes but the game result differs | Check loading and behavior separately with `mod-installer`. |
 | A run with Arena Warden fails to resume | Keep the mod enabled and check whether the existing run file is readable. |
 
-On build `27047438`, a new macOS run saved without GDPatch had mode `0644`. The same test with GDPatch 0.2.4 and zero mods produced mode `0100`. The player could read the first file only. The problem also occurred with individual sample mods. Use disposable saves while this issue remains open.
+The original upstream macOS loader could create unreadable files even with zero mods. Run `check_runtime` to identify that build, then use `install_runtime` to upgrade it. The fix preserves the requested mode when creating new files. Existing saves keep their original permissions.
 
-The game restored `ARENA_WARDEN_JOB` after the owner read permission was restored on an isolated save. Keep the mod enabled when resuming a run that contains the champion.
+If an older save still fails, check its owner permissions before changing it. Keep Arena Warden enabled when resuming a run that contains the champion.
 
 The app checks the active mod directory for its installation indicator. A mod moved to `disabled/` can appear uninstalled there. The installer checks both directories.

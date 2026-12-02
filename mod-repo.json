@@ -42,7 +42,9 @@
       "mac": {
         "loaderFile": "libgdpatch_loader.dylib",
         "loaderPath": "astrals_game.app/Contents/MacOS/GDPatch/libgdpatch_loader.dylib",
-        "sha256": "765095e3a38370cd10720c011a60bc44877c951c180938ced0e396acce6ed902",
+        "sha256": "46946d6260d82760c67c9128c26d5d3ba6c20269a67005764a99c568f908c1b9",
+        "previousSha256": "765095e3a38370cd10720c011a60bc44877c951c180938ced0e396acce6ed902",
+        "buildLabel": "AOTA macOS save fix",
         "launcherPath": "GDPatchLauncher.app"
       },
       "windows": {

@@ -28,4 +28,4 @@ data/gdpatch/mods/<mod_id>/mod.gd
 
 Start with `setup-workspace`, then use `mod-creator` or `mod-installer` as appropriate. Use `mod-page` for design choices and summaries.
 
-The three samples passed the team picker on Apple Silicon, Steam build `27047438`. Use a disposable save for this macOS build. GDPatch 0.2.4 can create a run file that the player cannot read on restart. See [failure checks](docs/traps.md). Native Windows installation and gameplay still need acceptance.
+The three samples passed the team picker on Apple Silicon, Steam build `27047438`. The bundled macOS loader includes the AOTA save fix. Fresh runs resumed through Continue with zero mods and with all three samples enabled. See [failure checks](docs/traps.md) for older saves. Native Windows installation and gameplay still need acceptance.

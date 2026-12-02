@@ -14,3 +14,5 @@ pre-commit:
       run: node --test scripts/test-runtime.mjs scripts/test-steam-option.mjs
     mod-install:
       run: node --test scripts/test-mod-install.mjs
+    macos-save-mode:
+      run: node --test scripts/test-macos-save-mode.mjs

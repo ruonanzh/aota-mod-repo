@@ -39,3 +39,5 @@ The Arena Warden reference duplicates the Gladiator job and uses the distinct ID
 - A Steam launch on macOS logged all three reference mods. Visible team selection and real input need their own checks.
 
 The headless results came from a disposable macOS game copy. Use the headless runner for game-state checks. Use the visible game for layout and input checks.
+
+On Apple Silicon, the patched loader created fresh saves with mode `0644`. In two isolated tests, Continue reopened the same battle after a full game restart. The two tests used zero mods and all three samples.
