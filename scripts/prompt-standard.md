@@ -40,7 +40,7 @@ Code comments, quoted logs, build output, third-party licenses, and localized ga
 
 - `AGENTS.md` gives workspace boundaries and a directory map.
 - `docs/game.md` records the loader, reference resources, and measured game behavior.
-- `docs/traps.md` records symptoms and checks.
+- `docs/traps.md` records confirmed differences between guidance and observed game behavior. Include the build, the observation, and the evidence that distinguishes the cause.
 - SKILLs give triggers, inputs, procedures, and acceptance.
 - `scripts/` holds maintainer rules and tests.
 

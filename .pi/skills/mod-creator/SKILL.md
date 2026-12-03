@@ -1,40 +1,52 @@
 ---
 name: mod-creator
-description: 'Use when the player wants to create or change an AOTA mod. Research the original game, adapt a reference, and validate the result.'
+description: 'Use when the player asks to create or change an AOTA mod. Inspect the game, implement the change, validate it, and test it.'
 ---
 
 # Make a mod
 
-1. Describe what the player will do and what should change in the game. Identify who receives the change and when.
-2. For a research question, investigate and answer in the player's language. For a mod request, complete the following steps.
-3. Read [game facts](../../../docs/game.md#inspect-the-installed-game). Use the recorded game directory. If it is missing, follow `setup-workspace`.
-4. Find the English game term. Call `inspect_game_code` with `action="translate"`, the player's visible text in `query`, and the game catalog in `locale`. Compare the English `msgid`, localized text, and context. If the phrase has no match, try one distinctive word.
-5. Find an original behavior close to the request. Search its English name with `action="search"`. Open a matching resource with `action="read"` and its exact `path`. Follow the script and resource references. For a mod-created name, first read that mod's reference or bound source.
-6. Trace how the game uses the resource. Search a distinctive field or function name. Read the matching caller around that name. Check the selection condition, owner, and effect. For saved content, also find how the game restores its ID. Record the pack fingerprint and the relevant paths or functions.
-7. Choose a working example. `reference/gladiator_health/` changes one existing field. `reference/arena_warden/` adds resources, registers them, and supplies localized text. Reuse only the behavior the request needs.
-8. If no directory is bound, call `create_mod_folder` before the first write. Reuse an existing binding. Use `mod-page` for the proposal. Wait for the player's confirmation before writing mod files.
-9. Implement inside the bound directory. Match the manifest ID to the entry directory. Duplicate shared data before changing it for one owner. Keep existing save IDs when extending a mod.
-10. Run `validate_mod` on the bound directory. Fix each reported issue. For installation, follow `mod-installer` after validation passes.
-11. Check loading, exercise the requested behavior, and test a case where it should leave the original behavior intact. For persisted changes, check a cold restart. Record the observed value before and after the change. Mark untested gameplay and cold restores as pending, even when the implementation uses stable IDs.
+## Research the request
 
-If inspection fails, follow [failure checks](../../../docs/traps.md). Mark unverified behavior explicitly.
+1. Identify what the player will do, what should change, and who should receive the effect.
+2. Read [the documentation index](../../../docs/INDEX.md). Open the entry matching the request. Prefer game code, original resources, and current behavior when they differ from the guide.
+3. For an original resource, use the recorded installation. If its path is missing, follow `setup-workspace`.
+4. If the player's term is localized or ambiguous, use `inspect_game_code` to find its English `msgid`. Compare the catalog context. If needed, search one distinctive word. For mod-created names, first read the matching reference or bound mod source.
+5. If you know the original resource path, read it directly. Otherwise, search its English name and follow the returned resource and script references.
+6. Search a distinctive field or function to find its callers. Check the owner, eligibility, and effect. For saved content, find the ID lookup at load time. If a field is missing, inspect the script and its base class. Record the pack fingerprint and relevant paths or functions.
+7. For a research-only request, answer in the player's language and stop here.
+
+For example, a player asks which Champion receives the Guard Scroll. Use the matching calls below with `inspect_game_code`.
+
+| Question | Arguments |
+|---|---|
+| What English name matches the displayed Chinese text? | `{"action":"translate","locale":"zh","query":"守护"}` |
+| Where does the game define Guard? | `{"action":"search","query":"guard"}` |
+| Which script implements the Scroll? | `{"action":"read","path":"res://content/champions/bastion/spells/guard/guard.tres"}` |
+| How does Guard choose eligible Champions? | `{"action":"read","path":"res://content/champions/bastion/spells/guard/Spell_Guard.gd","query":"func _set_spell_impacts"}` |
+| How many eligible Champions receive the effect? | `{"action":"read","path":"res://content/champions/bastion/spells/guard/Spell_Guard.gd","query":"func _execute_spell_logic"}` |
+
+## Make and validate the change
+
+1. Choose the closest example. `reference/gladiator_health/` changes one field. `reference/arena_warden/` adds resources, registers them, and supplies localized text.
+2. If no mod directory is bound, call `create_mod_folder` before the first write. Reuse an existing binding.
+3. Use `mod-page` for the proposal. Wait for the player's confirmation before writing mod files.
+4. Implement in the bound mod directory. Copy shared arrays or nested resources before changing them for one owner. Preserve existing save IDs when extending a mod.
+5. Run `validate_mod` on the mod directory. Fix reported issues and repeat until it passes.
 
 ## Test the mod headlessly
 
-1. After validation, write a GDScript probe under `.preview/` in the bound mod directory. Extend `Node`. Schedule the check after the scene loads.
-2. From the workspace root, run the command below. Pass the mod directory and the path to your probe.
-3. In the probe, trigger the game function or button used by the player. Read the resulting game state.
-4. Check loading, the requested behavior, and an unaffected case. Print the actual values with `printerr("OBS ...")`.
-5. On mismatch, print `CHECK FAIL`, quit with code 1, and return. Use explicit conditions because release builds can skip `assert()`.
-6. After all checks pass, use `printerr("CHECK PASS")` on its own line and quit with code 0.
-7. For saved content, save in the initial probe. Pass the restart probe with `--cold-probe`. The runner reuses the isolated profile.
-8. In both probes, print `CHECK RUN <run_id>` from the game. Check the restored effect before claiming a successful cold load.
-9. When startup order matters, use `--cold-runs` and compare registration with the first save lookup in each log.
-10. Report the observed values and log paths. Mark visible layout, physical input, and untested platforms as pending.
+1. On Apple Silicon macOS, use the [runner instructions and probe examples](../../../tools/headless-test/README.md) after validation. Write the probe under `.preview/` in the mod directory.
+2. Exercise the game action the player would use. Check loading, the changed behavior, and an unaffected case.
+3. Run the command from the workspace root. Supply required dependencies with `--with-mod <mod_id>`.
 
 ```sh
 node tools/headless-test/run.mjs --mod-dir your_mods/my_mod --probe your_mods/my_mod/.preview/check.gd
 ```
 
-The runner tests the workspace source in a disposable game copy on Apple Silicon macOS.
-For a required installed dependency, add `--with-mod <mod_id>`. For cold checks, read [the runner examples](../../../tools/headless-test/README.md).
+4. For persisted content, use `--cold-probe` to check the same run and its restored effect in a fresh process. If startup order matters, repeat with `--cold-runs` and compare the event order.
+5. If the probe fails, read its log, correct the cause, and rerun it. Check [documented discrepancies](../../../docs/traps.md) when the symptom matches.
+6. Report observed values and log paths. Identify checks that remain pending, including headless gameplay on unsupported platforms and visible input or layout.
+
+## Install when requested
+
+When the player requests installation into their game, follow `mod-installer`. Report isolated test results separately from observations in the player's installation.

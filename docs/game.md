@@ -4,24 +4,14 @@
 
 The reference tests used Attack of the Astrals 1.0.9, Steam app `3991790`, build `27047438`, Godot 4.7, and GDPatch 0.2.4 on Apple Silicon.
 
-## Inspect the installed game
+## Installed game pack
 
 The `inspect_game_code` tool reads the original pack from the recorded installation. It returns the engine version and a pack index fingerprint.
 The reader was checked with Steam builds `27047438` and `27106769` on Apple Silicon.
-A Steam library installation also supplies the build ID when its app manifest is available. Compare fingerprints before reusing findings from another build.
-
-| Question | Tool arguments | Evidence |
-|---|---|---|
-| What does the player mean by a displayed word? | `{"action":"translate","locale":"zh","query":"卷轴"}` | Compare `msgid` with the matching `msgstr` and `msgctxt`. Use `zh_TW` for Traditional Chinese. |
-| Which original asset implements Guard? | `{"action":"search","query":"spells/guard/"}` | Copy the logical resource path from the result. |
-| What does this Scroll reference? | `{"action":"read","path":"res://content/champions/bastion/spells/guard/guard.tres"}` | Inspect the serialized fields and follow the logic script. Script defaults live in the script. |
-| How does Guard choose a target? | `{"action":"read","path":"res://content/champions/bastion/spells/guard/Spell_Guard.gd","query":"func _set_spell_impacts"}` | Read the numbered lines for the eligibility and tie conditions. |
-| Who reads a field? | `{"action":"search","query":"signature_spell"}` | Open the calling script and check the surrounding conditions. |
-
-Use the returned `offset` to continue a result. A script read reconstructs tokens with line numbers. Comments and original spacing are unavailable.
-The reader follows pack remaps in memory. Keep game excerpts local and cite only the path, function, and build in distributed mods.
-When adapting a reference, trace where the player obtains the content and where the game executes its effect.
-A new resource can require separate registration for selection, display, and saved runs.
+The Steam build ID is available when the installation has a readable app manifest.
+The reader resolves pack remaps in memory. Reconstructed GDScript retains line numbers. Comments and original spacing are unavailable.
+Serialized resources contain stored field values and references. Scripts define field defaults.
+Distributed mods cite game paths, functions, and builds. Game excerpts stay local.
 
 ## Runtime directories
 
@@ -32,7 +22,7 @@ A new resource can require separate registration for selection, display, and sav
 
 Paths in the table start at the Steam game directory. `install_mod` installs into `mods/<mod_id>/`. Uninstalling removes the recorded game copy and preserves the workspace source.
 
-On macOS, Steam uses `GDPatchLauncher.app` in the game directory. The launcher sets a per-process file limit of `16384` before starting the game. If Steam is closed, the installer can fill an empty launch option for the current account. It preserves existing custom options. When it reports a manual step, use the launch option it prints. The repository config records the loader versions and digests.
+On macOS, Steam uses `GDPatchLauncher.app` in the game directory. The launcher sets a per-process file limit of `16384` before starting the game. If Steam is closed, the installer can fill an empty launch option for the current account. It preserves existing custom options. The repository config records the loader versions and digests.
 
 Windows uses normal Steam Play. The Windows path contract and bundled loader are present. Native Windows installation and gameplay are still pending.
 

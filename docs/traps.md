@@ -1,25 +1,27 @@
-# Failure checks
+# Observed discrepancies
 
-| Symptom | Check |
-|---|---|
-| The game path is unknown | Use `setup-workspace` to discover and record it. |
-| The launcher or a runtime directory is missing | Read the result of `check_runtime` and follow its recovery instruction. |
-| A player's phrase has no English match | Search a shorter visible word with `inspect_game_code` and select the matching catalog context. Check mod-created names in mod sources. |
-| A resource field or function is missing | Compare the reported pack fingerprint. Follow the resource's script and its base class. Use the logical path returned by search. |
-| Content appears in the registry but players cannot obtain it | Inspect the actual selection pool, eligibility checks, and UI slots. Check the owner and unlock state. |
-| Content works until a cold restart | Check its stable ID in the load function's registry. Check whether startup rebuilds that registry after registration. |
-| A change affects the original champion too | Check shared configurations, arrays, and nested templates. Duplicate the specific object that the mod changes. |
-| GDPatch reports no loaded mods | Check whether the expected copy exists under `mods/` and whether the game restarted after installation. |
-| GDPatch finds mods but the expected behavior is missing | Check the mod's startup message and the exact champion resource in the running build. |
-| A new champion is registered but cannot be selected | Check the button count and position in that role's team-picker column. |
-| Validation passes but the game result differs | Check loading and behavior separately with `mod-installer`. |
-| A run with Arena Warden fails to resume | Keep the mod installed and check whether the existing run file is readable. |
+## An available Scroll disappears on restart
 
-The original upstream macOS loader could create unreadable files even with zero mods. Run `check_runtime` to identify that build, then use `install_runtime` to upgrade it. The fix preserves the requested mode when creating new files. Existing saves keep their original permissions.
+On Steam build `27047438`, the reward function drew a custom Scroll added in the mod's `_ready()`.
+The save reader later reported an invalid Scroll ID. `RootScene._ready()` had rebuilt the registry used by `PlayerSpell`.
+Registration after that rebuild and before the main menu's save lookup restored the same Scroll ID on a cold launch.
 
-When extending another mod, compare the registration message with the first save-read message on separate cold launches.
-Two mods can receive the same startup event in different orders. A retry on the next frame can miss the save lookup.
+## A saved Upgrade disappears on some launches
 
-If an older save still fails, check its owner permissions before changing it. Keep Arena Warden installed when resuming a run that contains the champion.
+On Steam build `27106769`, the initial Iron Wall Training mod registered its Upgrade when Arena Warden became available.
+The player could claim the Upgrade. On a failed restart, the log showed the save read before the Upgrade registration.
+The corrected mod registered the stable ID for save lookup first. It added the Upgrade to the Champion's selection pool when Arena Warden became available.
+Four cold launches restored the same run and 19 maximum health. The selection pool update occurred on either side of the save read.
 
-If uninstall reports an installation conflict, review the installed files. The tool preserves unrecorded or changed files. An older inactive copy can be uninstalled using its workspace install record.
+## A Zodiac reward works but its codex entry is unreachable
+
+On Steam build `27047438`, the reward screen offered the thirteenth Zodiac's Move and equipped it successfully.
+The codex contained 13 Zodiac resources and 12 tab buttons. The new resource had index 12.
+The reward and the codex used different entry points. The additional Zodiac needed a selectable tab.
+
+## The original macOS loader creates an unreadable save
+
+On Apple Silicon, Steam build `27047438`, the unmodified game created `player_run.save` with mode `0644`.
+The upstream GDPatch 0.2.4 macOS loader created it with mode `0100` even with zero mods.
+The corrected loader created new files with mode `0644`. Continue restored the same battle after a full restart.
+Existing files retained their previous permissions. Owner read permission distinguishes this case from a missing resource ID.
