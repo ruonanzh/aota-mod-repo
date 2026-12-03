@@ -19,7 +19,7 @@ Windows uses normal Steam Play. The Windows path contract and bundled loader are
 
 ## GDScript entry
 
-Each reference has one `gdpatch_mod.toml` and an entry at `data/gdpatch/mods/<mod_id>/mod.gd`. The manifest `id` matches the entry directory. The scripts extend `Node` and apply their changes in `_ready()`. GDPatch can also load a compiled `mod.gdc` entry. The validator treats it as loose data. Compiled script loading still needs in-game verification.
+Each reference has one `gdpatch_mod.toml` and an entry at `data/gdpatch/mods/<mod_id>/mod.gd`. The manifest `id` matches the entry directory. The scripts extend `Node`. The health examples apply their changes in `_ready()`. GDPatch can also load a compiled `mod.gdc` entry. The validator treats it as loose data. Compiled script loading still needs in-game verification.
 
 ## Champion resources
 
@@ -30,11 +30,26 @@ Each reference has one `gdpatch_mod.toml` and an entry at `data/gdpatch/mods/<mo
 
 The Arena Warden reference duplicates the Gladiator job and uses the distinct ID `ARENA_WARDEN_JOB`. It registers the champion in the roster and uses the Gladiator configuration for in-game assets. It adds a fifth selection button to the Rogue column.
 
+The English interface calls the playable unit a Champion, its battlefield action a Move, and the consumable a Scroll.
+Arena Warden uses the Gladiator Move, Momentum Slam, as the basis for Shield Check.
+Shield Check deals one extra damage to each displaced enemy.
+The Scroll, Answer the Bell, uses the targeting rules from Guard.
+It grants Revenge to the lowest-health Champion without Revenge. The game breaks ties randomly.
+Arena Warden carries it as the signature Scroll and the first entry in its own Scroll pool.
+
+On build `27047438`, `RootScene._ready()` rebuilds the Scroll registry before the main menu loads the saved run.
+The example registers the Champion, Move, and Scroll when the root scene adds `GameController`.
+The save records their IDs. The example uses the same IDs on the next launch.
+
 ## Measured behavior
 
 - The unmodded team picker has 12 champions. Gladiator and Butcher each start at 9 HP.
 - The health reference mods change Gladiator to 18 HP and Butcher to 12 HP. Installing them together preserves both changes. Removing one restores that champion's health on a fresh launch.
 - Arena Warden adds a thirteenth champion. In the headless game, the fifth Rogue button selected Arena Warden, who entered battle at 16/16 HP.
+- In the battle simulator, Shield Check dealt 2 damage to an enemy on the first tile and 2 to an ally on the second.
+- Answer the Bell granted Revenge to the eligible Champion with the lowest health. Casting consumed the Scroll.
+- A cold launch restored the new Move's usage count and the held Scroll from an Arena Warden 0.2.0 save.
+- After upgrading a 0.1.0 save, the main menu restored the same run with Shield Check. The inventory retained Earthquake.
 - A fresh game without Arena Warden restored the 12-champion roster.
 - A Steam launch on macOS logged all three reference mods. The player confirmed the HP changes, Arena Warden selection and battle entry in the visible game.
 

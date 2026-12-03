@@ -1,6 +1,6 @@
 # Headless mod acceptance on macOS
 
-Verified with Attack of the Astrals 1.0.9, Steam build 27047438, on Apple Silicon. Use a separate test copy with its own writable save directory. The included probe expects the Arena Warden mod and runs the actual team picker. Register the probe as a Godot autoload in the test copy. Use an absolute script path in the test copy's override.cfg.
+Verified with Attack of the Astrals 1.0.9, Steam build 27047438, on Apple Silicon. Use a separate test copy with its own writable save directory. The included probe selects Arena Warden in the team picker. It then executes Shield Check and casts Answer the Bell in a battle simulation. Register the probe as a Godot autoload in the test copy. Use an absolute script path in the test copy's override.cfg.
 
 Build the child-process crash handler with the local Apple command line tools.
 
@@ -14,6 +14,8 @@ Run the copied executable directly. The log must be a new path. Supply the GDPat
 python3 run_check.py \
   --log picker-run.log --timeout 30 \
   --expect 'CHECK PASS picker ARENA_WARDEN_JOB 16/16' \
+  --expect 'CHECK PASS Shield Check enemy damage 2 ally damage 2' \
+  --expect 'CHECK PASS Answer the Bell grants Revenge, consumes Scroll and updates eligible targets' \
   --load-library "/path/to/libgdpatch_loader.dylib" \
   -- "/path/to/copied/astrals_game.app/Contents/MacOS/Attack of the Astrals" \
   --headless --disable-crash-handler --quit-after 100 --log-file "/path/to/test-engine.log"

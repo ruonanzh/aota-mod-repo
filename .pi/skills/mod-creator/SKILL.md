@@ -19,7 +19,7 @@ Choose a working reference:
 
 - Use `reference/gladiator_health/` for a change to an existing champion resource.
 - Use `reference/butcher_health/` for a second independent champion health change.
-- Use `reference/arena_warden/` for a new champion based on an existing job.
+- Use `reference/arena_warden/` to add a Champion with a custom Move and Scroll. Follow the example to register each resource before the game loads a saved run.
 
 Read the chosen reference before implementation. Check any new resource path, field, and behavior before using it.
 

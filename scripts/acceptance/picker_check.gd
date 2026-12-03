@@ -32,4 +32,89 @@ func check_roster() -> void:
         get_tree().quit(1)
         return
     printerr("CHECK PASS picker ARENA_WARDEN_JOB 16/16")
+    await check_combat(job)
+
+func check_combat(job: GameChampionJob) -> void:
+    var member = PlayerTeamMember.create_from_job(job)
+    var gladiator = load("res://content/champions/gladiator/gladiator_job.tres")
+    var guard = load("res://content/champions/bastion/spells/guard/guard.tres")
+    var scroll = job.signature_spell
+    if job.skill_data.name != "Shield Check" or scroll.name != "Answer the Bell":
+        return fail_check("missing Warden Move or Scroll")
+    if guard.modifier_template_1.modifier_data != GameData.PROTECT_MODIFIER or gladiator.spell_pool.has(scroll):
+        return fail_check("changed a donor resource")
+    if not GameData.get_all_spells().has(scroll) or GameData.get_common_spells().has(scroll):
+        return fail_check("incorrect Scroll registry")
+    var inventory = PlayerInventory.new()
+    inventory.add_team_member(member)
+    var excluded: Array[GameSpell] = []
+    excluded.assign(GameData.get_all_spells().filter(func(s): return s != scroll))
+    var drawn = Player.get_spell_at_level(1, excluded, inventory)
+    if drawn == null or drawn.spell_data != scroll:
+        return fail_check("level 1 Scroll draw")
+
+    var ctx = EngineContext.build_for_simulation(self, Player.run_state.rng, GameData.WORLD.scenario_set.list[0])
+    var terrain = GameData.WORLD.biomes[0].map_prefab.instantiate()
+    add_child(terrain)
+    var board = MapController.new(terrain, ctx.units)
+    board.initialize_map(GameData.WORLD.scenario_set.list[0].map)
+    ctx.map_controller.copy(board)
+    ctx.battle.start(inventory)
+    var open_tiles = ctx.map_controller.get_all_tiles().filter(func(tile):
+        return tile.coordinates != Vector2i.ZERO and tile.can_be_occupied()
+    )
+    if open_tiles.is_empty():
+        return fail_check("no open starting tile")
+    var start = open_tiles[0]
+    var actor = ctx.factory.create_champion(member, start.coordinates, inventory)
+    actor.skill.reset_targeting_state()
+    var path = []
+    for tile in actor.skill.available_tiles:
+        var trial = ctx.pathing.shift_path_to_tile(actor, tile)
+        if trial.size() == 2 and not trial.any(func(t): return t.coordinates == Vector2i.ZERO):
+            path = trial
+            break
+    if path.is_empty():
+        return fail_check("no two-step path")
+    var enemy = ctx.factory.create_enemy(load("res://content/enemies/giant/giant_job.tres"), path[0].coordinates)
+    var ally_member = PlayerTeamMember.create_from_job(gladiator)
+    inventory.add_team_member(ally_member)
+    var ally = ctx.factory.create_champion(ally_member, path[1].coordinates, inventory)
+    var move = actor.skill
+    var end = path[1]
+    move.reset_targeting_state()
+    move.update_movement(end)
+    move.update_impacts(end)
+    if not move.impacted_units.has(enemy) or not move.impacted_units.has(ally):
+        return fail_check("displacement targets")
+    # The enemy occupies the first tile. The allied Champion occupies the second.
+    var enemy_damage = 2
+    var ally_damage = 2
+    var enemy_hp = enemy.current_health
+    var ally_hp = ally.current_health
+    var moved = await move.execute(Event.SkillExecution.new(move))
+    if not moved or actor.coordinates != end.coordinates:
+        return fail_check("Move did not reach the selected tile")
+    if enemy_hp - enemy.current_health != enemy_damage or ally_hp - ally.current_health != ally_damage:
+        return fail_check("unexpected damage after displacement")
+    printerr("CHECK PASS Shield Check enemy damage %s ally damage %s" % [enemy_damage, ally_damage])
+
+    inventory.add_spell(drawn)
+    ctx.factory.create_spell_instance(drawn)
+    drawn.spell_instance.reset_targeting_state()
+    if drawn.spell_instance.assisted_units != [ally]:
+        return fail_check("Scroll targeting")
+    var cast = await ctx.command.cast_spell(Event.SpellCast.new(drawn.spell_instance), drawn)
+    if not cast or inventory.has_spell(scroll):
+        return fail_check("Scroll consumption")
+    if not ally.modifiers.has_value(GameData.REVENGE_MODIFIER) or actor.modifiers.has_value(GameData.REVENGE_MODIFIER):
+        return fail_check("Scroll effect")
+    drawn.spell_instance.reset_targeting_state()
+    if drawn.spell_instance.assisted_units != [actor]:
+        return fail_check("Scroll eligibility after first cast")
+    printerr("CHECK PASS Answer the Bell grants Revenge, consumes Scroll and updates eligible targets")
     get_tree().quit()
+
+func fail_check(reason: String) -> void:
+    printerr("CHECK FAIL ", reason)
+    get_tree().quit(1)
