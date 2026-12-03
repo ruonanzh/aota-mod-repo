@@ -18,3 +18,23 @@ description: 'Use when the player wants to create or change an AOTA mod. Researc
 11. Check loading, exercise the requested behavior, and test a case where it should leave the original behavior intact. For persisted changes, check a cold restart. Record the observed value before and after the change. Mark untested gameplay and cold restores as pending, even when the implementation uses stable IDs.
 
 If inspection fails, follow [failure checks](../../../docs/traps.md). Mark unverified behavior explicitly.
+
+## Test the mod headlessly
+
+1. After validation, write a GDScript probe under `.preview/` in the bound mod directory. Extend `Node`. Schedule the check after the scene loads.
+2. From the workspace root, run the command below. Pass the mod directory and the path to your probe.
+3. In the probe, trigger the game function or button used by the player. Read the resulting game state.
+4. Check loading, the requested behavior, and an unaffected case. Print the actual values with `printerr("OBS ...")`.
+5. On mismatch, print `CHECK FAIL`, quit with code 1, and return. Use explicit conditions because release builds can skip `assert()`.
+6. After all checks pass, use `printerr("CHECK PASS")` on its own line and quit with code 0.
+7. For saved content, save in the initial probe. Pass the restart probe with `--cold-probe`. The runner reuses the isolated profile.
+8. In both probes, print `CHECK RUN <run_id>` from the game. Check the restored effect before claiming a successful cold load.
+9. When startup order matters, use `--cold-runs` and compare registration with the first save lookup in each log.
+10. Report the observed values and log paths. Mark visible layout, physical input, and untested platforms as pending.
+
+```sh
+node tools/headless-test/run.mjs --mod-dir your_mods/my_mod --probe your_mods/my_mod/.preview/check.gd
+```
+
+The runner tests the workspace source in a disposable game copy on Apple Silicon macOS.
+For a required installed dependency, add `--with-mod <mod_id>`. For cold checks, read [the runner examples](../../../tools/headless-test/README.md).

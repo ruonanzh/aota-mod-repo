@@ -1,6 +1,6 @@
 import { closeSync, fstatSync, openSync, readdirSync, readSync } from "node:fs";
 import { join } from "node:path";
-import { MANIFEST_FILE, pathStat, readManifest, readUtf8, type ModIdentity } from "./mod-identity";
+import { MANIFEST_FILE, pathStat, readManifest, readUtf8, type ModIdentity } from "./mod-identity.ts";
 
 type FileEntry = { path: string; directory: boolean };
 
