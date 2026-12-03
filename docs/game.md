@@ -41,6 +41,16 @@ On build `27047438`, `RootScene._ready()` rebuilds the Scroll registry before th
 The example registers the Champion, Move, and Scroll when the root scene adds `GameController`.
 The save records their IDs. The example uses the same IDs on the next launch.
 
+## Localized mod text
+
+Arena Warden supports English, Simplified Chinese (`zh`), and Traditional Chinese (`zh_TW`).
+Arena Warden ships two gettext catalogs in `reference/arena_warden/data/gdpatch/mods/arena_warden/i18n/`.
+The mod loads them into its own Godot translation domain. The English source strings supply the fallback.
+`GameDataResource.tr_name()` returns the stored name when the resource has a `forced_id`.
+Arena Warden sets the display text at registration and refreshes it on `PlayerPreferences.locale_changed`. Its save IDs stay fixed.
+The Move reuses the game's translated Momentum Slam description and appends its extra damage rule.
+The Scroll translation preserves the game's formatting tokens, including `{MODIFIER1}`. The game expands them when it draws the card.
+
 ## Measured behavior
 
 - The unmodded team picker has 12 champions. Gladiator and Butcher each start at 9 HP.

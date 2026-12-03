@@ -14,6 +14,7 @@ Run the copied executable directly. The log must be a new path. Supply the GDPat
 python3 run_check.py \
   --log picker-run.log --timeout 30 \
   --expect 'CHECK PASS picker ARENA_WARDEN_JOB 16/16' \
+  --expect 'CHECK PASS Warden cards en zh zh_TW en' \
   --expect 'CHECK PASS Shield Check enemy damage 2 ally damage 2' \
   --expect 'CHECK PASS Answer the Bell grants Revenge, consumes Scroll and updates eligible targets' \
   --load-library "/path/to/libgdpatch_loader.dylib" \

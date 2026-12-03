@@ -2,5 +2,5 @@ id = "arena_warden"
 
 [meta]
 name = "Arena Warden"
-version = "0.2.0"
+version = "0.2.1"
 description = "Adds Arena Warden, a 16-health Rogue with the Shield Check Move and the Answer the Bell Scroll."

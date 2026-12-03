@@ -32,14 +32,44 @@ func check_roster() -> void:
         get_tree().quit(1)
         return
     printerr("CHECK PASS picker ARENA_WARDEN_JOB 16/16")
+    if not check_localization(job):
+        return fail_check("localized names or card descriptions")
+    printerr("CHECK PASS Warden cards en zh zh_TW en")
     await check_combat(job)
+
+func check_localization(job: GameChampionJob) -> bool:
+    var card = load("res://ui/action_panel/action_description_card.tscn").instantiate()
+    add_child(card)
+    var original_locale = PlayerPreferences.locale
+    var passed = true
+    # Use the same preference setter as the in-game language selector.
+    for sample in [
+        ["en", "Arena Warden", "Shield Check", "Answer the Bell", "arena veteran", "extra damage", "Revenge"],
+        ["zh", "竞技场守卫", "盾撞", "铃响反击", "坚守阵线", "额外受到1点伤害", "复仇"],
+        ["zh_TW", "競技場守衛", "盾撞", "鈴響反擊", "堅守陣線", "額外受到1點傷害", "復仇"],
+        ["en", "Arena Warden", "Shield Check", "Answer the Bell", "arena veteran", "extra damage", "Revenge"],
+    ]:
+        PlayerPreferences.locale = sample[0]
+        card.show_basic_description(job)
+        passed = passed and card.name_label.text == sample[1] and sample[4] in card.description_label.get_parsed_text()
+        card.show_ability_data_description(job.skill_data)
+        passed = passed and card.name_label.text == sample[2] and sample[5] in card.description_label.get_parsed_text()
+        card.show_ability_data_description(job.signature_spell)
+        var description = card.description_label.get_parsed_text()
+        passed = passed and card.name_label.text == sample[3] and sample[6] in description and "{" not in description
+        if not passed:
+            printerr("Localized card mismatch in ", sample[0])
+            break
+    PlayerPreferences.locale = original_locale
+    card.queue_free()
+    return passed
 
 func check_combat(job: GameChampionJob) -> void:
     var member = PlayerTeamMember.create_from_job(job)
     var gladiator = load("res://content/champions/gladiator/gladiator_job.tres")
     var guard = load("res://content/champions/bastion/spells/guard/guard.tres")
     var scroll = job.signature_spell
-    if job.skill_data.name != "Shield Check" or scroll.name != "Answer the Bell":
+    if job.skill_data.id != "ARENA_WARDEN_SHIELD_CHECK" or scroll.id != "ARENA_WARDEN_ANSWER_THE_BELL":
         return fail_check("missing Warden Move or Scroll")
     if guard.modifier_template_1.modifier_data != GameData.PROTECT_MODIFIER or gladiator.spell_pool.has(scroll):
         return fail_check("changed a donor resource")

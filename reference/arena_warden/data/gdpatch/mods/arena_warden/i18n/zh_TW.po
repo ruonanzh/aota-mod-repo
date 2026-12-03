@@ -1,0 +1,22 @@
+msgid ""
+msgstr ""
+"Language: zh_TW\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Arena Warden"
+msgstr "競技場守衛"
+
+msgid "An arena veteran who holds the line."
+msgstr "久經沙場的老將，在競技場上堅守陣線。"
+
+msgid "Shield Check"
+msgstr "盾撞"
+
+msgid "Deal 1 extra damage to displaced enemies."
+msgstr "每個被移位的敵人額外受到1點傷害。"
+
+msgid "Answer the Bell"
+msgstr "鈴響反擊"
+
+msgid "Grant {MODIFIER1} to the lowest {HEALTH} {CHAMPION} without {REVENGE}.\n[code](Ties broken randomly.)[/code]"
+msgstr "使{HEALTH}最低且沒有{REVENGE}的{CHAMPION}獲得{MODIFIER1}。\n[code]（如果可選目標不止一個，則隨機選擇目標。）[/code]"
