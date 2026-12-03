@@ -1,4 +1,7 @@
 # Maintainer checks copied from the STS2 pre-commit workflow.
+# The tests use Node.js with TypeScript support and Bun on PATH for the registered tools.
+# For the separate strict check, install the sibling pi-desktop checkout's dependencies.
+# From the AOTA root: node ../pi-desktop/node_modules/typescript/bin/tsc -p scripts/tsconfig.json
 pre-commit:
   parallel: true
   commands:

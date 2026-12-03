@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import childProcess from "node:child_process";
 import { createHash } from "node:crypto";
 import fs, {
   chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
@@ -379,5 +380,53 @@ testMac("an Intel macOS process cannot approve the Apple Silicon-only loader", a
     assert.equal(existsSync(f.loader), false);
   } finally {
     Object.defineProperty(process, "arch", arch);
+  }
+});
+
+testMac("runtime setup writes only the current account option when Steam is stopped", async t => {
+  const f = fixture("mac");
+  write(f.localConfig, vdfOption(""));
+  const other = join(f.steam, "userdata", "18", "config", "localconfig.vdf");
+  write(other, vdfOption("-other-account"));
+  const otherBefore = readFileSync(other);
+  let stopped = false;
+  const probe = t.mock.method(childProcess, "spawnSync", (command, args) => {
+    assert.equal(command, "/usr/bin/pgrep");
+    assert.deepEqual(args, ["-x", "steam_osx"]);
+    return { status: stopped ? 1 : 0 };
+  });
+  syncBuiltinESMExports();
+  try {
+    assert.match((await f.install()).text, /^PARTIAL:/);
+    assert.equal(readFileSync(f.localConfig, "utf8"), vdfOption(""));
+    stopped = true;
+    assert.match((await f.install()).text, /^PASS:/);
+    assert.match((await f.check()).text, /^PASS:/);
+    const beforeRetry = lstatSync(f.localConfig);
+    assert.deepEqual((await f.install()).details.changed, []);
+    assert.equal(lstatSync(f.localConfig).ino, beforeRetry.ino);
+    assert.equal(readFileSync(f.localConfig, "utf8"), vdfOption(f.launcherOption));
+    assert.deepEqual(readFileSync(other), otherBefore);
+  } finally {
+    probe.mock.restore();
+    syncBuiltinESMExports();
+  }
+});
+
+test("missing bundled files prevent a loader install but do not invalidate an installed loader", async () => {
+  for (const missing of ["loader", "vendor directory"]) {
+    const f = fixture("windows");
+    const keep = join(f.mods, "player-mod", "keep.txt");
+    write(keep, "original");
+    if (missing === "loader") rmSync(f.vendorLoader);
+    else rmSync(join(f.cwd, contract.runtime.vendorDir), {recursive: true});
+    const result = await f.install();
+    assert.match(result.text, /^FAIL:/);
+    assert.ok(result.text.includes(f.vendorLoader));
+    assert.deepEqual(result.details.changed, []);
+    assert.equal(existsSync(f.loader), false);
+    assert.equal(readFileSync(keep, "utf8"), "original");
+    write(f.loader, bytes);
+    assert.match((await f.check()).text, /^PASS:/);
   }
 });

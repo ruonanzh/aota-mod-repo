@@ -98,7 +98,11 @@ test("explicit path checks stay local; a matching install path can precede setup
   assert.match(onlyMods.text, /matches the game layout/);
   assert.equal(existsSync(f.mods), false);
   assert.equal(existsSync(f.state), false);
-  assert.equal(f.call("check_game_paths").details.ok, false);
+  const missing = f.call("check_game_paths");
+  assert.equal(missing.details.ok, false);
+  assert.deepEqual(missing.details.failed, ["gameDir", "modInstallDir"]);
+  assert.match(missing.text, /^FAIL:/);
+  assert.match(missing.text, /^NEXT:/m);
   assert.equal(f.call("try_set_game_dir").details.wroteState, true);
   assert.equal(f.call("try_set_game_dir").details.wroteState, false);
   assert.deepEqual(Object.keys(f.call("check_game_paths").details.checked), [
@@ -225,4 +229,22 @@ test("an occupied state file is preserved and a failed write leaves no temporary
     ),
     false,
   );
+});
+
+test("path setters report the recorded path, including a discovered fallback", t => {
+  const f = fixture(t);
+  for (const [path, status] of [[f.game, "PASS"], [join(f.root, "wrong"), "WARN"]]) {
+    const result = f.call("set_game_dir", { path });
+    assert.ok(result.text.startsWith(status + ":"));
+    assert.equal(result.details.status, status);
+    assert.equal(result.details.recorded, f.game);
+    assert.equal(result.details.wroteState, true);
+    const state = JSON.parse(readFileSync(f.state, "utf8"));
+    assert.equal(state.gameDir, f.game);
+    assert.equal(state.modInstallDir, f.mods);
+  }
+  const again = f.call("try_set_game_dir");
+  assert.match(again.text, /^PASS:/);
+  assert.equal(again.details.gameDir, f.game);
+  assert.equal(again.details.wroteState, false);
 });

@@ -8,6 +8,8 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
+  realpathSync,
   renameSync,
   rmSync,
   symlinkSync,
@@ -66,10 +68,10 @@ function setup(t) {
   write(join(source, script), "extends Node\n");
   write(join(source, ".preview", "page.modpage.html"), "preview");
   write(join(source, "README.md"), "source notes");
-  const invoke = (extension, tool, modDir = source, action) => {
+  const invoke = (extension, tool, modDir = source, action, bunArgs = []) => {
     const out = execFileSync(
       "bun",
-      ["scripts/dev-harness.mjs", `.pi/extensions/${extension}.ts`, tool, JSON.stringify({ modDir, action })],
+      [...bunArgs, "scripts/dev-harness.mjs", `.pi/extensions/${extension}.ts`, tool, JSON.stringify({ modDir, action })],
       { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
     );
     const [content, details] = out.split("--- details ---\n");
@@ -78,7 +80,7 @@ function setup(t) {
   return {
     dir, game, mods, disabled, source, record, target, inactive, state,
     validate: (modDir) => invoke("mod-lint", "validate_mod", modDir),
-    install: (modDir, action) => invoke("mod-install", "install_mod", modDir, action),
+    install: (modDir, action, bunArgs) => invoke("mod-install", "install_mod", modDir, action, bunArgs),
     uninstall: () => invoke("mod-install", "install_mod", source, "uninstall"),
   };
 }
@@ -376,4 +378,109 @@ test("uninstall rolls back the game copy if receipt removal fails", { skip: proc
     chmodSync(s.source, 0o755);
   }
   assertPass(s.uninstall());
+});
+
+test("an unrecorded game returns NO_TARGET and creates no installation", t => {
+  const s = setup(t);
+  rmSync(s.state);
+  const result = s.install();
+  assertFail(result);
+  assert.equal(result.details.reason, "NO_TARGET");
+  assert.deepEqual(readdirSync(s.mods), []);
+  assert.equal(existsSync(s.record), false);
+  assert.equal(existsSync(s.state), false);
+});
+
+for (const conflict of ["active and inactive copies", "case variant", "invalid receipt"]) {
+  test(`install preserves files after a conflict: ${conflict}`, t => {
+    const s = setup(t);
+    assertPass(s.install());
+    let kept = s.target;
+    if (conflict === "active and inactive copies") {
+      cpSync(s.target, s.inactive, { recursive: true });
+    } else if (conflict === "case variant") {
+      kept = join(s.mods, "Arena_Warden");
+      renameSync(s.target, kept);
+    } else {
+      write(s.record, "{broken");
+    }
+    const receipt = readFileSync(s.record);
+    write(join(s.source, script), "extends Node\n# updated\n");
+    const result = s.install();
+    assertFail(result);
+    assert.equal(result.details.reason, "INSTALL_CONFLICT");
+    assert.deepEqual(readFileSync(s.record), receipt);
+    assert.deepEqual(readdirSync(s.mods), [conflict === "case variant" ? "Arena_Warden" : "arena_warden"]);
+    assert.equal(readFileSync(join(kept, script), "utf8"), "extends Node\n");
+    if (conflict === "active and inactive copies") {
+      assert.equal(readFileSync(join(s.inactive, script), "utf8"), "extends Node\n");
+    }
+  });
+}
+
+test("install restores the previous version if the final receipt rename fails", t => {
+  const s = setup(t);
+  assertPass(s.install());
+  const receipt = readFileSync(s.record);
+  const updated = "extends Node\n# updated\n";
+  write(join(s.source, script), updated);
+  const preload = join(s.dir, "fail-receipt.mjs");
+  write(preload, `
+    import fs from "node:fs";
+    import { mock } from "bun:test";
+    const original = fs.renameSync;
+    mock.module("node:fs", () => ({
+      ...fs,
+      renameSync(from, to) {
+        if (to === ${JSON.stringify(realpathSync(s.record))} && fs.readFileSync(${JSON.stringify(join(s.target, script))}, "utf8") === ${JSON.stringify(updated)}) {
+          throw new Error("Injected receipt rename failure");
+        }
+        return original(from, to);
+      },
+    }));
+  `);
+  const result = s.install(undefined, "install", ["--preload", preload]);
+  assertFail(result);
+  assert.equal(result.details.reason, "COPY_FAILED");
+  assert.match(result.details.detail, /Injected receipt rename failure/);
+  assert.deepEqual(readFileSync(s.record), receipt);
+  assert.equal(readFileSync(join(s.target, script), "utf8"), "extends Node\n");
+  assert.equal(readdirSync(dirname(s.mods)).some(name => name.startsWith(".pi-mod-stage-")), false);
+  assert.equal(readdirSync(s.source).some(name => name.startsWith(".pi-mod-record-")), false);
+  assertPass(s.install());
+  assert.equal(readFileSync(join(s.target, script), "utf8"), updated);
+});
+
+test("a read-only source directory preserves the installed copy and receipt", { skip: process.platform === "win32" || process.getuid?.() === 0 }, t => {
+  const s = setup(t);
+  assertPass(s.install());
+  const receipt = readFileSync(s.record);
+  write(join(s.source, script), "extends Node\n# requested update\n");
+  chmodSync(s.source, 0o555);
+  try {
+    const result = s.install();
+    assertFail(result);
+    assert.equal(result.details.reason, "COPY_FAILED");
+    assert.deepEqual(readFileSync(s.record), receipt);
+    assert.equal(readFileSync(join(s.target, script), "utf8"), "extends Node\n");
+  } finally {
+    chmodSync(s.source, 0o755);
+  }
+});
+
+test("validate a v4 PCK header and reject an out-of-bounds directory offset", t => {
+  const s = setup(t);
+  const path = join(s.source, "data.pck");
+  const header = Buffer.alloc(132);
+  header.write("GDPC");
+  header.writeUInt32LE(4, 4);
+  header.writeUInt32LE(4, 8);
+  header.writeBigUInt64LE(128n, 32);
+  write(path, header);
+  assertPass(s.validate());
+  header.writeBigUInt64LE(129n, 32); // Less than four bytes remain for the directory count.
+  write(path, header);
+  const invalid = s.validate();
+  assertFail(invalid);
+  assert.match(invalid.content, /Godot pack header/);
 });

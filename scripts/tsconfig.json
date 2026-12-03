@@ -1,0 +1,12 @@
+{
+  "extends": "../../pi-desktop/tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": "../../pi-desktop/node_modules",
+    "paths": {
+      "@earendil-works/pi-coding-agent": ["@earendil-works/pi-coding-agent"],
+      "typebox": ["typebox"]
+    },
+    "typeRoots": ["../../pi-desktop/node_modules/@types"]
+  },
+  "include": ["../.pi/extensions/**/*.ts", "../.pi/lib/**/*.ts"]
+}

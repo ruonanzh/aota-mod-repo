@@ -25,3 +25,10 @@ test("preserve existing options, ambiguous accounts and incomplete data", () => 
     assert.equal(addMissingLaunchOption(source,"3991790",option),undefined);
   }
 });
+
+test("inserting a missing option preserves CRLF and the surrounding VDF bytes", () => {
+  const before = nested('"999" { "LaunchOptions" "-other" }\r\n"3991790" {\r\n\t"LastPlayed" "1"\r\n}');
+  const insertion = '\r\n' + '\t'.repeat(6) + '"LaunchOptions"\t\t' + JSON.stringify(option) + '\r\n';
+  const expected = before.replace('"3991790" {', '"3991790" {' + insertion);
+  assert.equal(addMissingLaunchOption(before, "3991790", option), expected);
+});
