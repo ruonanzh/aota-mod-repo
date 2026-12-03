@@ -95,6 +95,15 @@ export type ManifestResult =
   | { ok: true; identity: ModIdentity }
   | { ok: false; reason: string };
 
+export function assertModId(id: unknown): asserts id is string {
+  if (typeof id !== "string" || !/^[\p{Alphabetic}\p{N}_]+$/u.test(id)) {
+    throw new Error("id must contain only letters, digits, or underscores.");
+  }
+  if (/^gdpatch$/i.test(id) || /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])$/i.test(id)) {
+    throw new Error("id is reserved. Choose a different mod ID.");
+  }
+}
+
 /**
  * GDPatch v0.2.4 ModInfo. The loader keys mods by the manifest ID. AOTA also
  * uses the ID as the install directory name, so it must be usable on Windows.
@@ -109,12 +118,7 @@ export function readManifest(modDir: string): ManifestResult {
     const data: unknown = parse(readUtf8(manifestPath));
     if (!isTable(data)) throw new Error("Expected a TOML table.");
     const id = data.id;
-    if (typeof id !== "string" || !/^[\p{Alphabetic}\p{N}_]+$/u.test(id)) {
-      throw new Error("id must contain only letters, digits, or underscores.");
-    }
-    if (/^gdpatch$/i.test(id) || /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])$/i.test(id)) {
-      throw new Error("id is reserved. Choose a different mod ID.");
-    }
+    assertModId(id);
     checkMeta(data.meta);
     checkConfig(data.config);
     return {

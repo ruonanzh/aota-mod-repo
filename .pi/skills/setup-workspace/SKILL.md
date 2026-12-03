@@ -31,7 +31,7 @@ If `install_runtime` reports a Steam launch option to apply, use the exact value
 
 - The game directory and derived mod install directory are recorded.
 - `check_game_paths` returns PASS for the recorded paths.
-- `check_runtime` returns PASS for the loader, the active and disabled directories, and any required launch configuration.
+- `check_runtime` returns PASS for the loader, the GDPatch mods directory, and any required launch configuration.
 
 ## 4. Common errors
 

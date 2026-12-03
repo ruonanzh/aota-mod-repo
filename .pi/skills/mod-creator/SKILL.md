@@ -23,7 +23,7 @@ Choose a working reference:
 
 Read the chosen reference before implementation. Check any new resource path, field, and behavior before using it.
 
-When you discuss a mod with the player, prefer `mod-page` for options, comparisons, values, and summaries. If no mod directory is bound, call `create_mod_folder` first.
+If no mod directory is bound, call `create_mod_folder` before the first write, including a proposal page or mod files. Reuse the bound directory. Use `mod-page` to discuss design choices with the player. Write mod files after the player confirms the proposal.
 
 ## 3. Read the game facts
 

@@ -11,7 +11,7 @@ The reference tests used Attack of the Astrals 1.0.9, Steam app `3991790`, build
 | macOS | `astrals_game.app/Contents/MacOS/GDPatch/libgdpatch_loader.dylib` | `astrals_game.app/Contents/MacOS/GDPatch/mods/` |
 | Windows | `winmm.dll` beside `astrals_game.exe` | `GDPatch/mods/` |
 
-Paths in the table start at the Steam game directory. A sibling `disabled/` directory holds inactive mods. A GDPatch `gdpatch_disabled` marker also marks a mod as inactive.
+Paths in the table start at the Steam game directory. `install_mod` installs into `mods/<mod_id>/`. Uninstalling removes the recorded game copy and preserves the workspace source.
 
 On macOS, Steam uses `GDPatchLauncher.app` in the game directory. The launcher sets a per-process file limit of `16384` before starting the game. If Steam is closed, the installer can fill an empty launch option for the current account. It preserves existing custom options. When it reports a manual step, use the launch option it prints. The repository config records the loader versions and digests.
 
@@ -33,7 +33,7 @@ The Arena Warden reference duplicates the Gladiator job and uses the distinct ID
 ## Measured behavior
 
 - The unmodded team picker has 12 champions. Gladiator and Butcher each start at 9 HP.
-- The health reference mods change Gladiator to 18 HP and Butcher to 12 HP. Enabling them together preserves both changes. Disabling one restores that champion's health.
+- The health reference mods change Gladiator to 18 HP and Butcher to 12 HP. Installing them together preserves both changes. Removing one restores that champion's health on a fresh launch.
 - Arena Warden adds a thirteenth champion. In the headless game, the fifth Rogue button selected Arena Warden, who entered battle at 16/16 HP.
 - A fresh game without Arena Warden restored the 12-champion roster.
 - A Steam launch on macOS logged all three reference mods. The player confirmed the HP changes, Arena Warden selection and battle entry in the visible game.

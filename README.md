@@ -24,7 +24,7 @@ data/gdpatch/mods/<mod_id>/mod.gd
 | `check_runtime` | Check the GDPatch files, mod directories, and required launch configuration |
 | `install_runtime` | Set up GDPatch for the recorded game |
 | `validate_mod` | Check the GDPatch mod files |
-| `install_mod` | Install validated files and report the mod's enabled state |
+| `install_mod` | Install validated mod files or uninstall a recorded game copy |
 
 Start with `setup-workspace`, then use `mod-creator` or `mod-installer` as appropriate. Use `mod-page` for design choices and summaries.
 

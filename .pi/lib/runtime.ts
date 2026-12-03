@@ -40,7 +40,6 @@ interface Layout {
   launcher?: string;
   option?: string;
   mods: string;
-  disabled: string;
 }
 
 interface Issue {
@@ -50,7 +49,7 @@ interface Issue {
 }
 
 type FileState = { stat: Stats } | Issue;
-type RequiredItem = "loader" | "launcher" | "mods" | "disabled";
+type RequiredItem = "loader" | "launcher" | "mods";
 type Inspection = Partial<Record<RequiredItem, Issue>>;
 
 function scopedPath(root: string, name: string): string {
@@ -153,7 +152,6 @@ function inspect(layout: Layout): Inspection {
     ["loader", loaderIssue(layout)],
     ["launcher", layout.launcher && launcherIssue(layout.game, layout.launcher)],
     ["mods", directoryIssue(layout.game, layout.mods)],
-    ["disabled", directoryIssue(layout.game, layout.disabled)],
   ] as const;
   for (const [name, issue] of entries) if (issue) issues[name] = issue;
   return issues;
@@ -250,9 +248,7 @@ function installBundled(layout: Layout, issues: Inspection, changed: string[]): 
         if ((error as NodeJS.ErrnoException).code !== "EEXIST" || launcherIssue(layout.game, target)) throw error;
       }
     }
-    for (const name of ["mods", "disabled"] as const) {
-      if (issues[name] && makeDirectory(layout.game, layout[name])) changed.push(layout[name]);
-    }
+    if (issues.mods && makeDirectory(layout.game, layout.mods)) changed.push(layout.mods);
   } finally {
     if (updateStage) rmSync(updateStage, { recursive: true, force: true });
     if (stage) rmSync(stage, { recursive: true, force: true });
@@ -309,12 +305,11 @@ export function runRuntime(cwd: string, install: boolean) {
     launcher,
     option: launcher && launcherOption(launcher),
     mods,
-    disabled: join(dirname(mods), "disabled"),
   };
 
   let issues = inspect(layout);
   const changed: string[] = [];
-  const details = { ...state, gameDir, modInstallDir: mods, disabledDir: layout.disabled, launchOption: layout.option, changed };
+  const details = { ...state, gameDir, modInstallDir: mods, launchOption: layout.option, changed };
   const conflicts = Object.values(issues).filter((issue) => issue.kind === "mismatch");
   const bundleIssue = install && !conflicts.length ? inspectBundle(layout, issues) : undefined;
   let writeFailure: string | undefined;

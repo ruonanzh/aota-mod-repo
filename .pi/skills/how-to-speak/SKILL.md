@@ -21,8 +21,8 @@ Use these rules for every reply in the Attack of the Astrals mod workspace.
 | Situation | What to say |
 |---|---|
 | `validate_mod` returns PASS | The mod has the expected files. The game still needs to load it. |
-| `install_mod` returns PASS | The mod files are installed. Restart the game before checking them. |
-| A mod is inactive | Enable this mod before restarting the game. |
+| Installation returns PASS | The mod files are installed. Restart the game before checking them. |
+| Uninstallation returns PASS | The game copy is gone. Restart the game. You can install it again from the workspace. |
 | The loader is missing | Set up GDPatch, then start the game through Steam. |
 | Gladiator Health was checked in the team picker | Gladiator now shows 18 HP in the team picker. |
 

@@ -5,4 +5,4 @@ Use the entry that matches the task. Prefer game code, original files, and curre
 | File | Open for |
 |---|---|
 | [Game facts](game.md) | GDPatch, installed paths, GDScript entries, champion resources, and measured game behavior |
-| [Failure checks](traps.md) | Missing runtime files, inactive mods, picker changes, and saved runs |
+| [Failure checks](traps.md) | Missing runtime files, installation conflicts, picker changes, and saved runs |

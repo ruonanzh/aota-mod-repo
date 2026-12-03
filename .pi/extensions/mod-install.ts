@@ -5,7 +5,7 @@ import { basename, dirname, join } from "node:path";
 import { checkGameDir, pathsFromGameDir, readModRepoConfig, readState } from "../lib/game-paths";
 import { inspectArtifacts } from "../lib/mod-artifacts";
 import { relativeWithin, resolveModDir } from "../lib/mod-identity";
-import { checkRuntimeDirectories, installArtifacts } from "../lib/mod-installation";
+import { checkRuntimeDirectories, installArtifacts, uninstallArtifacts } from "../lib/mod-installation";
 
 function failure(reason: string, detail: string, next: string) {
   return {
@@ -17,21 +17,27 @@ function failure(reason: string, detail: string, next: string) {
 export default function (pi: ExtensionAPI) {
   pi.registerTool({
     name: "install_mod",
-    label: "Install Mod",
-    description: "Copies a validated mod's runtime files into GDPatch. Updates a recorded installation in place and preserves its enabled state.",
-    promptSnippet: "Install a validated mod into GDPatch",
+    label: "Install or Uninstall Mod",
+    description: "Install a validated workspace mod, or uninstall its recorded game copy. Uninstall keeps the workspace source.",
+    promptSnippet: "Install a validated GDPatch mod or uninstall its recorded copy",
     promptGuidelines: [
-      "Run install_mod after validate_mod passes.",
+      "For installation, run install_mod after validate_mod passes.",
+      "Use install_mod with action=uninstall when the player requests removal.",
     ],
     parameters: Type.Object({
+      action: Type.Optional(Type.Union([Type.Literal("install"), Type.Literal("uninstall")], {
+        description: "Use install by default. Use uninstall to remove the recorded game copy.",
+      })),
       modDir: Type.String({
         description: "Player mod directory under your_mods/. Relative paths start at the workspace root.",
       }),
     }),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const modDir = resolveModDir(ctx.cwd, params.modDir, true);
-      const artifacts = inspectArtifacts(modDir);
-      if (!artifacts.ok) {
+      const action = params.action ?? "install";
+      if (action !== "install" && action !== "uninstall") throw new Error("INVALID_ACTION: Choose install or uninstall.");
+      const artifacts = action === "install" ? inspectArtifacts(modDir) : null;
+      if (artifacts && !artifacts.ok) {
         return failure("INVALID_ARTIFACTS", artifacts.reason, "Run validate_mod and fix the reported problems.");
       }
 
@@ -42,32 +48,45 @@ export default function (pi: ExtensionAPI) {
       }
       const gameDir = realpathSync(recorded);
       const mods = pathsFromGameDir(gameDir, cfg).modInstallDir;
-      const disabled = mods ? join(dirname(mods), "disabled") : null;
-      if (!mods || !disabled || !checkRuntimeDirectories(gameDir, [mods, disabled])) {
-        return failure("RUNTIME_NOT_READY", "The GDPatch mods or disabled directory is missing or unsafe.", "Run check_runtime.");
+      if (!mods || !checkRuntimeDirectories(gameDir, [mods])) {
+        return failure("RUNTIME_NOT_READY", "The GDPatch mods directory is missing or unsafe.", "Run check_runtime.");
       }
       if (relativeWithin(dirname(mods), modDir) !== null) {
         throw new Error("INVALID_MOD_DIR: Use a workspace mod directory outside the GDPatch runtime.");
       }
 
-      const result = await installArtifacts(modDir, gameDir, mods, disabled, artifacts);
+      const result = artifacts
+        ? await installArtifacts(modDir, gameDir, mods, artifacts)
+        : await uninstallArtifacts(modDir, gameDir, mods);
       if (!result.ok) {
+        if (result.reason === "UNINSTALL_CLEANUP") {
+          return {
+            content: [{ type: "text", text: `PARTIAL: ${result.detail}\nNEXT: Check write access and clean up the named temporary directory.` }],
+            details: { ok: false, action, installed: false, reason: result.reason },
+          };
+        }
         const next = result.reason === "RESTORE_FAILED"
           ? "Restore the previous directory before retrying."
           : "Resolve the reported conflict or check write access, then run install_mod again.";
         return failure(result.reason, result.detail, next);
       }
-      const id = artifacts.identity.id;
-      const action = result.changed ? "Installed" : "Found the same runtime files for";
-      const disabledNote = result.disabled ? "\nNOTE: The mod is disabled." : "";
+      const id = basename(result.target);
+      if (action === "uninstall") {
+        return {
+          content: [{ type: "text", text: result.changed ? `PASS: Uninstalled ${id}.` : `PASS: No installed copy of ${id} remains.` }],
+          details: { ok: true, action, modId: id, installed: false, changed: result.changed },
+        };
+      }
+      const verb = result.changed ? "Installed" : "Found the same runtime files for";
       return {
-        content: [{ type: "text", text: `PASS: ${action} ${id} at ${result.target}.${disabledNote}` }],
+        content: [{ type: "text", text: `PASS: ${verb} ${id} at ${result.target}.` }],
         details: {
           ok: true,
           modId: id,
           installedDir: basename(result.target),
           installedPath: result.target,
-          disabled: result.disabled,
+          action,
+          installed: true,
         },
       };
     },

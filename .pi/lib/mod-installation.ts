@@ -1,7 +1,5 @@
 import { createHash } from "node:crypto";
 import {
-  constants,
-  copyFileSync,
   createReadStream,
   mkdirSync,
   mkdtempSync,
@@ -10,12 +8,13 @@ import {
   readdirSync,
   renameSync,
   rmSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { cp } from "node:fs/promises";
 import { basename, dirname, join, sep } from "node:path";
 import { inspectArtifacts, walkEntries } from "./mod-artifacts";
-import { DISABLED_MARKER, pathStat, readManifest, relativeWithin } from "./mod-identity";
+import { assertModId, DISABLED_MARKER, pathStat, readManifest, relativeWithin } from "./mod-identity";
 
 interface InstallRecord {
   name: string;
@@ -55,9 +54,12 @@ export function checkRuntimeDirectories(gameDir: string, roots: string[]) {
 
 class InstallConflict extends Error {}
 
-function chooseTarget(mods: string, disabled: string, id: string): string {
+function chooseTarget(gameDir: string, mods: string, id: string): string {
+  const legacy = join(dirname(mods), "disabled");
+  const roots = pathStat(legacy) ? [mods, legacy] : [mods];
+  if (!checkRuntimeDirectories(gameDir, roots)) throw new InstallConflict("The mod installation path is missing or unsafe.");
   const matches: string[] = [];
-  for (const root of [mods, disabled]) {
+  for (const root of roots) {
     const target = join(root, id);
     const dir = pathStat(target);
     if (dir) {
@@ -107,7 +109,7 @@ function checkMarker(target: string) {
 }
 
 type InstallResult =
-  | { ok: true; target: string; disabled: boolean; changed: boolean }
+  | { ok: true; target: string; changed: boolean }
   | { ok: false; reason: string; detail: string };
 
 async function stageArtifacts(source: string, staged: string, files: string[]) {
@@ -130,7 +132,6 @@ export async function installArtifacts(
   source: string,
   gameDir: string,
   mods: string,
-  disabled: string,
   artifacts: Extract<ReturnType<typeof inspectArtifacts>, { ok: true }>,
 ): Promise<InstallResult> {
   const id = artifacts.identity.id;
@@ -152,6 +153,9 @@ export async function installArtifacts(
     }
     const recordPath = join(source, ".pi-mod.json");
     const record = readRecord(recordPath);
+    if (record && record.name !== id) {
+      throw new InstallConflict("Uninstall the previously recorded mod before changing its ID.");
+    }
     stage = mkdtempSync(join(runtimeRoot, ".pi-mod-stage-"));
     const incoming = join(stage, "incoming");
     await stageArtifacts(source, incoming, artifacts.files);
@@ -161,9 +165,11 @@ export async function installArtifacts(
     }
     const hash = await artifactHash(incoming);
 
-    target = chooseTarget(mods, disabled, id);
+    target = chooseTarget(gameDir, mods, id);
     const original = pathStat(target);
-    const marker = original ? checkMarker(target) : false;
+    if (dirname(target) !== mods || checkMarker(target)) {
+      throw new InstallConflict("An inactive copy from an earlier installation exists. Uninstall the recorded copy before reinstalling.");
+    }
     const originalHash = original ? await artifactHash(target) : null;
     const unchanged = originalHash === hash;
     if (originalHash && !unchanged &&
@@ -173,7 +179,7 @@ export async function installArtifacts(
 
     // Finish the swap without yielding. Leave the old directory available until the
     // installation and the workspace record have both been written.
-    if (!checkRuntimeDirectories(gameDir, [mods, disabled]) || chooseTarget(mods, disabled, id) !== target) {
+    if (chooseTarget(gameDir, mods, id) !== target) {
       throw new InstallConflict("The install directories changed during installation.");
     }
     const current = pathStat(target);
@@ -181,7 +187,7 @@ export async function installArtifacts(
       current?.ino !== original?.ino ||
       current?.mtimeMs !== original?.mtimeMs ||
       current?.ctimeMs !== original?.ctimeMs ||
-      checkMarker(target) !== marker ||
+      checkMarker(target) ||
       JSON.stringify(readRecord(recordPath)) !== JSON.stringify(record)
     ) {
       throw new InstallConflict("The installed mod or workspace record changed during installation.");
@@ -203,9 +209,6 @@ export async function installArtifacts(
     }
 
     if (!unchanged) {
-      if (marker) {
-        copyFileSync(join(target, DISABLED_MARKER), join(incoming, DISABLED_MARKER), constants.COPYFILE_EXCL);
-      }
       if (original) {
         renameSync(target, join(stage, "previous"));
         previousMoved = true;
@@ -215,7 +218,7 @@ export async function installArtifacts(
     }
     if (recordStage) renameSync(join(recordStage, "record"), recordPath);
     previousMoved = false;
-    return { ok: true, target, disabled: dirname(target) === disabled || marker, changed: !unchanged };
+    return { ok: true, target, changed: !unchanged };
   } catch (error) {
     try {
       if (newMoved) renameSync(target!, join(stage!, "incoming"));
@@ -241,6 +244,94 @@ export async function installArtifacts(
       if (stage && !previousMoved) rmSync(stage, { recursive: true, force: true });
     } finally {
       installsInProgress.delete(key);
+    }
+  }
+}
+
+// Uninstall by the last installed identity, even if the player has edited the draft since then.
+export async function uninstallArtifacts(source: string, gameDir: string, mods: string): Promise<InstallResult> {
+  const recordPath = join(source, ".pi-mod.json");
+  let lockKey: string | undefined;
+  let stage: string | undefined;
+  let moved: string | undefined;
+  let committed = false;
+  try {
+    const project = pathStat(source);
+    const record = readRecord(recordPath);
+    let id: string;
+    if (record) {
+      assertModId(record.name);
+      if (record.installedDir !== record.name) throw new InstallConflict("Invalid directory in the install record.");
+      id = record.name;
+    } else {
+      const manifest = readManifest(source);
+      if (!manifest.ok) throw new InstallConflict("No install record or usable mod ID was found.");
+      id = manifest.identity.id;
+    }
+    const key = join(dirname(mods), id.toLowerCase());
+    if (installsInProgress.has(key)) return { ok: false, reason: "IN_PROGRESS", detail: `An operation for ${id} is in progress.` };
+    installsInProgress.add(key);
+    lockKey = key;
+    const target = chooseTarget(gameDir, mods, id);
+    if (pathStat(target)) {
+      if (!record) throw new InstallConflict(`No workspace install record owns ${target}.`);
+      const installed = readManifest(target);
+      if (!installed.ok || installed.identity.id !== id) throw new InstallConflict("The installed manifest does not match the recorded mod.");
+      checkMarker(target);
+      stage = mkdtempSync(join(dirname(mods), ".pi-mod-remove-"));
+      let expected = record.artifactHash;
+      if (!expected) {
+        // Older records have no digest. Require a byte-identical copy of the workspace artifacts.
+        const artifacts = inspectArtifacts(source);
+        if (!artifacts.ok || artifacts.identity.id !== id) throw new InstallConflict("Cannot verify the legacy install record against the workspace mod.");
+        const sample = join(stage, "expected");
+        await stageArtifacts(source, sample, artifacts.files);
+        expected = await artifactHash(sample);
+      }
+      if (await artifactHash(target) !== expected) throw new InstallConflict(`Installed files have changed: ${target}.`);
+      if (chooseTarget(gameDir, mods, id) !== target) throw new InstallConflict("The installation moved during uninstall.");
+      renameSync(target, join(stage, "previous"));
+      moved = target;
+      // Verify the directory actually moved before deleting it, including any files added during the first read.
+      const previous = join(stage, "previous");
+      if (!pathStat(previous)?.isDirectory()) throw new InstallConflict("The installation changed during uninstall.");
+      checkMarker(previous);
+      if (await artifactHash(previous) !== expected) throw new InstallConflict("The installed files changed during uninstall.");
+    }
+    const current = pathStat(source);
+    if (!current?.isDirectory() || current.ino !== project?.ino || current.dev !== project.dev ||
+        realpathSync(source) !== source || JSON.stringify(readRecord(recordPath)) !== JSON.stringify(record)) {
+      throw new InstallConflict("The workspace mod or its install record changed during uninstall.");
+    }
+    if (pathStat(chooseTarget(gameDir, mods, id))) {
+      throw new InstallConflict("Another installed copy appeared during uninstall.");
+    }
+    if (record) unlinkSync(recordPath);
+    committed = true;
+    if (stage) {
+      try {
+        rmSync(stage, { recursive: true });
+      } catch {
+        return { ok: false, reason: "UNINSTALL_CLEANUP", detail: `Uninstalled ${id}. Could not delete the temporary directory at ${stage}.` };
+      }
+    }
+    return { ok: true, target, changed: Boolean(moved) };
+  } catch (err) {
+    if (moved && stage) {
+      try {
+        if (!checkRuntimeDirectories(gameDir, [dirname(moved)]) || pathStat(moved)) throw new Error("Cannot restore to the original directory.");
+        renameSync(join(stage, "previous"), moved);
+        moved = undefined;
+      } catch {
+        return { ok: false, reason: "RESTORE_FAILED", detail: `Restore the preserved copy from ${stage} before retrying.` };
+      }
+    }
+    return { ok: false, reason: "UNINSTALL_FAILED", detail: (err as Error).message.replace(/\s+/g, " ").slice(0, 500) };
+  } finally {
+    try {
+      if (stage && !committed && !moved) rmSync(stage, { recursive: true, force: true });
+    } finally {
+      if (lockKey) installsInProgress.delete(lockKey);
     }
   }
 }

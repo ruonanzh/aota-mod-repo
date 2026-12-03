@@ -147,7 +147,7 @@ testMac("macOS read-only check reports every missing prerequisite", async () => 
   const before = readFileSync(f.statePath);
   const result = await f.check();
   assert.equal(result.details.ok, false);
-  for (const path of [f.loader, f.mods, f.disabled, f.launcher]) assert.ok(result.text.includes(path), result.text);
+  for (const path of [f.loader, f.mods, f.launcher]) assert.ok(result.text.includes(path), result.text);
   assert.match(result.text, /Steam launch option/i);
   assert.equal(existsSync(f.loader), false);
   assert.equal(existsSync(f.launcher), false);
@@ -163,7 +163,7 @@ testMac("macOS setup installs scoped assets and awaits the current account's Ste
   assert.ok(installed.text.includes(f.launcherOption), installed.text);
   assert.equal(readFileSync(f.loader, "utf8"), bytes);
   assert.equal(lstatSync(f.mods).isDirectory(), true);
-  assert.equal(lstatSync(f.disabled).isDirectory(), true);
+  assert.equal(existsSync(f.disabled), false);
   assert.ok(lstatSync(f.launcherExe).mode & 0o111);
   assert.deepEqual(readFileSync(f.localConfig), previousConfig);
   assert.equal(existsSync(join(f.cwd, "stale-mod-directory")), false);
@@ -346,14 +346,14 @@ test("Windows copies the pinned loader to winmm.dll and fills missing directorie
   assert.match((await f.check()).text, /^PASS:/);
   assert.equal(readFileSync(f.loader, "utf8"), bytes);
   write(join(f.mods, "player-mod", "keep.txt"), "mod data");
-  rmSync(f.disabled, { recursive: true });
+  assert.equal(existsSync(f.disabled), false);
   const loaderTime = lstatSync(f.loader).mtimeMs;
   const again = await f.install();
   assert.match(again.text, /^PASS:/);
-  assert.ok(again.text.includes(f.disabled), again.text);
+  assert.deepEqual(again.details.changed, []);
   assert.equal(lstatSync(f.loader).mtimeMs, loaderTime);
   assert.equal(readFileSync(join(f.mods, "player-mod", "keep.txt"), "utf8"), "mod data");
-  assert.deepEqual(readdirSync(f.disabled), []);
+  assert.equal(existsSync(f.disabled), false);
 });
 
 test("Windows preserves a DLL with the previous checksum and rejects a corrupt bundled DLL", async () => {
