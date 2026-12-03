@@ -1,0 +1,271 @@
+// Read only the pack index and requested entries. Run outside the agent event loop.
+import {
+  openSync,
+  readSync,
+  closeSync,
+  fstatSync,
+  existsSync,
+  readFileSync,
+} from "node:fs";
+import { join, basename, dirname } from "node:path";
+import { createHash } from "node:crypto";
+import { parentPort, workerData } from "node:worker_threads";
+import { Reader, resourceFields, scriptLines } from "./formats.mjs";
+
+const MB = 1024 * 1024;
+function range(fd, offset, length) {
+  if (
+    !Number.isSafeInteger(offset) ||
+    offset < 0 ||
+    length < 0 ||
+    length > 32 * MB
+  )
+    throw Error("Pack section exceeds the inspection limit.");
+  const buf = Buffer.alloc(length);
+  let done = 0;
+  while (done < length) {
+    const n = readSync(fd, buf, done, length - done, offset + done);
+    if (!n) throw Error("Truncated game pack.");
+    done += n;
+  }
+  return buf;
+}
+
+function indexPack(fd) {
+  const size = fstatSync(fd).size;
+  let start = 0,
+    end = size;
+  if (range(fd, 0, 4).toString() !== "GDPC") {
+    const footer = new Reader(range(fd, size - 12, 12));
+    const length = footer.u64();
+    if (footer.string(4) !== "GDPC")
+      throw Error("No external or embedded Godot game pack found.");
+    end -= 12;
+    start = end - length;
+  }
+  const h = new Reader(range(fd, start, 40));
+  if (h.string(4) !== "GDPC" || ![3, 4].includes(h.u32()))
+    throw Error("Unsupported game pack format.");
+  const engine = [h.u32(), h.u32(), h.u32()].join(".");
+  if (h.u32() & ~2) throw Error("Unsupported game pack flags.");
+  const base = start + h.u64(),
+    directory = start + h.u64();
+  const index = range(fd, directory, end - directory);
+  const signature = createHash("sha256")
+    .update(index)
+    .digest("hex")
+    .slice(0, 16);
+  const r = new Reader(index),
+    files = new Map();
+  const count = r.u32();
+  for (let i = 0; i < count; i++) {
+    const path = r.string(),
+      offset = base + r.u64(),
+      length = r.u64();
+    r.bytes(16);
+    const flags = r.u32();
+    if (offset + length > end) throw Error("Pack entry exceeds file bounds.");
+    files.set(path, { offset, length, flags });
+  }
+  function read(path) {
+    const entry = files.get(path);
+    if (!entry) throw Error("Pack has no entry: res://" + path);
+    if (entry.flags) throw Error("Unsupported entry flags for " + path);
+    return range(fd, entry.offset, entry.length);
+  }
+  function resolve(path) {
+    if (!files.has(path + ".remap")) return path;
+    const match = /^path="res:\/\/(.+)"$/m.exec(
+      read(path + ".remap").toString(),
+    );
+    if (!match) throw Error("Unrecognized remap: " + path);
+    return match[1];
+  }
+  return { files, read, resolve, engine, signature };
+}
+
+function translations(source, query) {
+  const rows = [];
+  for (const block of source.split(/\r?\n\s*\r?\n/)) {
+    const fields = {};
+    let key;
+    for (const line of block.split(/\r?\n/)) {
+      const field =
+        /^(msgctxt|msgid_plural|msgid|msgstr(?:\[\d+\])?) (".*")$/.exec(line);
+      if (field) {
+        key = field[1];
+        fields[key] = JSON.parse(field[2]);
+      } else if (key && line.startsWith('"')) fields[key] += JSON.parse(line);
+    }
+    if (!fields.msgid) continue;
+    const values = Object.values(fields).map((s) => s.toLowerCase());
+    if (values.some((s) => s.includes(query)))
+      rows.push({
+        exact: values.includes(query),
+        text: JSON.stringify(fields),
+      });
+  }
+  return rows
+    .sort((a, b) => Number(b.exact) - Number(a.exact))
+    .map((row) => row.text);
+}
+
+function search(pack, query) {
+  const paths = [],
+    values = [],
+    code = [],
+    unread = [];
+  const needle = query.toLowerCase();
+  for (const name of pack.files.keys()) {
+    if (name.startsWith(".godot/")) continue;
+    const logical = name.replace(/\.(remap|import)$/, "");
+    if (!name.endsWith(".gdc") && logical.toLowerCase().includes(needle))
+      paths.push("res://" + logical);
+    if (name.endsWith(".tres.remap")) {
+      const bytes = pack.read(pack.resolve(logical));
+      if (bytes.toString("utf8").toLowerCase().includes(needle))
+        values.push("res://" + logical + " [serialized text or reference]");
+    } else if (name.endsWith(".gdc")) {
+      try {
+        const hits = scriptLines(pack.read(name)).filter((line) =>
+          line.text.toLowerCase().includes(needle),
+        );
+        if (hits.length)
+          code.push(
+            "res://" +
+              name.slice(0, -1) +
+              ":" +
+              hits[0].number +
+              " " +
+              hits[0].text.trim() +
+              " (" +
+              hits.length +
+              " matching lines)",
+          );
+      } catch (e) {
+        unread.push(name + ": " + e.message);
+      }
+    }
+  }
+  return {
+    lines: [...paths, ...code, ...values],
+    partial: unread.length > 0,
+    note: unread.length
+      ? "Unread scripts: " + unread.slice(0, 3).join(", ")
+      : "",
+  };
+}
+
+function inspect(pack, q) {
+  if (q.action === "translate") {
+    const path = "localization/" + (q.locale || "zh").toLowerCase() + ".po";
+    return {
+      lines: translations(pack.read(path).toString(), q.query.toLowerCase()),
+      note: "Source: res://" + path,
+    };
+  }
+  if (q.action === "search") return search(pack, q.query);
+  const path = q.path.replace(/^res:\/\//, "");
+  const entry = pack.resolve(path);
+  if (!/\.(gd[c]?|tres|tscn|res|scn)$/.test(entry))
+    throw Error("Choose a GDScript, resource or scene path.");
+  const bytes = pack.read(entry);
+  const note = "Source: res://" + path + " (pack entry " + entry + ")";
+  if (entry.endsWith(".gdc")) {
+    let lines = scriptLines(bytes);
+    if (q.query) {
+      const index = lines.findIndex((l) =>
+        l.text.toLowerCase().includes(q.query.toLowerCase()),
+      );
+      lines = index < 0 ? [] : lines.slice(index);
+    }
+    return {
+      lines: lines.map((l) => l.number + " | " + l.text),
+      note:
+        note +
+        ". Reconstructed tokens; comments and original spacing are unavailable.",
+    };
+  }
+  let result = /\.(res|scn)$/.test(entry)
+    ? resourceFields(bytes)
+    : { lines: bytes.toString().split(/\r?\n/) };
+  if (q.query)
+    result.lines = result.lines.filter((l) =>
+      l.toLowerCase().includes(q.query.toLowerCase()),
+    );
+  return { ...result, note };
+}
+
+export function queryGame(gameDir, platform, q) {
+  const mac = platform === "mac";
+  const file = mac
+    ? join(
+        gameDir,
+        "astrals_game.app/Contents/Resources/Attack of the Astrals.pck",
+      )
+    : join(gameDir, "astrals_game.pck");
+  const target =
+    !mac && !existsSync(file) ? join(gameDir, "astrals_game.exe") : file;
+  const fd = openSync(target, "r");
+  try {
+    const pack = indexPack(fd);
+    let build = "unavailable";
+    if (basename(dirname(gameDir)).toLowerCase() === "common") {
+      const manifest = join(
+        dirname(dirname(gameDir)),
+        "appmanifest_3991790.acf",
+      );
+      if (existsSync(manifest))
+        build =
+          /"buildid"\s+"(\d+)"/.exec(readFileSync(manifest, "utf8"))?.[1] ||
+          build;
+    }
+    const result = inspect(pack, q);
+    const offset = q.offset || 0,
+      limit = 45;
+    const page = [];
+    let byteCount = 0;
+    for (const line of result.lines.slice(offset, offset + limit)) {
+      const excerpt =
+        line.length > 2500 ? line.slice(0, 2480) + " [line clipped]" : line;
+      const bytes = Buffer.byteLength(excerpt) + 1;
+      if (byteCount + bytes > 32 * 1024) break;
+      byteCount += bytes;
+      page.push(excerpt);
+    }
+    return {
+      partial: !!result.partial,
+      total: result.lines.length,
+      note: result.note,
+      page,
+      next:
+        offset + page.length < result.lines.length
+          ? offset + page.length
+          : null,
+      source:
+        basename(target) +
+        " | Steam build " +
+        build +
+        " | Godot " +
+        pack.engine +
+        " | PCK index " +
+        pack.signature,
+    };
+  } finally {
+    closeSync(fd);
+  }
+}
+
+if (parentPort && workerData?.gameDir) {
+  try {
+    parentPort.postMessage({
+      result: queryGame(
+        workerData.gameDir,
+        workerData.platform,
+        workerData.query,
+      ),
+    });
+  } catch (error) {
+    parentPort.postMessage({ error: error.message });
+  }
+}

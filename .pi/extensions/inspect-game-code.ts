@@ -1,0 +1,159 @@
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
+import { join } from "node:path";
+import { Worker } from "node:worker_threads";
+import {
+  checkGameDir,
+  platformKey,
+  readModRepoConfig,
+  readState,
+} from "../lib/game-paths";
+
+interface QueryResult {
+  partial: boolean;
+  total: number;
+  note?: string;
+  page: string[];
+  next: number | null;
+  source: string;
+}
+
+function runQuery(path: string, workerData: object, signal?: AbortSignal) {
+  return new Promise<QueryResult>((resolve, reject) => {
+    signal?.throwIfAborted();
+    const worker = new Worker(path, { workerData });
+    const stop = () => {
+      void worker.terminate();
+      reject(new Error("QUERY_CANCELLED: Inspection stopped."));
+    };
+    signal?.addEventListener("abort", stop, { once: true });
+    worker.once(
+      "message",
+      (message: { result?: QueryResult; error?: string }) => {
+        if (message.result) resolve(message.result);
+        else
+          reject(
+            new Error(message.error || "The pack reader returned no result."),
+          );
+      },
+    );
+    worker.once("error", reject);
+    worker.once("exit", () => {
+      signal?.removeEventListener("abort", stop);
+      reject(new Error("The pack reader exited before returning a result."));
+    });
+  });
+}
+
+export default function (pi: ExtensionAPI) {
+  pi.registerTool({
+    name: "inspect_game_code",
+    label: "Inspect Game Code",
+    description:
+      "Inspect the installed AOTA game pack. Find English text, search resource paths and script identifiers, or read one resource or script excerpt.",
+    parameters: Type.Object({
+      action: Type.Union([
+        Type.Literal("translate"),
+        Type.Literal("search"),
+        Type.Literal("read"),
+      ]),
+      query: Type.Optional(
+        Type.String({
+          description:
+            "Literal text for translate or search. For read, start at a matching script line or filter resource fields.",
+        }),
+      ),
+      locale: Type.Optional(
+        Type.String({
+          description:
+            "Game catalog for translate, such as zh or zh_TW. Default: zh.",
+        }),
+      ),
+      path: Type.Optional(
+        Type.String({
+          description:
+            "For read, an exact res:// path from search or a resource reference.",
+        }),
+      ),
+      offset: Type.Optional(
+        Type.Integer({
+          minimum: 0,
+          description:
+            "Skip this many results. Use the next offset from the previous page.",
+        }),
+      ),
+    }),
+    async execute(_id, params, signal, _onUpdate, ctx) {
+      const query = {
+        ...params,
+        query: params.query?.trim(),
+        path: params.path?.trim(),
+      };
+      if (query.action === "read" ? !query.path : !query.query)
+        throw new Error(
+          "INVALID_QUERY: Supply path for read or query for translate and search.",
+        );
+      if (query.locale && !/^[a-z]{2}(?:_[a-z]{2})?$/i.test(query.locale))
+        throw new Error("INVALID_LOCALE: Use a game locale such as zh_TW.");
+      const platform = platformKey();
+      const verdict = checkGameDir(
+        readState(ctx.cwd).gameDir,
+        readModRepoConfig(ctx.cwd),
+        platform,
+      );
+      if (!verdict.ok)
+        return {
+          content: [
+            {
+              type: "text",
+              text: "FAIL: The recorded game directory is unavailable.\nNEXT: Run try_set_game_dir.",
+            },
+          ],
+          details: { ok: false, reason: "NO_TARGET" },
+        };
+      let result: QueryResult;
+      try {
+        result = await runQuery(
+          join(ctx.cwd, "tools/inspect-game/query.mjs"),
+          { gameDir: verdict.path, platform, query },
+          signal,
+        );
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        return {
+          content: [
+            {
+              type: "text",
+              text:
+                "FAIL: " +
+                (error as Error).message +
+                "\nNEXT: Check the recorded installation and the exact pack path or supported format.",
+            },
+          ],
+          details: { ok: false, reason: "PACK_READ" },
+        };
+      }
+      const output = [
+        result.partial ? "PARTIAL: " + result.source : "PASS: " + result.source,
+        result.note,
+        ...result.page,
+      ];
+      if (!result.page.length) output.push("No matching results on this page.");
+      if (result.next !== null)
+        output.push("More results: offset=" + result.next);
+      if (result.partial)
+        output.push(
+          "NEXT: Inspect a narrower resource or script. Some records could not be decoded.",
+        );
+      return {
+        content: [{ type: "text", text: output.filter(Boolean).join("\n") }],
+        details: {
+          ok: true,
+          partial: result.partial,
+          total: result.total,
+          nextOffset: result.next,
+        },
+      };
+    },
+  });
+}

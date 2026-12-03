@@ -15,6 +15,8 @@ pre-commit:
       run: node --test scripts/test-game-paths.mjs scripts/test-path-tools.mjs
     runtime:
       run: node --test scripts/test-runtime.mjs scripts/test-steam-option.mjs
+    inspect-game-code:
+      run: node --test scripts/test-inspect-game-code.mjs
     mod-install:
       run: node --test scripts/test-mod-install.mjs
     macos-save-mode:

@@ -23,6 +23,7 @@ data/gdpatch/mods/<mod_id>/mod.gd
 | `try_set_game_dir` / `set_game_dir` / `check_game_paths` | Locate, record, and check the game paths |
 | `check_runtime` | Check the GDPatch files, mod directories, and required launch configuration |
 | `install_runtime` | Set up GDPatch for the recorded game |
+| `inspect_game_code` | Find English game terms, search the installed pack, and read resource fields or script excerpts |
 | `validate_mod` | Check the GDPatch mod files |
 | `install_mod` | Install validated mod files or uninstall a recorded game copy |
 

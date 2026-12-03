@@ -1,0 +1,215 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { zstdCompressSync } from "node:zlib";
+import { queryGame } from "../tools/inspect-game/query.mjs";
+import { resourceFields, scriptLines } from "../tools/inspect-game/formats.mjs";
+
+const u32 = (n) => {
+  const b = Buffer.alloc(4);
+  b.writeUInt32LE(n);
+  return b;
+};
+const u64 = (n) => {
+  const b = Buffer.alloc(8);
+  b.writeBigUInt64LE(BigInt(n));
+  return b;
+};
+const str = (text) => {
+  const b = Buffer.from(text);
+  return Buffer.concat([u32(b.length), b]);
+};
+
+function script() {
+  const id = "fixture_effect";
+  const characters = [...id].map((c) =>
+    u32((c.codePointAt(0) ^ 0xb6b6b6b6) >>> 0),
+  );
+  // The token carries its original line even when an export omits source text.
+  const data = Buffer.concat([
+    u32(1),
+    u32(1),
+    u32(0),
+    u32(3),
+    u32(id.length),
+    ...characters,
+    u32(1),
+    u32(1),
+    u32(130),
+    u32(8),
+    Buffer.from([28]),
+    u32(8),
+    u32(131),
+    u32(8),
+  ]);
+  return Buffer.concat([
+    Buffer.from("GDSC"),
+    u32(101),
+    u32(data.length),
+    zstdCompressSync(data),
+  ]);
+}
+
+function pack(entries) {
+  const directory = [u32(entries.length)];
+  const content = [];
+  let offset = 0;
+  for (const [name, value] of entries) {
+    const bytes = Buffer.from(value);
+    directory.push(str(name), u64(offset), u64(bytes.length), Buffer.alloc(20));
+    content.push(bytes);
+    offset += bytes.length;
+  }
+  return Buffer.concat([
+    Buffer.from("GDPC"),
+    u32(4),
+    u32(4),
+    u32(7),
+    u32(0),
+    u32(2),
+    u64(40),
+    u64(40 + offset),
+    ...content,
+    ...directory,
+  ]);
+}
+
+function resource() {
+  const section = Buffer.concat([
+    str("Resource"),
+    u32(2),
+    u32(0),
+    u32(3),
+    u32(16),
+    u32(1),
+    u32(24),
+    u32(3),
+    u32(0),
+  ]);
+  const header = Buffer.concat([
+    Buffer.from("RSRC"),
+    u32(0),
+    u32(0),
+    u32(4),
+    u32(7),
+    u32(6),
+    str("Resource"),
+    u64(0),
+    u32(2),
+    u64(0),
+    Buffer.alloc(44),
+    u32(2),
+    str("hp"),
+    str("logic"),
+    u32(1),
+    str("Script"),
+    str("res://demo.gd"),
+    u64(0),
+    u32(1),
+    str("local://example"),
+  ]);
+  return Buffer.concat([header, u64(header.length + 8), section]);
+}
+
+function fixture(t, platform, embedded = false) {
+  const root = mkdtempSync(join(tmpdir(), "aota-inspect-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const game = join(root, "steamapps/common/Example");
+  const path =
+    platform === "mac"
+      ? join(
+          game,
+          "astrals_game.app/Contents/Resources/Attack of the Astrals.pck",
+        )
+      : join(game, embedded ? "astrals_game.exe" : "astrals_game.pck");
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(
+    join(root, "steamapps/appmanifest_3991790.acf"),
+    '"buildid" "321"',
+  );
+  const catalog =
+    'msgctxt "reward"\nmsgid "Move"\nmsgid_plural "Moves"\nmsgstr[0] ""\n"行"\n"动"\n\nmsgid "Move twice"\nmsgstr "行动两次"';
+  const entries = [
+    ["localization/zh.po", catalog],
+    ["demo.gd.remap", '[remap]\npath="res://demo.gdc"'],
+    ["demo.gdc", script()],
+    ["demo.tres.remap", '[remap]\npath="res://.godot/test.res"'],
+    [".godot/test.res", resource()],
+  ];
+  for (let i = 0; i < 48; i++)
+    entries.push(["icons/example" + i + ".png.import", ""]);
+  const bytes = pack(entries);
+  writeFileSync(
+    path,
+    embedded
+      ? Buffer.concat([
+          Buffer.from("fixture-exe"),
+          bytes,
+          u64(bytes.length),
+          Buffer.from("GDPC"),
+        ])
+      : bytes,
+  );
+  return (q) => queryGame(game, platform, q);
+}
+
+for (const [platform, embedded] of [
+  ["mac", false],
+  ["windows", false],
+  ["windows", true],
+]) {
+  test(
+    "pack lookup, translation, remaps and caller search: " +
+      platform +
+      " embedded=" +
+      embedded,
+    (t) => {
+      const run = fixture(t, platform, embedded);
+      const translation = run({ action: "translate", query: "行动" });
+      assert.match(translation.source, /Steam build 321/);
+      assert.deepEqual(JSON.parse(translation.page[0]), {
+        msgctxt: "reward",
+        msgid: "Move",
+        msgid_plural: "Moves",
+        "msgstr[0]": "行动",
+      });
+      const r = run({ action: "read", path: "res://demo.tres" });
+      assert.equal(r.partial, false);
+      assert.ok(r.page.includes("hp = 16"));
+      assert.ok(r.page.includes('logic = "res://demo.gd"'));
+      assert.deepEqual(
+        run({ action: "read", path: "res://demo.gd", query: "fixture_effect" })
+          .page,
+        ["8 | fixture_effect = true"],
+      );
+      assert.match(
+        run({ action: "search", query: "fixture_effect" }).page[0],
+        /demo.gd:8/,
+      );
+      assert.equal(run({ action: "search", query: "unmatched" }).total, 0);
+      const first = run({ action: "search", query: "icons/example" });
+      assert.equal(first.next, 45);
+      assert.equal(
+        run({ action: "search", query: "icons/example", offset: first.next }).page
+          .length,
+        3,
+      );
+      assert.throws(
+        () => run({ action: "read", path: "res://missing.gd" }),
+        /no entry/,
+      );
+    },
+  );
+}
+
+test("reject unknown tokenizer versions and truncated exported resources", () => {
+  const bytes = script();
+  bytes.writeUInt32LE(102, 4);
+  assert.throws(() => scriptLines(bytes), /version/);
+  assert.throws(
+    () => resourceFields(resource().subarray(0, 20)),
+    /bounds|Truncated/,
+  );
+});
