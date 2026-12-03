@@ -31,7 +31,7 @@ Read [game facts](../../../docs/game.md) for the loader layout and known champio
 
 ## 4. Create the mod
 
-Create the mod in `your_mods/<mod name>/`. Adapt the chosen reference when useful. Change the manifest ID and the script directory together.
+Create the mod in `your_mods/<mod name>/`. Adapt the chosen reference when useful. When adapting a GDScript reference, change the manifest ID and the entry directory together.
 
 ## 5. Implement the behavior
 
@@ -44,7 +44,6 @@ Run `validate_mod modDir=your_mods/<mod name>`. Fix any reported issue and run i
 ## Acceptance
 
 - `validate_mod` returns PASS for the source layout.
-- The manifest ID matches the entry directory.
 - Installation, loading, and gameplay are checked during `mod-installer`.
 
 ## Failure map

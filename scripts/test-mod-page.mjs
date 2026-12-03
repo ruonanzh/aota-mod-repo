@@ -22,10 +22,14 @@ assert.ok(editor.includes("已发送给 agent。它会读取反馈，再决定�
 const prompt = read(".pi/prompts/page-annotated.md");
 assert.ok(prompt.includes("Attack of the Astrals mod page"));
 assert.ok(prompt.includes("${1:-not supplied}"));
-assert.ok(prompt.includes("exactly one candidate"));
-assert.ok(prompt.includes("Decide which proposal, mod, or explanation changes are appropriate"));
+const feedbackSection = "Read feedback and revise";
+assert.ok(prompt.includes(feedbackSection));
+assert.ok(prompt.includes("`mod-page`"));
 
 const pageSkill = read(".pi/skills/mod-page/SKILL.md");
+assert.ok(pageSkill.includes(`## ${feedbackSection}`));
+assert.ok(pageSkill.includes("exactly one candidate"));
+assert.ok(pageSkill.includes("the proposal, mod, or explanation"));
 assert.ok(pageSkill.includes("data:image/png;base64"));
 assert.ok(pageSkill.includes("Champion design pages"));
 assert.ok(pageSkill.includes("without a writable bound mod directory summarizes in text"));
