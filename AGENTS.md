@@ -1,6 +1,6 @@
 # Attack of the Astrals mod workspace
 
-Create player mods only inside `your_mods/<mod name>/`. Treat other workspace files as reference material. Use the repository tools for runtime setup and game installation.
+Create player mods only inside `your_mods/<mod_directory_name>/`. Treat other workspace files as reference material. Use the repository tools for runtime setup and game installation.
 
 ## Workspace map
 

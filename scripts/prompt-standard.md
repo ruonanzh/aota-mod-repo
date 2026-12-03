@@ -18,6 +18,18 @@ Use this maintainer rulebook before changing AGENTS, docs, SKILL, tool metadata,
 
 Check localized names against the game. The English and Simplified Chinese names above come from the 1.0.9 resource and team-picker checks.
 
+### Mod names and paths
+
+| Term | Meaning | Example |
+|---|---|---|
+| mod directory name | The name immediately below `your_mods/`. Pass it as `name` to `create_mod_folder`. | `warden_ironwall_training` |
+| mod directory | The workspace directory containing the mod sources. Pass its path as `modDir` to `validate_mod` and `install_mod`. | `your_mods/warden_ironwall_training` |
+| mod ID | The top-level `id` in `gdpatch_mod.toml`. GDPatch uses it in the entry path. The installer uses it in `mods/<mod_id>/`. | `warden_ironwall_training` |
+| display name | The human-readable title in the manifest's `[meta]` table, under `name`. | `Iron Wall Training` |
+
+For new mods, use the mod directory name as the mod ID by default. Existing mods can use different values.
+Write workspace paths as `your_mods/<mod_directory_name>/`. A bound mod directory is the mod directory associated with the current session.
+
 ## 2. Scope
 
 Applies to AGENTS, README, SKILLs, prompts, documentation, authored reference guides, and tool text. Write these materials in English. Use the player's language for player replies and generated mod pages.
