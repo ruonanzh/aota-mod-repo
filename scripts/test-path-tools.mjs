@@ -107,6 +107,19 @@ test("explicit path checks stay local; a matching install path can precede setup
   ]);
 });
 
+test("a mixed path check reports the failure first and the valid path as a note", (t) => {
+  const f = fixture(t);
+  const result = f.call("check_game_paths", {
+    gameDir: f.game,
+    modInstallDir: join(f.game, "wrong"),
+  });
+  assert.equal(result.details.ok, false);
+  assert.match(result.text, /^FAIL: modInstallDir /);
+  assert.match(result.text, /^NOTE: gameDir .* \(verified\)$/m);
+  assert.match(result.text, /^NEXT: /m);
+  assert.doesNotMatch(result.text, /^PASS:/m);
+});
+
 test("blank inputs never check remembered paths or record fallback directories", (t) => {
   const f = fixture(t);
   const cached = JSON.stringify({ gameDir: f.game, modInstallDir: f.mods });

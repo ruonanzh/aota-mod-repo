@@ -103,6 +103,7 @@ export default function (pi: ExtensionAPI) {
       }
 
       const lines: string[] = [];
+      const passed: string[] = [];
       const failed: string[] = [];
       const warnings: string[] = [];
       for (const [key, v] of Object.entries(verdicts)) {
@@ -111,11 +112,11 @@ export default function (pi: ExtensionAPI) {
             key === "modInstallDir"
               ? "matches the game layout; existence is not checked"
               : "verified";
-          lines.push(`PASS: ${key} ${v.path} (${scope})`);
+          passed.push(`${key} ${v.path} (${scope})`);
           continue;
         }
         lines.push(`FAIL: ${key} ${v.path ?? "(not given)"} - ${v.reason}`);
-        if (v.next) lines.push(`  NEXT: ${v.next}`);
+        if (v.next) lines.push(`NEXT: ${v.next}`);
         failed.push(key);
       }
 
@@ -127,15 +128,17 @@ export default function (pi: ExtensionAPI) {
           );
           lines.push(
             key === "gameDir"
-              ? "  NEXT: run try_set_game_dir with no arguments to discover the game and record it. See the 'setup-workspace' skill for how to find it if discovery fails."
-              : "  NEXT: run try_set_game_dir (no arguments) - the mod install target is derived from the game directory.",
+              ? "NEXT: run try_set_game_dir with no arguments to discover the game and record it. See the 'setup-workspace' skill for how to find it if discovery fails."
+              : "NEXT: run try_set_game_dir (no arguments) - the mod install target is derived from the game directory.",
           );
           failed.push(key);
         }
       }
 
-      if (workshopRequested) lines.push(`NOTE: ${workshopNote}`);
       const ok = failed.length === 0;
+      const passedPrefix = ok ? "PASS" : "NOTE";
+      for (const path of passed) lines.push(`${passedPrefix}: ${path}`);
+      if (workshopRequested) lines.push(`NOTE: ${workshopNote}`);
       if (!ok) {
         lines.push(
           `NOTE: nothing was changed (this tool is read-only). State lives only in this workspace's ${statePath(cwd)}. To record the paths, run try_set_game_dir (no arguments). Ask the player only if discovery fails.`,
