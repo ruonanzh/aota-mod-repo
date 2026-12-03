@@ -125,17 +125,22 @@ export const statePath = (cwd: string): string =>
   join(cwd, ".gamer-agent.local.json");
 
 export function readState(cwd: string): RuntimeState {
+  const file = statePath(cwd);
   try {
-    const state = JSON.parse(
-      readFileSync(statePath(cwd), "utf8"),
-    ) as RuntimeState;
+    const state = JSON.parse(readFileSync(file, "utf8")) as RuntimeState;
     for (const key of STATE_PATH_KEYS) {
       const value = state[key];
       if (typeof value === "string" && value.trim())
         state[key] = expandHome(value);
     }
     return state;
-  } catch {
+  } catch (cause) {
+    if (cause instanceof SyntaxError) {
+      throw new Error(
+        `INVALID_WORKSPACE_STATE: Could not read valid JSON from ${file}. Repair or move the file, then retry.`,
+        { cause },
+      );
+    }
     return {};
   }
 }

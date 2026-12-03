@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -213,6 +214,32 @@ test("config failures use one error code across path consumers before they write
     f.call("validate_mod", { modDir: "your_mods/sample" }).details.ok,
     true,
   );
+});
+
+test("invalid workspace state is preserved until repaired or moved", t => {
+  const f = fixture(t);
+  const backup = f.state + ".bak";
+  const damaged = '{"gameDir":';
+  writeFileSync(f.state, damaged);
+  for (const [tool, args] of [
+    ["check_game_paths", {}],
+    ["try_set_game_dir", {}],
+    ["set_game_dir", { path: f.game }],
+  ]) {
+    const result = f.call(tool, args);
+    assert.match(result.error ?? "", /^INVALID_WORKSPACE_STATE:/, tool);
+    assert.ok(result.error.includes(f.state), tool);
+    assert.equal(readFileSync(f.state, "utf8"), damaged);
+  }
+  const explicit = f.call("check_game_paths", { gameDir: f.game });
+  assert.equal(explicit.details.ok, true);
+  assert.equal(explicit.details.wroteState, false);
+  assert.equal(readFileSync(f.state, "utf8"), damaged);
+
+  renameSync(f.state, backup);
+  assert.equal(f.call("try_set_game_dir").details.wroteState, true);
+  assert.equal(f.call("check_game_paths").details.ok, true);
+  assert.equal(readFileSync(backup, "utf8"), damaged);
 });
 
 test("an occupied state file is preserved and a failed write leaves no temporary file", (t) => {
