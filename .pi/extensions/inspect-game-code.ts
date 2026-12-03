@@ -50,7 +50,7 @@ export default function (pi: ExtensionAPI) {
     name: "inspect_game_code",
     label: "Inspect Game Code",
     description:
-      "Inspect the installed AOTA game pack. Find English text, search resource paths and script identifiers, or read one resource or script excerpt.",
+      "Inspect the installed AOTA game pack. Find English text or search resource paths and script identifiers. Use the read action with an exact res:// path to inspect resource fields, scene properties, or numbered lines reconstructed from compiled GDScript.",
     parameters: Type.Object({
       action: Type.Union([
         Type.Literal("translate"),
