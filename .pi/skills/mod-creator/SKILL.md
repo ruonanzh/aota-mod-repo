@@ -5,15 +5,20 @@ description: 'Use when the player asks to create or change an AOTA mod. Inspect 
 
 # Make a mod
 
-## Research the request
+## Start with the request
 
-1. Identify what the player will do, what should change, and who should receive the effect.
-2. Read [the documentation index](../../../docs/INDEX.md). Open the entry matching the request. Prefer game code, original resources, and current behavior when they differ from the guide.
-3. For an original resource, use the recorded installation. If its path is missing, follow `setup-workspace`.
-4. If the player's term is localized or ambiguous, use `inspect_game_code` to find its English `msgid`. Compare the catalog context. If needed, search one distinctive word. For mod-created names, first read the matching reference or bound mod source.
-5. If you know the original resource path, read it directly. Otherwise, search its English name and follow the returned resource and script references.
-6. Search a distinctive field or function to find its callers. Check the owner, eligibility, and effect. For saved content, find the ID lookup at load time. If a field is missing, inspect the script and its base class. Record the pack fingerprint and relevant paths or functions.
-7. For a research-only request, answer in the player's language and stop here.
+1. Read [the documentation index](../../../docs/INDEX.md) and open the entry matching the request. Prefer game code, original resources, and current behavior when they differ from the guide.
+2. For a research-only question, use the lookup steps below. Answer in the player's language and stop. For a reported failure, distinguish the documented case from the player's run. State which cause remains unconfirmed and what evidence would distinguish it.
+3. For a mod request, identify the target, the change, and the result the player can observe. Use the closest reference and look up any missing fact that would change the proposal.
+4. As soon as those facts are established, present the proposal. If needed, bind a directory with `create_mod_folder` before the first write. Use the Page rules in `mod-page` to write the proposal under `.preview/`. Skip the maintainer directory `scripts/` during mod sessions.
+5. Show the page to the player and end the turn. The proposal page is the only file to write before confirmation. Begin implementation and probe research after the player replies to that page with confirmation.
+
+## Look up an open question
+
+1. Use the recorded installation. If its path is missing, follow `setup-workspace`.
+2. For a localized or ambiguous term, use `inspect_game_code` to find its English `msgid` and catalog context. For a mod-created name, read its reference or bound source.
+3. Read a known resource path directly. Otherwise, search its English name. For a missing field, follow the resource's script and base class.
+4. If ownership or behavior remains unclear, search the relevant field or function and read its caller. Record the pack fingerprint and relevant paths.
 
 For example, a player asks which Champion receives the Guard Scroll. Use the matching calls below with `inspect_game_code`.
 
@@ -25,13 +30,11 @@ For example, a player asks which Champion receives the Guard Scroll. Use the mat
 | How does Guard choose eligible Champions? | `{"action":"read","path":"res://content/champions/bastion/spells/guard/Spell_Guard.gd","query":"func _set_spell_impacts"}` |
 | How many eligible Champions receive the effect? | `{"action":"read","path":"res://content/champions/bastion/spells/guard/Spell_Guard.gd","query":"func _execute_spell_logic"}` |
 
-## Make and validate the change
+## Implement the confirmed proposal
 
-1. Choose the closest example. `reference/gladiator_health/` changes one field. `reference/arena_warden/` adds resources, registers them, and supplies localized text.
-2. If no mod directory is bound, call `create_mod_folder` before the first write. Reuse an existing binding.
-3. Use `mod-page` for the proposal. Wait for the player's confirmation before writing mod files.
-4. Implement in the bound mod directory. Copy shared arrays or nested resources before changing them for one owner. Preserve existing save IDs when extending a mod.
-5. Run `validate_mod` on the mod directory. Fix reported issues and repeat until it passes.
+1. Adapt the closest example. `reference/gladiator_health/` changes one field. `reference/arena_warden/` adds resources, registers them, and supplies localized text.
+2. Implement in the bound mod directory. Copy shared arrays or nested resources before changing them for one owner. For persisted changes, trace the save and load paths. Preserve existing save IDs when extending a mod.
+3. Run `validate_mod` on the mod directory. Fix reported issues and repeat until it passes.
 
 ## Test the mod headlessly
 
