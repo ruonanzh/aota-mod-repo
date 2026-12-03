@@ -47,80 +47,59 @@ export default function (pi: ExtensionAPI) {
     async execute(_id, params, _signal, _onUpdate, ctx) {
       const cwd = ctx.cwd;
       const cfg: ModRepoConfig = readModRepoConfig(cwd);
-      const state: RuntimeState = readState(cwd);
       const platform = platformKey();
 
-      const explicit = [
-        params.gameDir,
-        params.workshopDir,
-        params.modInstallDir,
-      ].some((v) => typeof v === "string" && v.trim() !== "");
+      const requiredKeys = ["gameDir", "modInstallDir"] as const;
+      const workshopRequested = params.workshopDir !== undefined;
+      const suppliedKeys = requiredKeys.filter(
+        (key) => params[key] !== undefined,
+      );
+      const explicit = suppliedKeys.length > 0 || workshopRequested;
+      const workshopNote = "This game does not support Steam Workshop.";
       const remembered = (v: unknown): string | null =>
         typeof v === "string" && v.trim() ? v : null;
-      const asPath = (v: string | undefined): string | null =>
-        v?.trim() ? resolveUserPath(cwd, v) : null;
 
-      const requiresModInstall =
-        cfg.modInstall !== null && cfg.modInstall !== undefined;
-      const requiredKeys: string[] = [
-        "gameDir",
-        ...(requiresModInstall ? ["modInstallDir"] : []),
-      ];
-
-      const allTargets: Array<[string, string | null]> = explicit
-        ? [
-            ["gameDir", asPath(params.gameDir)],
-            ["workshopDir", asPath(params.workshopDir)],
-            ["modInstallDir", asPath(params.modInstallDir)],
-          ]
-        : [
-            ["gameDir", remembered(state.gameDir)],
-            ["workshopDir", remembered(state.workshopDir)],
-            ["modInstallDir", remembered(state.modInstallDir)],
-          ];
-      const workshopIgnored = allTargets.some(
-        ([key, path]) => key === "workshopDir" && path !== null,
-      );
-      const targets = allTargets.filter(([key]) => key !== "workshopDir");
-
-      if (targets.every(([, path]) => path === null)) {
-        if (explicit && workshopIgnored) {
-          return {
-            content: [
-              {
-                type: "text",
-                text: "PASS: workshopDir ignored. This game has no Steam Workshop.",
-              },
-            ],
-            details: {
-              ok: true,
-              checked: {},
-              failed: [],
-              warnings: [],
-              ignored: ["workshopDir"],
-              wroteState: false,
+      if (workshopRequested && suppliedKeys.length === 0) {
+        return {
+          content: [
+            {
+              type: "text",
+              text:
+                "FAIL: " +
+                workshopNote +
+                " No game or mod path was checked.\nNEXT: Pass gameDir or modInstallDir, or omit all arguments to check the recorded paths.",
             },
-          };
-        }
-        if (explicit || requiredKeys.length === 0) {
-          return {
-            content: [
-              {
-                type: "text",
-                text: `FAIL: nothing to check - no paths were given and none are remembered in this workspace's state file (${statePath(cwd)}).\nNEXT: run try_set_game_dir with no arguments to discover the game, or pass gameDir explicitly. See the 'setup-workspace' skill if discovery fails.`,
-              },
-            ],
-            details: { ok: false, reason: "NOTHING_TO_CHECK" },
-          };
-        }
+          ],
+          details: {
+            ok: false,
+            reason: "NOTHING_TO_CHECK",
+            checked: {},
+            failed: [],
+            warnings: [],
+            wroteState: false,
+          },
+        };
       }
 
       const verdicts: Record<string, PathVerdict> = {};
-      for (const [key, path] of targets) {
+      const state: RuntimeState = explicit ? {} : readState(cwd);
+      const pathFor = (key: (typeof requiredKeys)[number]) => {
+        const supplied = params[key];
+        return supplied === undefined
+          ? remembered(state[key])
+          : resolveUserPath(cwd, supplied);
+      };
+      const paths = {
+        gameDir: pathFor("gameDir"),
+        modInstallDir: pathFor("modInstallDir"),
+      };
+      for (const key of requiredKeys) {
+        const path = paths[key];
         if (path === null) continue;
-        if (key === "gameDir")
-          verdicts[key] = checkGameDir(path, cfg, platform);
-        else verdicts[key] = checkModInstallDir(path, cfg, platform, explicit ? asPath(params.gameDir) : remembered(state.gameDir));
+        verdicts[key] =
+          key === "gameDir"
+            ? checkGameDir(path, cfg, platform)
+            : checkModInstallDir(path, cfg, platform, paths.gameDir);
       }
 
       const lines: string[] = [];
@@ -128,7 +107,11 @@ export default function (pi: ExtensionAPI) {
       const warnings: string[] = [];
       for (const [key, v] of Object.entries(verdicts)) {
         if (v.ok) {
-          lines.push(`PASS: ${key} ${v.path} (verified)`);
+          const scope =
+            key === "modInstallDir"
+              ? "matches the game layout; existence is not checked"
+              : "verified";
+          lines.push(`PASS: ${key} ${v.path} (${scope})`);
           continue;
         }
         lines.push(`FAIL: ${key} ${v.path ?? "(not given)"} - ${v.reason}`);
@@ -151,6 +134,7 @@ export default function (pi: ExtensionAPI) {
         }
       }
 
+      if (workshopRequested) lines.push(`NOTE: ${workshopNote}`);
       const ok = failed.length === 0;
       if (!ok) {
         lines.push(

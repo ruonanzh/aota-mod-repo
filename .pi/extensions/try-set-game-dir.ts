@@ -17,14 +17,7 @@ export default function (pi: ExtensionAPI) {
     parameters: Type.Object({}),
     async execute(_id, _params, _s, _u, ctx) {
       const cwd = ctx.cwd;
-      let cfg;
-      try {
-        cfg = readModRepoConfig(cwd);
-      } catch {
-        throw new Error(
-          "INVALID_WORKSPACE_CONFIG: Cannot read mod-repo.json. Reopen or update the game workspace. Do not edit its maintainer configuration.",
-        );
-      }
+      const cfg = readModRepoConfig(cwd);
       const r = ensureGameDir(cwd, cfg);
       if (r.status === "missing") {
         return {

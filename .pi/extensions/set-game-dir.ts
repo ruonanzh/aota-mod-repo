@@ -1,6 +1,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import { formatPathOutcome, readModRepoConfig, resolveUserPath, setPathWithFallback } from "../lib/game-paths";
+import { formatPathOutcome, readModRepoConfig, setPathWithFallback } from "../lib/game-paths";
 
 export default function (pi: ExtensionAPI) {
   pi.registerTool({
@@ -20,15 +20,8 @@ export default function (pi: ExtensionAPI) {
     }),
     async execute(_id, params, _s, _u, ctx) {
       const cwd = ctx.cwd;
-      let cfg;
-      try {
-        cfg = readModRepoConfig(cwd);
-      } catch {
-        throw new Error(
-          "INVALID_WORKSPACE_CONFIG: Cannot read mod-repo.json. Reopen or update the game workspace. Do not edit its maintainer configuration.",
-        );
-      }
-      const out = setPathWithFallback(cwd, cfg, "gameDir", resolveUserPath(cwd, params.path));
+      const cfg = readModRepoConfig(cwd);
+      const out = setPathWithFallback(cwd, cfg, "gameDir", params.path);
       const { text, ok, status } = formatPathOutcome(out);
       return { content: [{ type: "text", text }], details: { ok, status, recorded: out.recorded, wroteState: status !== "FAIL" } };
     },

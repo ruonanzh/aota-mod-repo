@@ -1,10 +1,13 @@
 // Adapted from the STS2 game workspace. Steam library discovery and path recording
 // are shared with the donor. AOTA identifies its installation by its game executable.
 import {
+  closeSync,
   existsSync,
   mkdirSync,
+  openSync,
   readFileSync,
   renameSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
@@ -23,8 +26,73 @@ export interface ModRepoConfig {
   modInstall: { path: Record<string, string>; relativeTo: string };
   workshop: { supported: boolean };
 }
+function isPathMap(value: unknown): value is Record<string, string> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every(
+      (path) => typeof path === "string" && path.trim().length > 0,
+    )
+  );
+}
+
 export function readModRepoConfig(cwd: string): ModRepoConfig {
-  return JSON.parse(readFileSync(join(cwd, "mod-repo.json"), "utf8"));
+  const file = join(cwd, "mod-repo.json");
+  let config: ModRepoConfig;
+  try {
+    config = JSON.parse(readFileSync(file, "utf8"));
+  } catch (cause) {
+    throw new Error(`INVALID_WORKSPACE_CONFIG: Cannot read or parse ${file}.`, {
+      cause,
+    });
+  }
+  const platform = platformKey();
+  const game = config?.game;
+  const install = config?.modInstall;
+  if (
+    typeof game?.name !== "string" ||
+    !game.name.trim() ||
+    !isPathMap(game.executable) ||
+    !isPathMap(install?.path) ||
+    install.relativeTo !== "gameDir" ||
+    (game.installDirHint !== undefined && !isPathMap(game.installDirHint))
+  ) {
+    throw new Error(
+      `INVALID_WORKSPACE_CONFIG: Check game.name, game.executable, game.installDirHint and modInstall in ${file}.`,
+    );
+  }
+  if (
+    !Object.keys(game.executable).length ||
+    !Object.keys(install.path).length
+  ) {
+    throw new Error(
+      `INVALID_WORKSPACE_CONFIG: Missing platform paths in ${file}.`,
+    );
+  }
+  for (const key of ["mac", "windows"]) {
+    if (key !== platform && !game.executable[key] && !install.path[key])
+      continue;
+    for (const [field, path] of [
+      ["game.executable", game.executable[key]],
+      ["modInstall.path", install.path[key]],
+    ]) {
+      if (
+        !path ||
+        path
+          .split(/[\\/]/)
+          .some(
+            (part) =>
+              !part || part === "." || part === ".." || part.includes(":"),
+          )
+      ) {
+        throw new Error(
+          `INVALID_WORKSPACE_CONFIG: Expected a relative path in ${field}.${key} in ${file}.`,
+        );
+      }
+    }
+  }
+  return config;
 }
 export interface RuntimeState {
   gameDir?: string | null;
@@ -76,9 +144,30 @@ export function writeState(cwd: string, patch: RuntimeState): RuntimeState {
   const next = { ...readState(cwd), ...patch };
   const file = statePath(cwd);
   const tmp = `${file}.tmp-${process.pid}-${randomUUID()}`;
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(tmp, `${JSON.stringify(next, null, 2)}\n`);
-  renameSync(tmp, file);
+  let ownsTemp = false;
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    const fd = openSync(tmp, "wx");
+    ownsTemp = true;
+    try {
+      writeFileSync(fd, `${JSON.stringify(next, null, 2)}\n`);
+    } finally {
+      closeSync(fd);
+    }
+    renameSync(tmp, file);
+  } catch (cause) {
+    if (ownsTemp) {
+      try {
+        rmSync(tmp, { force: true });
+      } catch {
+        /* Preserve the original write error. */
+      }
+    }
+    throw new Error(
+      `STATE_WRITE_FAILED: Cannot write the workspace state file at ${file}.`,
+      { cause },
+    );
+  }
   return next;
 }
 
@@ -88,8 +177,12 @@ export const expandHome = (p: string): string => {
   return join(process.env.HOME ?? process.env.USERPROFILE ?? "", t.slice(2));
 };
 
-export const resolveUserPath = (cwd: string, p: string): string =>
-  resolve(cwd, expandHome(p));
+export function resolveUserPath(cwd: string, path: string): string {
+  if (typeof path !== "string" || !path.trim()) {
+    throw new Error("INVALID_PATH_INPUT: Supply a nonempty path.");
+  }
+  return resolve(cwd, expandHome(path));
+}
 
 export function modInstallDirFor(
   gameDir: string,
@@ -143,7 +236,9 @@ export function checkModInstallDir(
   const p = dir ? resolve(expandHome(dir)) : null;
   const layout = cfg.modInstall.path[platform];
   if (p && layout) {
-    const game = pairedGameDir ? resolve(expandHome(pairedGameDir)) : layout.split(/[\\/]/).reduce((parent) => dirname(parent), p);
+    const game = pairedGameDir
+      ? resolve(expandHome(pairedGameDir))
+      : layout.split(/[\\/]/).reduce((parent) => dirname(parent), p);
     const expected = resolve(game, layout);
     const normalized = (path: string) =>
       platform === "windows" ? path.toLowerCase() : path;
@@ -363,19 +458,9 @@ export function setPathWithFallback(
   cwd: string,
   cfg: ModRepoConfig,
   kind: PathKind,
-  givenRaw: string | null,
+  givenRaw: string,
 ): PathOutcome {
-  const given = givenRaw && givenRaw.trim() ? expandHome(givenRaw) : null;
-  if (!given) {
-    return {
-      kind,
-      status: "FAIL",
-      given: null,
-      recorded: null,
-      reason: "no path was given",
-      next: `No path was passed. Run try_set_game_dir (no arguments) to locate the game and record the derived paths. ${NEXT_SKILL}`,
-    };
-  }
+  const given = resolveUserPath(cwd, givenRaw);
 
   const v = checkGameDir(given, cfg);
   if (v.ok) {

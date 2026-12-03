@@ -19,7 +19,7 @@ Windows uses normal Steam Play. The Windows path contract and bundled loader are
 
 ## GDScript entry
 
-Each reference has one `gdpatch_mod.toml` and an entry at `data/gdpatch/mods/<mod_id>/mod.gd`. The manifest `id` matches the entry directory. The scripts extend `Node` and apply their changes in `_ready()`.
+Each reference has one `gdpatch_mod.toml` and an entry at `data/gdpatch/mods/<mod_id>/mod.gd`. The manifest `id` matches the entry directory. The scripts extend `Node` and apply their changes in `_ready()`. GDPatch can also load a compiled `mod.gdc` entry. The validator treats it as loose data. Compiled script loading still needs in-game verification.
 
 ## Champion resources
 
