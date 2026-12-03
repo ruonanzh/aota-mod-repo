@@ -53,19 +53,7 @@ for (const name of ["runtime-check", "runtime-install"]) {
   extension.default({ registerTool: (tool) => tools.set(tool.name, tool) });
 }
 
-const gameExe = {
-  mac: "astrals_game.app/Contents/MacOS/Attack of the Astrals",
-  windows: "astrals_game.exe",
-};
-const modPath = {
-  mac: "astrals_game.app/Contents/MacOS/GDPatch/mods",
-  windows: "GDPatch/mods",
-};
-const loaderNames = { mac: "libgdpatch_loader.dylib", windows: "gdpatch_loader.dll" };
-const loaderPaths = {
-  mac: "astrals_game.app/Contents/MacOS/GDPatch/libgdpatch_loader.dylib",
-  windows: "winmm.dll",
-};
+const contract = JSON.parse(readFileSync(join(source, "mod-repo.json"), "utf8"));
 const accountId = "17";
 const account = "76561197960265745";
 const otherAccount = "76561197960265746";
@@ -73,7 +61,7 @@ const bytes = "stand-in for the bundled GDPatch asset";
 const sha256 = createHash("sha256").update(bytes).digest("hex");
 const previousBytes = "stand-in for the previous GDPatch asset";
 const previousSha256 = createHash("sha256").update(previousBytes).digest("hex");
-const appId = "3991790";
+const appId = contract.game.steamAppId;
 const shellQuote = (text) => '"' + text.replace(/["\\$`]/g, "\\$&") + '"';
 const vdfOption = (option, id = appId) => [
   '"UserLocalConfigStore" {',
@@ -84,48 +72,38 @@ const vdfOption = (option, id = appId) => [
   '}',
 ].join("\n");
 
-function fixture(platform) {
+function fixture(platform, platformOverrides = {}) {
   Object.defineProperty(process, "arch", { ...nativeArch, value: platform === "mac" ? "arm64" : "x64" });
   Object.defineProperty(process, "platform", { ...platformDescriptor, value: platform === "mac" ? "darwin" : "win32" });
   const cwd = mkdtempSync(join(root, "workspace-"));
-  const gameDir = join(cwd, "Steam library", "Attack of the Astrals");
+  const config = structuredClone(contract);
+  const gameDir = join(cwd, "Steam library", config.game.name);
+  config.game.installDirHint[platform] = gameDir;
+  const runtime = config.runtime.platforms[platform];
+  Object.assign(runtime, platformOverrides, { sha256 });
+  if (runtime.previousSha256 !== undefined) runtime.previousSha256 = previousSha256;
   process.env.HOME = join(cwd, "steam-home");
   process.env.USERPROFILE = process.env.HOME;
   const steam = join(process.env.HOME, "Library", "Application Support", "Steam");
   const localConfig = join(steam, "userdata", accountId, "config", "localconfig.vdf");
   const options = join(steam, "config", "loginusers.vdf");
   const registry = join(steam, "registry.vdf");
-  const loader = join(gameDir, loaderPaths[platform]);
-  const mods = join(gameDir, modPath[platform]);
+  const loader = join(gameDir, runtime.loaderPath);
+  const mods = join(gameDir, config.modInstall.path[platform]);
   const disabled = join(dirname(mods), "disabled");
-  const launcher = join(gameDir, "GDPatchLauncher.app");
+  const launcherName = config.runtime.platforms.mac.launcherPath;
+  const launcher = join(gameDir, launcherName);
   const launcherExe = join(launcher, "Contents", "MacOS", "start-astrals");
   const launcherOption = `${shellQuote(launcher)} %command%`;
   const statePath = join(cwd, ".gamer-agent.local.json");
-  const vendor = join(cwd, "vendor", "gdpatch");
-  const vendorLoader = join(vendor, loaderNames[platform]);
-  write(join(cwd, "mod-repo.json"), JSON.stringify({
-    version: 1,
-    modType: "godot-gdpatch",
-    game: { name: "Attack of the Astrals", executable: gameExe, steamAppId: appId },
-    modInstall: { relativeTo: "gameDir", path: modPath },
-    workshop: { supported: false },
-    runtime: { version: "0.2.4", vendorDir: "vendor/gdpatch", platforms: {
-      [platform]: {
-        loaderFile: loaderNames[platform],
-        loaderPath: loaderPaths[platform],
-        sha256,
-        previousSha256,
-        buildLabel: "AOTA macOS save fix",
-        ...(platform === "mac" ? { launcherPath: "GDPatchLauncher.app" } : {}),
-      },
-    } },
-  }));
+  const vendor = join(cwd, config.runtime.vendorDir);
+  const vendorLoader = join(vendor, runtime.loaderFile);
+  write(join(cwd, "mod-repo.json"), JSON.stringify(config));
   write(statePath, JSON.stringify({ gameDir, modInstallDir: join(cwd, "stale-mod-directory") }));
-  write(join(gameDir, gameExe[platform]), "game marker", 0o755);
+  write(join(gameDir, config.game.executable[platform]), "game marker", 0o755);
   write(vendorLoader, bytes);
   if (platform === "mac") {
-    cpSync(join(source, "vendor", "gdpatch", "GDPatchLauncher.app"), join(vendor, "GDPatchLauncher.app"), { recursive: true });
+    cpSync(join(source, config.runtime.vendorDir, launcherName), join(vendor, launcherName), { recursive: true });
     write(options, `"users" { "${account}" { "AccountName" "current" "AutoLogin" "1" } }`);
     write(registry, '"Registry" { "HKCU" { "Software" { "Valve" { "Steam" { "AutoLoginUser" "current" } } } } }');
     write(localConfig, vdfOption("-windowed"));
@@ -164,7 +142,7 @@ testMac("macOS setup installs scoped assets and awaits the current account's Ste
   assert.equal(readFileSync(f.loader, "utf8"), bytes);
   assert.equal(lstatSync(f.mods).isDirectory(), true);
   assert.equal(existsSync(f.disabled), false);
-  assert.ok(lstatSync(f.launcherExe).mode & 0o111);
+  assert.ok(lstatSync(join(f.gameDir, "GDPatchLauncher.app", "Contents", "MacOS", "start-astrals")).mode & 0o111);
   assert.deepEqual(readFileSync(f.localConfig), previousConfig);
   assert.equal(existsSync(join(f.cwd, "stale-mod-directory")), false);
 
@@ -228,7 +206,7 @@ testMac("macOS checks and upgrades the previous loader without touching mods or 
   assert.equal(lstatSync(f.loader).ino, before.ino);
 
   const installed = await f.install();
-  assert.match(installed.text, /^PASS: GDPatch 0\.2\.4 \(AOTA macOS save fix\)/);
+  assert.ok(installed.text.startsWith(`PASS: GDPatch ${contract.runtime.version} (${contract.runtime.platforms.mac.buildLabel})`), installed.text);
   assert.doesNotMatch(installed.text, /disposable save/);
   assert.deepEqual(installed.details.changed, [f.loader]);
   assert.equal(readFileSync(f.loader, "utf8"), bytes);
@@ -340,11 +318,12 @@ testMac("macOS preserves a foreign launcher and reports a modified launch script
 });
 
 test("Windows copies the pinned loader to winmm.dll and fills missing directories only", async () => {
-  const f = fixture("windows");
+  const f = fixture("windows", { buildLabel: "mac-only test label" });
   assert.match((await f.check()).text, /^FAIL:/);
-  assert.match((await f.install()).text, /^PASS: GDPatch 0\.2\.4 files are ready\./);
+  const installed = await f.install();
+  assert.ok(installed.text.startsWith(`PASS: GDPatch ${contract.runtime.version} files are ready.`), installed.text);
   assert.match((await f.check()).text, /^PASS:/);
-  assert.equal(readFileSync(f.loader, "utf8"), bytes);
+  assert.equal(readFileSync(join(f.gameDir, "winmm.dll"), "utf8"), bytes);
   write(join(f.mods, "player-mod", "keep.txt"), "mod data");
   assert.equal(existsSync(f.disabled), false);
   const loaderTime = lstatSync(f.loader).mtimeMs;
@@ -357,7 +336,7 @@ test("Windows copies the pinned loader to winmm.dll and fills missing directorie
 });
 
 test("Windows preserves a DLL with the previous checksum and rejects a corrupt bundled DLL", async () => {
-  const f = fixture("windows");
+  const f = fixture("windows", { previousSha256 });
   write(f.loader, previousBytes);
   assert.ok((await f.check()).text.includes(f.loader));
   assert.match((await f.install()).text, /^FAIL:/);
@@ -372,7 +351,7 @@ test("Windows preserves a DLL with the previous checksum and rejects a corrupt b
 
 test("runtime installs only under a valid recorded game directory", async () => {
   const f = fixture("windows");
-  rmSync(join(f.gameDir, gameExe.windows));
+  rmSync(join(f.gameDir, contract.game.executable.windows));
   assert.match((await f.install()).text, /^FAIL:/);
   assert.equal(existsSync(f.loader), false);
   assert.equal(existsSync(f.mods), false);
