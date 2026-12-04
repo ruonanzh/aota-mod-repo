@@ -66,11 +66,12 @@ A finished portrait at the target size can use the same palette check without a 
 
 ### Coordinate the artists
 
-When subagents are available, assign icons, portraits and battle animation to separate artists as needed.
+For champion production, the lead agent prepares the portrait and reviews the key pose.
+When subagents are available, use the [Grid artist briefs](GRID-ARTISTS.md) for icons and battle animation.
 Give each artist the design record, facing direction, reference paths and the files to deliver.
 Include each asset's field, dimensions and transparency requirements.
 For animation, also supply the template champion, foot position, frame durations and release frame.
-Each Grid artist returns editable grid blocks and rendered images. The portrait artist returns the portrait, face crop and crop coordinates.
+Each Grid artist returns editable grid blocks and rendered images. The lead agent records the portrait, face crop and crop coordinates.
 Compare the portrait, small symbol and battle idle pose together before producing the remaining animation frames.
 Check the shared silhouette, feature colours and equipment position. For revisions, return the previous art and specific feedback to the same artist.
 
