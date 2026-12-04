@@ -8,7 +8,7 @@ description: Create, replace or check pixel art for champions, Moves, Upgrades, 
 For a specification question, give the resource field, pixel dimensions and a matching original sample.
 For a mod change, follow the proposal and confirmation steps in [mod-creator](../mod-creator/SKILL.md).
 
-## Choose the reference and method
+## Choose a reference
 
 Identify the subject, the gameplay effect the art should communicate and where the player will see the art.
 For a new champion or Zodiac, list the art to create and the existing assets to reuse.
@@ -21,23 +21,18 @@ Use the player's design when selecting a reference.
 Each entry identifies the game resource, source texture and crop rectangle.
 Animation entries also list the frames in playback order and give their timing.
 
-### Choose Grid or Tripo
+### Draw on a pixel grid
 
-Use the player's requested method. For an all-Grid request, draw every icon, portrait and animation frame on a pixel grid.
+Draw each new icon, portrait and animation frame on a pixel grid.
 Use finished player artwork directly when it already fits the requested field.
 
-**Grid.** One character represents one pixel. Declare the palette and draw a named block at the final dimensions.
+One character represents one pixel. Declare the palette and draw a named block at the final dimensions.
 Keep the editable `.sprite` file in the bound mod directory's `.preview/` directory.
 Render each block from the workspace root. Use an existing output directory.
 
 ```sh
 node tools/art-grid/render.mjs <source.sprite> <block-name> <output.png>
 ```
-
-**Tripo.** Check that the session provides Tripo generation and a compatible pixel processor before starting a paid generation.
-Generate the source drawing with Tripo. Pixelate the drawing at the AOTA asset's target dimensions.
-Use the selected palette and the alpha rules for that field. Check outlines, facial features and transparent edges at native size.
-If either stage is unavailable, report the missing stage before spending credits.
 
 ### Coordinate the artists
 
