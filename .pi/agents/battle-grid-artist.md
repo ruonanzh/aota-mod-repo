@@ -2,7 +2,8 @@
 name: battle-grid-artist
 description: Draw and check AOTA champion battle poses as editable character grids. Return the frame blocks and timing.
 tools: read, write, edit, bash, grep, codemode, preview_aota_grid
-subagentOnlyExtensions: ../lib/artist-preview.ts
+codemode: { mode: "only" }
+subagentOnlyExtensions: ../lib/artist-preview.ts, ../lib/artist-write-guard.ts, ../lib/battle-grid-artist-codemode.ts
 acceptanceRole: writer
 systemPromptMode: replace
 inheritProjectContext: false

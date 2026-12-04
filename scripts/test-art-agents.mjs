@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
+import writeGuard from "../.pi/lib/artist-write-guard.ts";
 import register from "../.pi/lib/artist-preview.ts";
 import { decodePng } from "../.pi/lib/art-png.ts";
 import { encodeGridPng } from "../tools/art-grid/grid.ts";
@@ -52,8 +54,13 @@ test("the checkout ships three project art writers and resolves their private to
     const text = readFileSync(join(profiles, name + ".md"), "utf8");
     assert.equal(/^tools: (.+)$/m.exec(text)[1], tools);
     assert.match(text, /^acceptanceRole: writer$/m);
-    const extension = /^subagentOnlyExtensions: (.+)$/m.exec(text)[1];
-    assert.doesNotThrow(() => readFileSync(resolve(profiles, extension)));
+    assert.match(text, /^codemode: \{ mode: "only" \}$/m);
+    const extensions = /^subagentOnlyExtensions: (.+)$/m.exec(text)[1].split(", ");
+    assert.deepEqual(extensions, ["../lib/artist-preview.ts", "../lib/artist-write-guard.ts", `../lib/${name}-codemode.ts`]);
+    for (const ext of extensions) assert.doesNotThrow(() => readFileSync(resolve(profiles, ext)));
+    const wrapper = readFileSync(resolve(profiles, extensions.at(-1)), "utf8");
+    assert.ok(wrapper.includes(`new URL("../agents/${name}.md", import.meta.url)`));
+    assert.ok(wrapper.includes(`"${tools.split(", ").at(-1)}"`));
     const required = /^defaultReads:\n  - (.+)$/m.exec(text)[1];
     assert.doesNotThrow(() => readFileSync(join(root, required)));
   }
@@ -141,3 +148,102 @@ test(
     assert.deepEqual(readdirSync(cwd).sort(), ["concept.png", "palette.txt"]);
   },
 );
+
+test("artist writes and edits follow the current parent binding, including nested tool calls", async (t) => {
+  const { cwd } = fixture(t);
+  const modPath = join(cwd, "your_mods", "assigned");
+  mkdirSync(modPath, { recursive: true });
+  const other = join(cwd, "other");
+  mkdirSync(other);
+  const parent = join(cwd, "parent.jsonl");
+  const ctx = { cwd, sessionManager: { getHeader: () => ({ parentSession: parent }) } };
+  let guard;
+  writeGuard({ on(name, fn) { assert.equal(name, "tool_call"); guard = fn; } });
+  const check = (toolName, path, nested = true) =>
+    guard({ toolName, input: { path }, ...(nested ? { parentToolCallId: "code-1" } : {}) }, ctx);
+  const bind = path => JSON.stringify({ type: "custom", customType: "mod", data: { modPath: path } });
+  const target = join(modPath, ".preview", "asset.sprite");
+  assert.equal((await check("write", target)).reason, "MOD_DIRECTORY_REQUIRED");
+  writeFileSync(parent, bind(modPath));
+  for (const tool of ["write", "edit"]) {
+    assert.equal(await check(tool, target), undefined);
+    assert.equal((await check(tool, join(other, "asset.sprite"))).reason, "MOD_WRITE_DENIED");
+    assert.equal((await check(tool, join(other, "asset.sprite"), false)).reason, "MOD_WRITE_DENIED");
+  }
+  symlinkSync(other, join(modPath, "linked"), "junction");
+  assert.equal((await check("write", join(modPath, "linked", "asset.sprite"))).reason, "MOD_WRITE_DENIED");
+  writeFileSync(parent, [bind(modPath), bind(other)].join("\n"));
+  assert.equal((await check("write", target)).reason, "MOD_WRITE_DENIED");
+  assert.equal(await check("edit", join(other, "asset.sprite")), undefined);
+  writeFileSync(parent, [bind(other), JSON.stringify({ type: "custom", customType: "game-helper" })].join("\n"));
+  assert.equal((await check("edit", join(other, "asset.sprite"))).reason, "MOD_DIRECTORY_REQUIRED");
+  assert.equal(await check("read", target), undefined);
+});
+
+test("Pi SDK exposes the matching preview and routes artist utility calls through Codemode", async (t) => {
+  const sdkPath = join(root, "../pi-desktop/node_modules/@earendil-works/pi-coding-agent/dist/index.js");
+  if (!existsSync(sdkPath)) return t.skip("Install the sibling pi-desktop dependencies for the SDK integration check.");
+  const sdk = await import(pathToFileURL(sdkPath).href);
+  const { cwd } = fixture(t);
+  const agentDir = join(cwd, "agent");
+  const modPath = join(cwd, "your_mods", "bound");
+  mkdirSync(agentDir);
+  mkdirSync(modPath, { recursive: true });
+  const parent = join(cwd, "parent.jsonl");
+  const modelRuntime = await sdk.ModelRuntime.create({
+    authPath: join(agentDir, "auth.json"), modelsPath: null, refreshOnCreate: false,
+  });
+
+  const profiles = join(root, ".pi/agents");
+  for (const filename of readdirSync(profiles)) {
+    const { frontmatter } = sdk.parseFrontmatter(readFileSync(join(profiles, filename), "utf8"));
+    const tools = frontmatter.tools.split(", ");
+    const preview = filename === "portrait-artist.md" ? "preview_aota_portrait" : "preview_aota_grid";
+    const settingsManager = sdk.SettingsManager.inMemory();
+    const resourceLoader = new sdk.DefaultResourceLoader({
+      cwd, agentDir, settingsManager, noExtensions: true, noSkills: true, noContextFiles: true, noPromptTemplates: true, noThemes: true,
+      additionalExtensionPaths: frontmatter.subagentOnlyExtensions.split(", ").map(ext => resolve(profiles, ext)),
+    });
+    await resourceLoader.reload();
+    assert.deepEqual(resourceLoader.getExtensions().errors, []);
+    const { session } = await sdk.createAgentSession({
+      cwd, agentDir, modelRuntime, settingsManager, resourceLoader, tools,
+      sessionManager: sdk.SessionManager.inMemory(cwd, { parentSession: parent }),
+    });
+    try {
+      await session.bindExtensions({ mode: "rpc" });
+      const active = session.agent.state.tools;
+      const projected = await session.agent.transformContext([{
+        role: "system", content: "", timestamp: Date.now(), toolsAdded: active.map(({ name }) => ({ name })),
+      }]);
+      assert.deepEqual(projected[0].toolsAdded.map(tool => tool.name).sort(), ["codemode", preview]);
+      assert.deepEqual(session.getCallableToolNames().sort(), ["bash", "edit", "grep", "read", "write"]);
+
+      const path = join(modPath, filename + ".txt");
+      writeFileSync(parent, JSON.stringify({ type: "custom", customType: "mod", data: { modPath } }) + "\n");
+      const direct = await session.extensionRunner.emitToolCall({
+        type: "tool_call", toolName: "write", toolCallId: "direct", input: { path, content: "unexpected" },
+      });
+      assert.equal(direct?.reason, "CODEMODE_REQUIRED");
+
+      // Supply a local caller message to the SDK's nested-tool dispatcher. No provider request is needed.
+      const cm = active.find(tool => tool.name === "codemode");
+      let call = 0;
+      async function execute(code) {
+        const id = `fixture-${++call}`;
+        session.agent.state.messages.push({ role: "assistant", content: [{ type: "toolCall", id, name: "codemode", arguments: { code } }], timestamp: Date.now(), stopReason: "toolUse" });
+        const result = await cm.execute(id, { code });
+        return result.content.filter(block => block.type === "text").map(block => block.text).join("\n");
+      }
+      await execute(`text(await tools.write(${JSON.stringify({ path, content: "first" })}))`);
+      assert.equal(readFileSync(path, "utf8"), "first");
+      await execute(`text(await tools.edit(${JSON.stringify({ path, edits: [{ oldText: "first", newText: "second" }] })}))`);
+      assert.equal(readFileSync(path, "utf8"), "second");
+      const outside = join(cwd, "other.txt");
+      assert.match(await execute(`text(await tools.write(${JSON.stringify({ path: outside, content: "blocked" })}))`), /MOD_WRITE_DENIED/);
+      assert.equal(existsSync(outside), false);
+    } finally {
+      await session.dispose();
+    }
+  }
+});

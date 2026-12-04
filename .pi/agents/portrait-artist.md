@@ -2,7 +2,8 @@
 name: portrait-artist
 description: Create champion portraits, face crops, outlined symbols and Zodiac portraits. Check framing and return the artwork and crop recipe.
 tools: read, write, edit, bash, grep, codemode, preview_aota_portrait
-subagentOnlyExtensions: ../lib/artist-preview.ts
+codemode: { mode: "only" }
+subagentOnlyExtensions: ../lib/artist-preview.ts, ../lib/artist-write-guard.ts, ../lib/portrait-artist-codemode.ts
 acceptanceRole: writer
 systemPromptMode: replace
 inheritProjectContext: false

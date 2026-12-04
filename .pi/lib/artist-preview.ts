@@ -75,6 +75,7 @@ function failure(reason: string, next: string) {
 export default function artistPreview(pi: ExtensionAPI) {
   pi.registerTool({
     name: "preview_aota_grid",
+    exposure: "model-only",
     label: "Preview AOTA Grid",
     description:
       "Render one named Grid block at native size. Check its dimensions, alpha and palette for the requested asset. For Zodiac symbols, show the final outline.",
@@ -156,6 +157,7 @@ export default function artistPreview(pi: ExtensionAPI) {
   });
   pi.registerTool({
     name: "preview_aota_portrait",
+    exposure: "model-only",
     label: "Preview AOTA Portrait",
     description:
       "Preview a champion portrait, face crop and outlined symbol from a concept image. Use temporary files for conversion.",
