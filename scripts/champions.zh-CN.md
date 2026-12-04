@@ -1,6 +1,6 @@
 # 勇士、行动、升级项目与美术
 
-[英文原文](../docs/champions.md) · [原版美术样本](art-samples/README.md)
+[英文原文](../docs/champions.md) · [原版美术样本](art-samples.zh-CN.md)
 
 Steam 构建 `27106769`，游戏版本 `1.0.11`。完整版共有 12 名可玩勇士。每名勇士由一份职业资源和一份配置组成，两者共同关联战斗数据、成长内容及表现资源。
 相关内容见[卷轴目录](scrolls.zh-CN.md)和[星灵行动目录](zodiacs.zh-CN.md)。
@@ -398,7 +398,7 @@ ID 序列化见 `res://src/player_data/PlayerDataResource.gd:10`。设置 `force
 解锁界面、星灵奖励界面、历史面板和对话均使用 `portrait_large`。
 对应赋值见 `ChampionUnlockOverlay.gd:61`、`SummonRewardScreen.gd:100`、`ChampionHistoryPanel.gd:20` 和 `DialogSequenceOverlay.gd:61`。
 
-美术示例见[美术样例](art-samples/README.md)。
+美术示例见[美术样例](art-samples.zh-CN.md)。
 
 ## 战斗精灵
 

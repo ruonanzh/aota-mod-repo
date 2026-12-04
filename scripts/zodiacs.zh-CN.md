@@ -1,6 +1,6 @@
 # 星灵与星灵行动
 
-[英文原文](../docs/zodiacs.md) · [原版美术样本](art-samples/README.md)
+[英文原文](../docs/zodiacs.md) · [原版美术样本](art-samples.zh-CN.md)
 
 ## 范围与证据
 
@@ -370,4 +370,4 @@ Astral 的简中名称是「天外之族」。天外之族与仆从是不同的�
 
 - [勇士、行动与升级项目](champions.zh-CN.md)
 - [卷轴](scrolls.zh-CN.md)
-- [美术规格示例](art-samples/README.md)
+- [美术规格示例](art-samples.zh-CN.md)

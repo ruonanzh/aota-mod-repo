@@ -1,6 +1,6 @@
 # 卷轴
 
-对应[英文原文](../docs/scrolls.md)。本次统计使用完整版配置。Steam 应用 ID 为 `3991790`，构建号为 `27106769`。macOS 游戏包使用 Godot `4.7.0`，PCK 索引指纹为 `89f19763c51f619e`。实际像素样本见[原版美术样本](art-samples/README.md)。
+对应[英文原文](../docs/scrolls.md)。本次统计使用完整版配置。Steam 应用 ID 为 `3991790`，构建号为 `27106769`。macOS 游戏包使用 Godot `4.7.0`，PCK 索引指纹为 `89f19763c51f619e`。实际像素样本见[原版美术样本](art-samples.zh-CN.md)。
 
 ## 一共有多少卷轴？
 
