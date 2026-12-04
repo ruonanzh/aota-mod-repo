@@ -8,6 +8,20 @@ description: Create, replace or check pixel art for champions, Moves, Upgrades, 
 For a specification question, give the resource field, pixel dimensions and a matching original sample.
 For a mod change, follow the proposal and confirmation steps in [mod-creator](../mod-creator/SKILL.md).
 
+## Get the player's design approval
+
+For a new champion or Zodiac, start with the concept image that the player supplies or approves.
+If the player provides the intended design, use that image. If the intended image is unclear, ask which image to use.
+If the player needs a concept image, use `generate_concept_art` after the player approves the mod proposal.
+Describe the subject, silhouette, facing direction, clothing and identifying objects in the prompt.
+Show the generated concept image to the player. Wait for approval before choosing the palette or drawing production assets.
+If generation is unavailable, ask the player for a concept image.
+
+After confirmation, record the approved concept path, palette and identifying features under the bound mod directory's `.preview/` directory.
+List each palette colour in hex and name its use. Identify the features that must remain visible in a small icon.
+Give every artist the same concept image, palette and feature list.
+For an individual asset that uses an existing approved design, reuse that design record.
+
 ## Choose a reference
 
 Identify the subject, the gameplay effect the art should communicate and where the player will see the art.
@@ -23,7 +37,7 @@ Animation entries also list the frames in playback order and give their timing.
 
 ### Draw on a pixel grid
 
-Draw each new icon, portrait and animation frame on a pixel grid.
+Draw new icons and battle animation frames on a pixel grid. Use the approved palette for the character.
 Use finished player artwork directly when it already fits the requested field.
 
 One character represents one pixel. Declare the palette and draw a named block at the final dimensions.
@@ -34,13 +48,31 @@ Render each block from the workspace root. Use an existing output directory.
 node tools/art-grid/render.mjs <source.sprite> <block-name> <output.png>
 ```
 
+### Make the large champion portrait
+
+Use the approved concept image as the source for a large champion portrait.
+Prepare a transparent crop with the same aspect ratio as the 172 × 212 px portrait.
+For loose workspace files, run the portrait converter from the workspace root.
+Pass the palette as a text file with one hex colour per line.
+
+```sh
+node tools/art-portrait/convert.mjs <portrait-crop.png> <palette.txt> <portrait.png>
+```
+
+The converter uses `unfake` to reduce the image to the portrait canvas and apply the palette.
+Check the silhouette, edges and identifying features at native size. Correct the source crop if the framing hides a feature.
+Crop the face icon from the finished portrait. Draw the separate 16 × 16 px symbol on its own grid.
+A finished portrait at the target size can use the same palette check without a reduction.
+
 ### Coordinate the artists
 
 When subagents are available, assign icons, portraits and battle animation to separate artists as needed.
-Give each artist the same character description, palette, facing direction and reference paths.
+Give each artist the design record, facing direction, reference paths and the files to deliver.
 Include each asset's field, dimensions and transparency requirements.
 For animation, also supply the template champion, foot position, frame durations and release frame.
-Each Grid artist returns editable grid blocks and rendered images. Compare the outputs together before binding them.
+Each Grid artist returns editable grid blocks and rendered images. The portrait artist returns the portrait, face crop and crop coordinates.
+Compare the portrait, small symbol and battle idle pose together before producing the remaining animation frames.
+Check the shared silhouette, feature colours and equipment position. For revisions, return the previous art and specific feedback to the same artist.
 
 For example, a shield-breaking Scroll could show one shield split by a visible gap.
 At 48 × 48 px, check that the gap visibly separates the two shield halves. Leave the Scroll border and level badge to the game.

@@ -12,7 +12,7 @@ pre-commit:
     mod-page:
       run: node scripts/test-mod-page.mjs
     art-grid:
-      run: node --test scripts/test-art-grid.mjs
+      run: node --test scripts/test-art-grid.mjs scripts/test-art-portrait.mjs scripts/test-concept-art.mjs
     game-paths:
       run: node --test scripts/test-game-paths.mjs scripts/test-path-tools.mjs
     runtime:
