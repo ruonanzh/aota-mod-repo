@@ -13,15 +13,15 @@ See `res://localization/zh.po` and `res://content/keywords/{summon,summon_move,a
 ## Roster and role restrictions
 
 The base game has **12 Zodiacs and 78 Zodiac Moves**. All 78 inherit `is_real = true`.
-Knight `骑士`, Mage `法师`, and Rogue `盗贼` each have 26 moves.
-Grace and Honor each have three moves per role. The other ten each have two per role.
-Every Zodiac has three achievement-gated moves, one per role. The other 42 move resources have no achievement gate.
+Knight `骑士`, Mage `法师`, and Rogue `盗贼` each have 26 Zodiac Moves.
+Grace and Honor each have three Zodiac Moves per role. The other ten each have two per role.
+Every Zodiac has three achievement-gated Zodiac Moves, one per role. The other 42 Zodiac Move resources have no achievement gate.
 All 12 Zodiac resources have an empty achievement gate in this build.
 
-Each champion has one signature Zodiac Move. The leader starts with their signature move.
-A reward move belongs to a Zodiac through `GameSkill.summon`. The recipient's role must match `GameSkill.role_restriction`.
+Each champion has one signature Zodiac Move. The leader starts with that Zodiac Move.
+Each Zodiac Move identifies its Zodiac in `GameSkill.summon`. The recipient's role must match `GameSkill.role_restriction`.
 
-| Zodiac | Signature Champion | Signature Move | Knight | Mage | Rogue | Total |
+| Zodiac | Associated champion | Signature Zodiac Move | Knight | Mage | Rogue | Total |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
 | Focus `专注` | Sorcerer `术士` | Heaven's Spear `天穹之矛` | 2 | 2 | 2 | 6 |
 | Grace `优雅` | Druid `德鲁伊` | Plane Shift `位面转移` | 3 | 3 | 3 | 9 |
@@ -36,7 +36,7 @@ A reward move belongs to a Zodiac through `GameSkill.summon`. The recipient's ro
 | Wit `才智` | Architect `建筑师` | Epiphany `顿悟` | 2 | 2 | 2 | 6 |
 | Wrath `震怒` | Templar `圣殿骑士` | Judgement `审判` | 2 | 2 | 2 | 6 |
 
-Roster evidence comes from `res://content/summons/<zodiac>/<zodiac>.tres` and its nested move resources.
+Roster evidence comes from `res://content/summons/<zodiac>/<zodiac>.tres` and its nested Zodiac Move resources.
 The champion link is `signature_summon_skill` in `res://content/champions/<champion>/<champion>_job.tres`.
 See also `res://src/GameData.gd:199–204,311–348` and `res://src/game_state/GameState_SelectingTeamMembers.gd:108–116`.
 
@@ -45,47 +45,47 @@ See also `res://src/GameData.gd:199–204,311–348` and `res://src/game_state/G
 - A victory with no next scenario flags a Zodiac reward. The final victory of a completed run skips camp. See `res://src/battle_state/BattleState_ViewingVictory.gd:101,277–288,441–531`.
 - The reward favors champions with the fewest equipped Zodiac Moves. An all-team tie favors the leader when there is one.
 - The reward filters by the recipient's role and both unlock states. It prefers Zodiacs the team does not already have when enough are available.
-- The player chooses one offered move. The game appends it to the recipient's `equipped_summon_skills`.
-- A Zodiac Move appears as an alternate action beside the champion's normal Move. See `res://src/unit/UnitChampion.gd:3–12`.
-- The default allowance is one use per battle. Repeatable moves can be used again when the champion can act.
-- The unlock listener checks for a run victory with any equipped move from the same Zodiac. See `res://content/summons/AchievementListener_SummonSkillUnlocks.gd:3–10`.
+- The player chooses one offered Zodiac Move. The game appends it to the recipient's `equipped_summon_skills`.
+- A Zodiac Move appears as an alternate action beside the champion's base Move or its replacement. See `res://src/unit/UnitChampion.gd:3–12`.
+- The default allowance is one use per battle. Repeatable Zodiac Moves can be used again when the champion can act.
+- The unlock listener checks for a run victory with any equipped Zodiac Move from the same Zodiac. See `res://content/summons/AchievementListener_SummonSkillUnlocks.gd:3–10`.
 
 ### Behavior fields
 
 A Zodiac Move uses `GameSkill`. The code distinguishes the Zodiac with its non-null `summon` reference.
-The played effect comes from the move's logic script and templates.
+The played effect comes from the Zodiac Move's logic script and templates.
 
 | Example | Verified behavior |
 | --- | --- |
 | Sky Splitter | Damages targets except Minions. |
 | Plane Shift | Teleports the champion to an empty tile and adjusts damage for adjacent units. |
-| Moment of Peace | Grants Protect to the acting champion. The move is free to cast. |
-| Open the Gate | Damages targets and channels the Soul with health based on the target count. |
+| Moment of Peace | Grants Protect to the acting champion. The Zodiac Move is free to cast. |
+| Open the Gate | Damages targets and channels The Host. The Host’s health depends on the number of targets. |
 | Solar Blade | Scales damage with equipped team Upgrades. |
 | Time Loop | Uses the previous Move through `Skill_CopyPrevious`. |
 
-Inspect the named move resources below and their `logic_script` for targeting, movement, and effect details.
+Inspect the named Zodiac Move resources below and their `logic_script` for targeting, movement, and effect details.
 
 | Field | Use in this build |
 | --- | --- |
-| `is_free_to_cast` | 13 moves set it. A free cast leaves the champion's normal Move available. |
+| `is_free_to_cast` | 13 Zodiac Moves set this flag. Casting a free Zodiac Move does not spend the champion’s base Move or its replacement. |
 | `is_repeatable` | Lightspeed, Nothingness, and Consecrate Self set it. |
-| `can_path_through_obstacles` | Six moves set it. The targeting state passes the flag to the path finder. |
+| `can_path_through_obstacles` | Six Zodiac Moves set it. The targeting state passes the flag to the path finder. |
 
 See `res://src/game_data/GameSkill.gd:4–16`, `res://src/unit/Skill.gd:43–45,86–99`, and `res://src/battle_state/BattleState_PlayerSkillTargeting.gd:392–397`.
 See also `res://src/command/Command_ExecuteSkill.gd:31–39`.
 
-## Move catalog
+## Zodiac Move catalog
 
 Paths are under `res://content/summons/<zodiac>/<move>/<move>.tres`.
 Each catalog row gives the file stem. The resource itself supplies the exact `logic_script` path.
-**Run victory** means the move links to its Zodiac's `<zodiac>_unlocks.tres`. **Open** means the move has no achievement reference.
+**Run victory** means the Zodiac Move links to its Zodiac's `<zodiac>_unlocks.tres`. **Open** means the Zodiac Move has no achievement reference.
 Icon coordinates give the top-left pixel in `res://assets/icons/skill_button_icons.png`. Each crop is 48×48 px.
 Effect entries give the primary then secondary sequence stems. The optional effect table identifies their asset directories.
 
 ### Focus `专注`
 
-| Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
+| Zodiac Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
 | --- | --- | --- | --- | --- | --- |
 | Sky Splitter `裂天` | Knight | Open | `sky_splitter` | `48,240` | `sky_laser` |
 | Solar Blade `太阳之刃` | Knight | Run victory | `solar_blade` | `240,240` | `sky_laser` |
@@ -96,7 +96,7 @@ Effect entries give the primary then secondary sequence stems. The optional effe
 
 ### Grace `优雅`
 
-| Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
+| Zodiac Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
 | --- | --- | --- | --- | --- | --- |
 | Lightspeed `光速` | Knight | Run victory | `lightspeed` | `96,288` | `fireball_yellow_sfx` |
 | Reverse Polarity `极性反转` | Knight | Open | `reverse_polarity` | `240,288` | `fireball_yellow_sfx` |
@@ -110,7 +110,7 @@ Effect entries give the primary then secondary sequence stems. The optional effe
 
 ### Greed `贪婪`
 
-| Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
+| Zodiac Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
 | --- | --- | --- | --- | --- | --- |
 | Aberrant Growth `畸形生长` | Knight | Run victory | `aberrant_growth` | `144,96` | `cult_burst` |
 | Siphon `虹吸` | Knight | Open | `siphon` | `96,96` | `red_dagger` |
@@ -121,7 +121,7 @@ Effect entries give the primary then secondary sequence stems. The optional effe
 
 ### Honor `荣耀`
 
-| Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
+| Zodiac Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
 | --- | --- | --- | --- | --- | --- |
 | Blinding Light `眩目光束` | Knight | Open | `blinding_light` | `192,48` | `pulse_white_vfx` |
 | Rescue `救援` | Knight | Open | `rescue` | `336,48` | `pulse_white_vfx` |
@@ -135,7 +135,7 @@ Effect entries give the primary then secondary sequence stems. The optional effe
 
 ### Invention `发明`
 
-| Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
+| Zodiac Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
 | --- | --- | --- | --- | --- | --- |
 | Cluster Bomb `集束炸弹` | Knight | Open | `cluster_bomb` | `0,528` | None |
 | Iron Body `钢铁身躯` | Knight | Run victory | `iron_body` | `48,528` | `explosion_sfx`, `earth_impact` |
@@ -146,7 +146,7 @@ Effect entries give the primary then secondary sequence stems. The optional effe
 
 ### Memory `记忆`
 
-| Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
+| Zodiac Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
 | --- | --- | --- | --- | --- | --- |
 | Nothingness `虚无` | Knight | Run victory | `nothingness` | `0,336` | `drain_black` |
 | Osmosis `生命转移` | Knight | Open | `osmosis` | `48,336` | None |
@@ -157,7 +157,7 @@ Effect entries give the primary then secondary sequence stems. The optional effe
 
 ### Might `威能`
 
-| Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
+| Zodiac Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
 | --- | --- | --- | --- | --- | --- |
 | Overwhelm `压制` | Knight | Open | `overwhelm` | `0,144` | `earth_impact` |
 | Verdant Blitz `苍翠突袭` | Knight | Run victory | `verdant_blitz` | `48,144` | `earth_impact` |
@@ -168,7 +168,7 @@ Effect entries give the primary then secondary sequence stems. The optional effe
 
 ### Solitude `孤寂`
 
-| Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
+| Zodiac Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
 | --- | --- | --- | --- | --- | --- |
 | Gauntlet `考验` | Knight | Run victory | `gauntlet` | `48,192` | `pulse_white_vfx` |
 | Silent Call `无声召唤` | Knight | Open | `silent_call` | `0,192` | `pulse_white_vfx` |
@@ -179,7 +179,7 @@ Effect entries give the primary then secondary sequence stems. The optional effe
 
 ### Spite `怨恨`
 
-| Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
+| Zodiac Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
 | --- | --- | --- | --- | --- | --- |
 | Flash of Talons `利爪闪击` | Knight | Open | `flash_of_talons` | `0,480` | None |
 | Stalk `尾随` | Knight | Run victory | `stalk` | `48,480` | None |
@@ -190,7 +190,7 @@ Effect entries give the primary then secondary sequence stems. The optional effe
 
 ### Vision `远见`
 
-| Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
+| Zodiac Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
 | --- | --- | --- | --- | --- | --- |
 | Mana Rift `魔能裂隙` | Knight | Run victory | `mana_rift` | `0,384` | `pulse_white_vfx` |
 | Stutter Step `碎步` | Knight | Open | `stutter_step` | `48,384` | None |
@@ -201,7 +201,7 @@ Effect entries give the primary then secondary sequence stems. The optional effe
 
 ### Wit `才智`
 
-| Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
+| Zodiac Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
 | --- | --- | --- | --- | --- | --- |
 | Breakthrough `借势破局` | Knight | Run victory | `breakthrough` | `0,576` | `cage_sfx` |
 | Combat Study `实战研习` | Knight | Open | `combat_study` | `48,576` | `cage_sfx` |
@@ -212,7 +212,7 @@ Effect entries give the primary then secondary sequence stems. The optional effe
 
 ### Wrath `震怒`
 
-| Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
+| Zodiac Move | Role | Gate | Resource stem | Icon x,y | Effect sequence stems |
 | --- | --- | --- | --- | --- | --- |
 | Judgement `审判` | Knight | Open | `judgement` | `0,432` | `fireball_red_sfx` |
 | Martyrdom `殉道` | Knight | Run victory | `martyrdom` | `48,432` | None |
@@ -225,7 +225,7 @@ Effect entries give the primary then secondary sequence stems. The optional effe
 
 ### Texture slots
 
-All stock Zodiac portraits, symbols, and move icons use alpha 0 or 255.
+All stock Zodiac portraits, symbols, and Zodiac Move icons use alpha 0 or 255.
 The measurements use decoded pixel alpha. They do not describe the fade applied during play.
 The alpha bounds use inclusive coordinates relative to each crop.
 
@@ -235,14 +235,14 @@ The alpha bounds use inclusive coordinates relative to each crop.
 | `GameSummon.icon_16x16` | 16×16 pixel symbol. It fills the crop bounds but leaves 20–102 pixels transparent. Some symbols touch a corner. | Codex tabs, description cards, action panel, acquisition popups. |
 | `GameSkill.icon_48x48` | 48×48 pixel icon. The art is roughly circular with transparent margins and occasional protrusions. All four corners are transparent. | Battle action HUD, Codex, region reward choices, and unlock overlay. |
 
-The 78 move icon crops each contain 1,141–1,173 opaque pixels. Their transparent backgrounds account for 1,131–1,163 pixels.
+The 78 Zodiac Move icon crops each contain 1,141–1,173 opaque pixels. Their transparent backgrounds account for 1,131–1,163 pixels.
 Across icon crops, visible left edges start at x=3–5. Right edges end at x=42–44. Top edges start at y=2–5.
 Bottom edges end at y=42–47. The art can touch the bottom edge.
 The round shape is in the source pixels. The Codex and action HUD also use a shared `IconClip` control. Preview the final shape in those buttons.
 
 The portrait atlas is `res://content/summons/large_summon_icons.png`, 600×256 px.
 The symbol atlas is `res://assets/icons/summon_icons.png`, 96×32 px.
-The move atlas is `res://assets/icons/skill_button_icons.png`, 576×760 px. It also contains other types of Move icons.
+The shared Move icon atlas is `res://assets/icons/skill_button_icons.png`, 576×760 px. It also contains other types of Move icons.
 
 | Zodiac | Portrait crop x,y,w,h | Visible portrait bounds x0,y0,x1,y1 | Portrait shape | Symbol x,y | Cinematic RGB |
 | --- | --- | --- | --- | --- | --- |
@@ -260,7 +260,7 @@ The move atlas is `res://assets/icons/skill_button_icons.png`, 576×760 px. It a
 | Wrath | `100,128,100,128` | `0,0,99,127` | Red flame figure | `16,16` | `219,36,36` |
 
 The portrait is assigned in `res://ui/codex/SummonCodexPage.gd:77–85` and `res://src/context/CinematicsController.gd:126–162`.
-The reward screen reads the move icon and portrait at `res://ui/camp/SummonRewardScreen.gd:74–89`.
+The reward screen reads the Zodiac Move icon and portrait at `res://ui/camp/SummonRewardScreen.gd:74–89`.
 The battle HUD and Codex button read `icon_48x48` directly. See `res://ui/action_panel/detail_hud/UnitDetailHud.gd:144–154` and `res://ui/codex/SkillButton.gd:9–18`.
 See `res://ui/codex/codex_skill_button.tscn` and `res://ui/action_panel/detail_hud/skill_panel_button.tscn` for the clip and button art.
 The stock small symbol is assigned at `res://ui/codex/SummonCodex.gd:85–98` and `res://src/context/CinematicsController.gd:169–175`.
@@ -280,7 +280,7 @@ See `res://src/unit/Skill_Player.gd:132–160,190–191` and `res://ui/camp/Summ
 | `ui/reward_banner_backround_sheet.png` | 222×180 px, binary alpha. Both scenes use crop `0,120,222,60`. | Reward screen and Zodiac Move unlock overlay title art. |
 | `assets/maps/summon_reward_tile_sheet.png` | 640×360 px, fully opaque. | Full-size tile in `assets/maps/summon_reward_map.tscn`. |
 | `ui/action_panel/hud_slot_sheet.png` | 540×540 px, binary alpha. The Codex and HUD use 54×54 crops. | Shared button frames and icon clip art. |
-| `assets/icons/lock_icons.png` | 240×96 px, binary alpha. The Codex button uses 32×32 crops. | Locked and unavailable move overlays. |
+| `assets/icons/lock_icons.png` | 240×96 px, binary alpha. The Codex button uses 32×32 crops. | Locked and unavailable Zodiac Move overlays. |
 | `assets/icons/role_icons.png` | 128×128 px, binary alpha. The Zodiac panels use 16×16 crops. | Role markers in the Codex and the unlock overlay. |
 | `ui/action_panel/summon_card_central.png` | 460×94 px, binary alpha. | Central Zodiac Move background in `ui/action_panel/detail_hud/unit_detail_hud.tscn`. |
 | `ui/header/summon_border.png` | 640×360 px, binary alpha. Its visible pixels occupy x=0–126. | Left targeting border in `root_scene.tscn` and `ui/HUD.gd:356–373`. |
@@ -299,12 +299,12 @@ The pack also contains these named textures. The inspected scripts and scenes di
 
 They use binary alpha. Use the confirmed source links above to select the relevant interface asset.
 
-### Optional sound and per-move effects
+### Optional sound and effects for each Zodiac Move
 
 The Zodiac holds `entering_sfx` and `entered_sfx` sequences. The cast uses these at the entrance and after the portrait appears.
 Focus combines a custom entrance sound with the shared camera shakes. Its second sequence has a camera shake without a sound.
-Each move can separately bind `primary_sfx` and `secondary_sfx`. This build has 56 moves with a primary sequence and 10 with a secondary sequence.
-Other behavior can generate effects from the move script or from events.
+Each Zodiac Move can separately bind `primary_sfx` and `secondary_sfx`. This build has 56 Zodiac Moves with a primary sequence and 10 with a secondary sequence.
+Other behavior can generate effects from the Zodiac Move script or from events.
 
 See `res://assets/sfx/SpecialEffectSequence.gd:2–17` for sound, effect, and camera fields.
 See `res://assets/sfx/VisualEffect.gd:1–31` for the animation, register frame, and layering fields.
@@ -333,30 +333,30 @@ For example, `focus/heavens_spear/heavens_spear.tres` links ribbon beam as prima
 ## Making a mod
 
 1. Change the Zodiac's texture fields and `cinematic_color` for a redesign. Keep its IDs stable to preserve save references.
-2. Give a new move a stable ID. Bind `summon`, `role_restriction`, `logic_script`, and `icon_48x48`. Configure its templates and effects.
-3. Create a `GameSummon` with both icon sizes for a new Zodiac. Add eligible moves. Add a signature link if needed.
-4. Add your own textures. Use a transparent portrait near 100×128 px, a 16×16 symbol, and 48×48 move icons.
+2. Give a new Zodiac Move a stable ID. Bind `summon`, `role_restriction` and `logic_script`. Set `GameSkill.icon_48x48` to the Zodiac Move icon. Configure its templates and effects.
+3. Set `GameSummon.icon_large` to the Zodiac portrait and `GameSummon.icon_16x16` to its symbol. Add eligible Zodiac Moves. To give a leader a starting Zodiac Move, set the champion job’s `signature_summon_skill`.
+4. Add your own textures. Use a transparent portrait near 100×128 px, a 16×16 symbol, and 48×48 Zodiac Move icons.
 5. Bind each custom animation's regions and register frame. Check the rear and front layers around the champion.
 6. Ship the mod's own sources under `your_mods/<mod_directory_name>/`. Call `validate_mod` before installing.
 
-A new behavior usually extends `Skill_Player`. A move such as Time Loop uses `Skill_CopyPrevious`.
-A move can configure damage, health, modifiers, resource changes, referenced Scrolls, and effects.
-Use the same Zodiac resource instance and the stock role resource when linking an added move.
+A new behavior usually extends `Skill_Player`. A Zodiac Move such as Time Loop uses `Skill_CopyPrevious`.
+A Zodiac Move can configure damage, health, modifiers, resource changes, referenced Scrolls, and effects.
+Use the same Zodiac resource instance and the stock role resource when linking an added Zodiac Move.
 For the data fields, see `res://src/game_data/GameAbility.gd:2–72` and `res://content/summons/GameSummon.gd:2–13`.
 For construction, see `res://src/context/UnitFactory.gd:102–111`.
 
-The stock scanners walk `res://content/summons/` and build separate cached arrays for Zodiacs and moves.
+The stock scanners walk `res://content/summons/` and build separate cached arrays for Zodiacs and Zodiac Moves.
 For mod resources outside the stock scan path, check that both arrays contain the intended resources.
-`RootScene._ready()` rebuilds the move cache before the game loop starts. Register in time for save restoration and Codex initialization.
-The save stores the equipped move ID and resolves it against the move registry. A missing ID causes the game to discard that move.
+`RootScene._ready()` rebuilds the Zodiac Move cache before the game loop starts. Register in time for save restoration and Codex initialization.
+The save stores the equipped Zodiac Move ID and resolves it against the Zodiac Move registry. A missing ID causes the game to discard that Zodiac Move.
 See `res://RootScene.gd:43–47,111–128`, `res://src/GameData.gd:9–30,311–348`, and `res://src/player_data/PlayerTeamMember.gd:44–45,70–79`.
 
-The current Codex has 12 Zodiac tabs and three move buttons per role.
-Extend the relevant controls before adding a 13th Zodiac or a fourth move in one Zodiac role.
-Test reward selection and Codex access separately. Check that a cold launch restores the selected move ID.
+The current Codex has 12 Zodiac tabs and three Zodiac Move buttons per role.
+Extend the relevant controls before adding a 13th Zodiac or a fourth Zodiac Move in one Zodiac role.
+Test reward selection and Codex access separately. Check that a cold launch restores the selected Zodiac Move ID.
 See `res://ui/codex/summon_codex.tscn`, `res://ui/codex/codex_role_skill_set.tscn`, and `res://ui/codex/SummonCodex.gd:56–100`.
 
-An isolated macOS game process confirmed the 12 Zodiac resources, all 78 Moves, 26 Moves per role and three achievement-gated Moves per Zodiac.
+An isolated macOS game process confirmed the 12 Zodiac resources, all 78 Zodiac Moves, 26 per role and three achievement-gated Zodiac Moves per Zodiac.
 See the [champion guide](champions.md) for the leader's starting Zodiac Move and the [Scroll guide](scrolls.md) for consumable rewards.
 
 ## Reproducing the measurements

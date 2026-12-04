@@ -15,7 +15,7 @@ The original game registers **84 distinct Scroll IDs**. The 12 champion pools co
 Each champion supplies five default Scrolls. The other entries include enhanced versions, merged effects and directly granted Scrolls. Each version with its own ID counts once.
 The totals describe the entire catalog. One party draws from a smaller set.
 
-| Power level | Default champion | Conditional champion | Common | Total IDs |
+| Scroll power level | Default champion | Conditional champion | Common | Total IDs |
 | --- | ---: | ---: | ---: | ---: |
 | 1 | 24 | 17 | 2 | 43 |
 | 3 | 24 | 4 | 1 | 29 |
@@ -50,10 +50,10 @@ See `res://src/Ability.gd:243` and `res://content/champions/architect/upgrades/d
 ## Common Scrolls
 
 All three set `limited_to_once_per_run`. Adding one to inventory hides that ID from future normal rewards, even after use.
-The camp also hides it once the displayed level reaches its `hidden_at_level`.
-In the table, the level is `power_level`. The last column gives the resource path relative to `res://content/spells/common/`.
+The camp also hides it once the player level reaches its `hidden_at_level`.
+The Scroll power level comes from `power_level`. The player level for hiding it comes from `hidden_at_level`. The last column gives the resource path relative to `res://content/spells/common/`.
 
-| Scroll | Level | Hide at level | Effect | Resource |
+| Scroll | Scroll power level | Hide at player level | Effect | Resource |
 | --- | ---: | ---: | --- | --- |
 | Heroes' Test (`英雄试炼`) | 1 | 3 | Gives Protect to one random Astral without Protect. Grants 25 EXP. | `challenge/challenge_1.tres` |
 | Dark Bargain (`黑暗交易`) | 3 | 5 | Gives Protect to every Astral without Protect. Grants 40 EXP per affected Astral. | `challenge/challenge_2.tres` |
@@ -79,7 +79,8 @@ Pixel measurements cover every bound rectangle after decoding both imported text
 All four corners are fully transparent in every crop. Visible bounding boxes span 24–43 px in width and 24–39 px in height.
 The 48 px canvas sets the delivery size. The bounding box describes the painted pixels, which vary by illustration.
 
-`res://ui/button/spell/SpellButton.gd:14` binds the Scroll icon and obtains the 12 px level badge from the world's level resource.
+`res://ui/button/spell/SpellButton.gd:14` binds the Scroll icon and reads the level badge from `GameLevel.icon_12x12`.
+Use the bound atlas region for its pixel dimensions. Levels 1, 3 and 5 use 8 × 10, 12 × 10 and 12 × 10 px crops, respectively.
 The button also selects a separate level background.
 A usable source example is `res://content/champions/gladiator/spells/earthquake/earthquake.tres`, region `(576,192,48,48)`.
 
@@ -112,7 +113,7 @@ The English and Simplified Chinese names come from the resource and `res://local
 
 ### Acolyte
 
-| Scroll | Simplified Chinese | Resource ID | Level | Availability | Icon x, y |
+| Scroll | Simplified Chinese | Resource ID | Scroll power level | Availability | Icon x, y |
 | --- | --- | --- | ---: | --- | --- |
 | Penance | `赎罪` | `SPELL_PENANCE` | 1 | Default | 432, 192 |
 | Evoke | `招魂` | `SPELL_EVOKE` | 1 | Default | 432, 144 |
@@ -123,7 +124,7 @@ The English and Simplified Chinese names come from the resource and `res://local
 
 ### Architect
 
-| Scroll | Simplified Chinese | Resource ID | Level | Availability | Icon x, y |
+| Scroll | Simplified Chinese | Resource ID | Scroll power level | Availability | Icon x, y |
 | --- | --- | --- | ---: | --- | --- |
 | Aggregate | `聚合` | `SPELL_AGGREGATE` | 1 | Default | 672, 336 |
 | Second Draft | `二稿` | `SPELL_SECOND_DRAFT` | 1 | Default | 672, 288 |
@@ -137,7 +138,7 @@ The English and Simplified Chinese names come from the resource and `res://local
 
 ### Bastion
 
-| Scroll | Simplified Chinese | Resource ID | Level | Availability | Icon x, y |
+| Scroll | Simplified Chinese | Resource ID | Scroll power level | Availability | Icon x, y |
 | --- | --- | --- | ---: | --- | --- |
 | Guard | `守护` | `SPELL_GUARD` | 1 | Default | 96, 192 |
 | Calm | `镇定` | `SPELL_CALM` | 1 | Default | 96, 144 |
@@ -148,7 +149,7 @@ The English and Simplified Chinese names come from the resource and `res://local
 
 ### Bombard
 
-| Scroll | Simplified Chinese | Resource ID | Level | Availability | Icon x, y |
+| Scroll | Simplified Chinese | Resource ID | Scroll power level | Availability | Icon x, y |
 | --- | --- | --- | ---: | --- | --- |
 | Detonate | `引爆` | `SPELL_DETONATE` | 1 | Default | 192, 192 |
 | Smokescreen | `烟幕` | `SPELL_SMOKESCREEN` | 1 | Default | 432, 144 |
@@ -159,7 +160,7 @@ The English and Simplified Chinese names come from the resource and `res://local
 
 ### Butcher
 
-| Scroll | Simplified Chinese | Resource ID | Level | Availability | Icon x, y |
+| Scroll | Simplified Chinese | Resource ID | Scroll power level | Availability | Icon x, y |
 | --- | --- | --- | ---: | --- | --- |
 | Consume | `吞噬` | `SPELL_CONSUME` | 1 | Default | 528, 192 |
 | Shadow Wave | `暗影波` | `SPELL_SHADOW_WAVE` | 1 | Default | 528, 144 |
@@ -170,7 +171,7 @@ The English and Simplified Chinese names come from the resource and `res://local
 
 ### Druid
 
-| Scroll | Simplified Chinese | Resource ID | Level | Availability | Icon x, y |
+| Scroll | Simplified Chinese | Resource ID | Scroll power level | Availability | Icon x, y |
 | --- | --- | --- | ---: | --- | --- |
 | Purify | `净化` | `SPELL_PURIFY` | 1 | Default | 336, 144 |
 | Regenerate | `自然恢复` | `SPELL_REGENERATE` | 1 | Default | 336, 192 |
@@ -181,7 +182,7 @@ The English and Simplified Chinese names come from the resource and `res://local
 
 ### Gladiator
 
-| Scroll | Simplified Chinese | Resource ID | Level | Availability | Icon x, y |
+| Scroll | Simplified Chinese | Resource ID | Scroll power level | Availability | Icon x, y |
 | --- | --- | --- | ---: | --- | --- |
 | Rush | `全军突进` | `SPELL_RUSH` | 1 | Default | 576, 144 |
 | Earthquake | `地震` | `SPELL_EARTHQUAKE` | 1 | Default | 576, 192 |
@@ -192,7 +193,7 @@ The English and Simplified Chinese names come from the resource and `res://local
 
 ### Hunter
 
-| Scroll | Simplified Chinese | Resource ID | Level | Availability | Icon x, y |
+| Scroll | Simplified Chinese | Resource ID | Scroll power level | Availability | Icon x, y |
 | --- | --- | --- | ---: | --- | --- |
 | Aim | `瞄准` | `SPELL_AIM` | 1 | Default | 624, 144 |
 | Sneak | `潜行` | `SPELL_SNEAK` | 1 | Default | 624, 192 |
@@ -203,7 +204,7 @@ The English and Simplified Chinese names come from the resource and `res://local
 
 ### Oracle
 
-| Scroll | Simplified Chinese | Resource ID | Level | Availability | Icon x, y |
+| Scroll | Simplified Chinese | Resource ID | Scroll power level | Availability | Icon x, y |
 | --- | --- | --- | ---: | --- | --- |
 | Chill | `寒意` | `SPELL_CHILL` | 1 | Default | 384, 144 |
 | Count Fates | `推算命数` | `SPELL_COUNT_FATES` | 1 | Default | 384, 192 |
@@ -215,7 +216,7 @@ The English and Simplified Chinese names come from the resource and `res://local
 
 ### Sorcerer
 
-| Scroll | Simplified Chinese | Resource ID | Level | Availability | Icon x, y |
+| Scroll | Simplified Chinese | Resource ID | Scroll power level | Availability | Icon x, y |
 | --- | --- | --- | ---: | --- | --- |
 | Lightning Bolt | `落雷` | `SPELL_LIGHTNING_BOLT` | 1 | Default | 288, 144 |
 | Double Shock | `双重震击` | `SPELL_DOUBLE_SHOCK` | 1 | Default | 288, 288 |
@@ -228,7 +229,7 @@ The English and Simplified Chinese names come from the resource and `res://local
 
 ### Templar
 
-| Scroll | Simplified Chinese | Resource ID | Level | Availability | Icon x, y |
+| Scroll | Simplified Chinese | Resource ID | Scroll power level | Availability | Icon x, y |
 | --- | --- | --- | ---: | --- | --- |
 | Intimidate | `威吓` | `SPELL_INTIMIDATE` | 1 | Default | 144, 192 |
 | Lunge | `突刺` | `SPELL_LUNGE` | 1 | Default | 144, 144 |
@@ -240,7 +241,7 @@ The English and Simplified Chinese names come from the resource and `res://local
 
 ### Tyrant
 
-| Scroll | Simplified Chinese | Resource ID | Level | Availability | Icon x, y |
+| Scroll | Simplified Chinese | Resource ID | Scroll power level | Availability | Icon x, y |
 | --- | --- | --- | ---: | --- | --- |
 | Repulse | `斥力` | `SPELL_REPULSE` | 1 | Default | 48, 144 |
 | Quell | `镇压` | `SPELL_QUELL` | 1 | Default | 48, 192 |
@@ -253,10 +254,10 @@ The English and Simplified Chinese names come from the resource and `res://local
 
 ### Common
 
-| Scroll | Simplified Chinese | Resource ID | Level | Availability | Icon x, y |
+| Scroll | Simplified Chinese | Resource ID | Scroll power level | Availability | Icon x, y |
 | --- | --- | --- | ---: | --- | --- |
 | Heroes' Test | `英雄试炼` | `SPELL_CHALLENGE_1` | 1 | Common | 672, 0 |
 | Dark Bargain | `黑暗交易` | `SPELL_CHALLENGE_2` | 3 | Common | 672, 48 |
 | Sacrifice | `献祭` | `SPELL_SACRIFICE_1` | 1 | Common | 720, 0 |
 
-See [Champion data and artwork](champions.md) for each job and [Zodiacs and their Moves](zodiacs.md) for Zodiac skills a champion can equip.
+See [Champion data and artwork](champions.md) for each job and [Zodiacs and their Moves](zodiacs.md) for Zodiac Moves a champion can equip.

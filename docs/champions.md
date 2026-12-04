@@ -16,7 +16,7 @@ For related content, see the [Scroll catalog](scrolls.md) and the [Zodiac Move c
 
 | Component | What belongs to it |
 | --- | --- |
-| Job | Identity, localized text, role, base health, movement range, primary Move, Scroll pool, signature Scroll and signature Zodiac Move. |
+| Job | Identity, localized text, role, base health, movement range, base Move, Scroll pool, signature Scroll and signature Zodiac Move. |
 | Progression | The champion unlock condition, leader Upgrade, solo Upgrades, partner-specific Upgrades and profile unlock list. |
 | Battle presentation | Sprite scene, animations, offsets, shadow, Move effects and sound references. |
 | Interface art | Large portrait, cropped face, small champion icon, and icons on the Move, Upgrades and Scrolls. |
@@ -28,7 +28,7 @@ The counts below describe shipped content. A stat edit only needs the affected j
 
 ## Per-champion production counts
 
-The Move columns separate the normal Move from Upgrade replacements. Leader Zodiac Moves belong to the separate Zodiac catalog.
+The Move columns separate the base Move from Upgrade replacements. Leader Zodiac Moves belong to the separate Zodiac catalog.
 The Scroll columns separate distinct IDs from distinct atlas regions within a champion. Every job pool has five default entries.
 Clip counts include all names stored in the scene. Some clips share drawings or have no confirmed caller.
 
@@ -55,17 +55,17 @@ An isolated game process instantiated all 12 sprite scenes. Its animation librar
 The [animation inventory](#animation-inventory) lists the frames, speed and loop mode for each stored clip.
 The [battle sprite table](#battle-sprites) gives sheet dimensions, frame canvases and unique drawings for each champion.
 
-## Playable Champions
+## Playable champions
 
 This inventory covers game version 1.0.11, Steam build 27106769, Godot 4.7.0, and PCK index fingerprint `89f19763c51f619e`.
 
 The build ID comes from `appmanifest_3991790.acf`. The game version comes from the macOS bundle’s `Info.plist`.
 
-The full roster contains 12 Champions, with four each in Knight, Mage, and Rogue. The normal team picker groups them by role.
+The full roster contains 12 champions, with four each in Knight, Mage, and Rogue. The normal team picker groups them by role.
 
 The tutorial selects Tyrant, Sorcerer, and Gladiator when the profile's Regions Liberated count is zero. Their job resources have no unlock achievement.
 
-| Role | Default Move targets after movement |
+| Role | Default targets after movement |
 | --- | --- |
 | Knight (`骑士`) | Tiles adjacent to the destination |
 | Mage (`法师`) | Lines away from the destination |
@@ -74,7 +74,7 @@ The tutorial selects Tyrant, Sorcerer, and Gladiator when the profile's Regions 
 A Move can override the job role through `role_restriction`. A Move script can also implement its own targeting.
 
 Evidence comes from `res://src/GameData.gd:60` and `res://content/content_config_full.tres`.
-See `res://scenes/run_start/TeamBuildingScene.gd:151` for picker grouping.
+See `res://scenes/run_start/TeamBuildingScene.gd:151` for grouping in the team picker.
 See `res://src/unit/Skill_Player.gd:35` for default targeting.
 The tutorial composition comes from `res://content/world.tres` and `res://src/game_state/GameState_SelectingTeamMembers.gd:12`.
 
@@ -105,7 +105,7 @@ Simplified Chinese names are from `res://localization/zh.po`.
 
 ## Champion Moves
 
-Each Champion has one base Move in the job's `skill_data` field. All 12 base resources use `res://content/champions/<key>/<key>_skill.tres`.
+Each champion has one base Move in the job's `skill_data` field. All 12 base resources use `res://content/champions/<key>/<key>_skill.tres`.
 
 Each resource names a `logic_script` for targeting, action order, and effects. Damage amounts can come from templates, the script, or both.
 
@@ -115,7 +115,7 @@ Each resource names a `logic_script` for targeting, action order, and effects. D
 | Bombard | Blackpowder Flail (`黑火药连枷`) | 1 damage, plus 1 for each unit adjacent to the target. |
 | Templar | Blade Dance (`剑舞`) | 2 damage, plus 3 to displaced targets. |
 | Tyrant | Dark Grip (`暗影之握`) | Splits 6 damage among targets. Rounds down and deals at least 1 per target. |
-| Acolyte | Pain Split (`痛苦分流`) | 1 damage to Champions. Enemies take 3 damage plus 1 per targeted Champion. |
+| Acolyte | Pain Split (`痛苦分流`) | 1 damage to champions. Enemies take 3 damage plus 1 per targeted champion. |
 | Druid | Bloom (`绽放`) | 1 damage plus 1 per tile of distance to the target. |
 | Oracle | Incantation (`吟咒`) | 2 damage, or 3 along a line with one target. Doubles damage if only one line has targets. |
 | Sorcerer | Thunder Wave (`雷霆波`) | 2 damage, plus 2 to the nearest target in each direction. |
@@ -132,18 +132,18 @@ Butcher and Hunter have no `skill_replacement` in the full configuration. Butche
 
 | Champion | Replacement Upgrade | Replacement Move | Change |
 | --- | --- | --- | --- |
-| Bastion | Shieldmaster (`SHIELDMASTER`) | Force of Will+ | Adds 2 damage to all targets if any Champion has Protect. |
+| Bastion | Shieldmaster (`SHIELDMASTER`) | Force of Will+ | Adds 2 damage to all targets if any champion has Protect. |
 | Bombard | Optimize (`OPTIMIZE`) | Blackpowder Flail+ | Counts adjacent obstacles as well as adjacent units. |
 | Templar | Flametongue (`FLAMETONGUE`) | Blade Dance+ | 3 base damage. Displaced targets take 1 extra per tile traveled. |
 | Tyrant | Usurper (`USURPER`) | Dark Grip+ | The split damage pierces. Adds 2 damage to targets with more health than Tyrant. |
 | Acolyte | Speaker of the Flame (`SPEAKER_OF_THE_FLAME`) | Pain Split+ | Always includes Acolyte as a target. |
-| Druid | Pollination (`POLLINATION`) | Bloom+ | Damages enemies and heals targeted Champions. |
+| Druid | Pollination (`POLLINATION`) | Bloom+ | Damages enemies and heals targeted champions. |
 | Oracle | Prophecy (`PROPHECY`) | Incantation+ | Swaps the single-target and multi-target damage values. Keeps the one-direction multiplier. |
 | Sorcerer | Nimbus (`NIMBUS`) | Thunder Wave+ | The nearest target in each direction takes 2 extra damage per Scroll used this turn. |
 | Architect | Enlightenment (`ENLIGHTENMENT`) | Apportion+ | The first and last targets take 2 extra damage per distinct buff on Architect. |
 | Gladiator | Calisthenics (`CALISTHENICS`) | Momentum Slam+ | Adds 1 damage per target and increases Gladiator’s speed for each Astral killed. |
 
-Use `skill_replacement` on each named Upgrade to find its replacement resource. The normal skill registry contains 22 Champion Moves, including those replacements.
+Use `skill_replacement` on each named Upgrade to find its replacement resource. The champion Move registry contains 22 champion Moves, including those replacements.
 
 Oracle's Prophecy uses the base `Skill_Oracle.gd` script with different templates. Inspect the resource as well as the script when choosing a template.
 
@@ -174,7 +174,7 @@ The full configuration maps jobs to `res://content/champions/<key>/<key>_config.
 
 The chosen leader starts with the leader Upgrade. Run rewards draw from the solo and pair arrays.
 
-Each pair Upgrade belongs to one Champion. Its `pair_champion_job` requires the other Champion on the team. Each Champion has one for every Champion in the other two roles.
+Each pair Upgrade belongs to one champion. Its `pair_champion_job` requires the other champion on the team. Each champion has one for every champion in the other two roles.
 
 Reward filters check unlock state, existing Upgrades, prerequisites, Scroll conflicts, and required partners. Level filters can fall back when no matching Upgrade is available.
 
@@ -234,11 +234,11 @@ The 12 `spell_pool` arrays reference 81 distinct Scroll resources. Each has five
 
 Every default pool has two power 1 entries, two power 3 entries, and one power 5 entry. The other 21 entries set `excluded_from_pool_by_default`.
 
-Once the profile records a biome win, each selected Champion starts with `spell_pool[0]`. When a pool is empty, team setup falls back to `signature_spell`.
+Once the profile records a biome win, each selected champion starts with `spell_pool[0]`. When a pool is empty, team setup falls back to `signature_spell`.
 
 Five jobs set `signature_spell`. Gladiator, Druid, and Butcher start with a different Scroll from that field in this build.
 
-The run's combined reward pool draws from selected Champions. It adds common Scrolls when a full team has joined outside the tutorial.
+The run's combined reward pool draws from selected champions. It adds common Scrolls when a full team has joined outside the tutorial.
 
 | Champion | Power 1, starting entry first | Power 3 | Power 5 | Excluded by default | `signature_spell` |
 | --- | --- | --- | --- | --- | --- |
@@ -267,29 +267,29 @@ See `res://src/game_state/GameState_SelectingTeamMembers.gd:106` for starting Sc
 
 See `res://src/player_data/PlayerInventory.gd:63` for changes to the draw pool, and line 95 for changes to held Scrolls.
 
-## Authoring Champion content
+## Authoring champion content
 
 | Change | Resource and code entry |
 | --- | --- |
-| Edit starting HP or speed | Change `base_max_health` or `move_range` on the job. |
+| Edit base HP or movement range | Set `base_max_health` for HP. Set `move_range` for movement range in tiles. |
 | Add or edit a Move | Set `skill_data` to a `GameSkill`. Set up its role, logic script, effect templates, descriptions, icon, and effects. |
 | Add a replacement Move | Use a `GameChampionPassive` with `skill_replacement`. Check both acquisition and battle reconstruction. |
-| Add a leader Upgrade | Set `leader_upgrade` in the Champion config. Use the leader selection flow to exercise it. |
+| Add a leader Upgrade | Set `leader_upgrade` in the champion config. Use the leader selection flow to exercise it. |
 | Add a solo or pair Upgrade | Update the matching config array. For a pair, set `pair_champion_job` and verify its presence filter. |
 | Add a starting Scroll | Put the `GameSpell` at index 0 of the job's `spell_pool`. |
 | Add a reward or upgrade-only Scroll | Set the Scroll power and eligibility. Use an Upgrade's pool fields or logic for conditional acquisition. |
 | Add profile progression | Use `unlock_achievement` and the config's `unlocks` list. Verify both locked and unlocked paths. |
-| Add a Champion | Register the job, attach its config, and make it reachable in the picker. Verify the codex entry separately. |
+| Add a champion | Register the job, attach its config, and make it reachable in the team picker. Verify the codex entry separately. |
 
 The inherited `GameAbility` fields cover damage, healing, modifiers, resource changes, linked content and audiovisual effects. Inspect `res://src/game_data/GameAbility.gd` before choosing an implementation.
 
-The factory instantiates `logic_script` from resource data. Champion creation uses the job's Move and adds equipped Zodiac Moves and Upgrades.
+The factory instantiates `logic_script` from resource data. When it creates a champion, the factory uses the job's Move and adds equipped Zodiac Moves and Upgrades.
 
-See `res://src/context/UnitFactory.gd:19` for Champion creation and lines 68, 102, and 129 for the ability factories.
+See `res://src/context/UnitFactory.gd:19` for champion creation and lines 68, 102, and 129 for the ability factories.
 
-Duplicate shared arrays and nested resources before editing them for one Champion. The [Arena Warden example](../reference/arena_warden/) copies its job, Move, Scroll pool, and a nested modifier template.
+Duplicate shared arrays and nested resources before editing them for one champion. The [Arena Warden example](../reference/arena_warden/) copies its job, Move, Scroll pool, and a nested modifier template.
 
-The job's role controls its picker column. The picker and codex each require a reachable button for new content.
+The job's role determines its column in the team picker. The team picker and codex each require a reachable button for new content.
 
 See `res://scenes/run_start/RoleSelectionColumn.gd:37` and `res://ui/codex/ChampionCodex.gd:73` for those separate paths.
 
@@ -303,7 +303,7 @@ Register each resource before the initial save read at `res://src/game_state/Gam
 
 `RootScene._ready()` rebuilds the Scroll registry before adding `GameController`. The Arena Warden example registers when that controller is added.
 
-If the Upgrade registry is already populated, update it directly and update the active Champion config. They serve save lookup and reward selection, respectively.
+If the Upgrade registry is already populated, update it directly and update the active champion config. They serve save lookup and reward selection, respectively.
 
 See `res://RootScene.gd:43`, `res://src/GameData.gd:9`, and `res://src/GameData.gd:352`. See [Observed discrepancies](traps.md) for recorded reload failures.
 
@@ -333,22 +333,22 @@ For a full visual redesign, budget one large portrait, two champion icon regions
 The 48 px face can reuse a crop of the portrait. Add five distinct Scroll icon regions for most champions, or six for Oracle.
 Art for the leader's Zodiac Move belongs to its Zodiac. Shared shadows, interface frames and effect sheets can be reused.
 
-Each Champion job uses three crops and each default Move uses one crop.
+Each champion job uses three crops and each base Move uses one crop.
 Read the job and Move at `res://content/champions/<id>/<id>_job.tres` and `res://content/champions/<id>/<id>_skill.tres`.
 
 | Asset | Source texture | Texture size | Crop size and field |
 | --- | --- | --- | --- |
 | Large portrait | `res://content/champions/large_champion_portraits.png` | 1032 × 424 | 172 × 212, job `portrait_large` |
 | Face icon | Same large portrait texture | 1032 × 424 | 48 × 48, job `icon_48x48` |
-| Small Champion icon | `res://content/champions/champion_icons_16px.png` | 96 × 32 | 16 × 16, job `icon_16x16` |
+| Small champion icon | `res://content/champions/champion_icons_16px.png` | 96 × 32 | 16 × 16, job `icon_16x16` |
 | Move icon | `res://assets/icons/skill_button_icons.png` | 576 × 760 | 48 × 48, Move `icon_48x48` |
 | Upgrade icon | `res://content/champions/champion_upgrade_icons.png` | 480 × 480 | 24 × 24, passive `icon_16x16` |
 
 The following coordinates give each crop's top-left pixel. All Move icon crops are on row `y=0`.
 All jobs have an empty `icon_12x12` field.
-The default Moves have empty `icon_16x16` and `icon_12x12` fields.
+The base Moves have empty `icon_16x16` and `icon_12x12` fields.
 
-| Champion ID | Role | Default Move | Portrait x, y | Face x, y | Small icon x, y | Move icon x |
+| Champion ID | Role | Base Move | Portrait x, y | Face x, y | Small icon x, y | Move icon x |
 | --- | --- | --- | --- | --- | --- | --- |
 | Acolyte `侍祭` (`acolyte`) | Mage | Pain Split `痛苦分流` | 172, 212 | 242, 236 | 32, 16 | 336 |
 | Architect `建筑师` (`architect`) | Rogue | Apportion `配额` | 688, 212 | 762, 235 | 80, 16 | 240 |
@@ -363,11 +363,11 @@ The default Moves have empty `icon_16x16` and `icon_12x12` fields.
 | Templar `圣殿骑士` (`templar`) | Knight | Blade Dance `剑舞` | 0, 212 | 62, 225 | 0, 16 | 144 |
 | Tyrant `暴君` (`tyrant`) | Knight | Dark Grip `暗影之握` | 688, 0 | 756, 0 | 0, 0 | 48 |
 
-The three role groups each contain four Champions.
+The three role groups each contain four champions.
 The 12 portraits fill six columns and two rows. The face crops reuse those portraits.
 The older `champion_portraits.png` atlas measures 288 × 288.
 Role resources and some scene defaults reference it. The 12 job portraits and face crops use the large atlas.
-The `skill_icons_80px.png` texture exists at 240 × 80. The 12 default Moves reference the 48 × 48 button crops above.
+The `skill_icons_80px.png` texture exists at 240 × 80. The 12 base Moves reference the 48 × 48 button crops above.
 
 ### Crop shape and transparency
 
@@ -378,24 +378,24 @@ A fully clear edge has alpha zero across its length.
 | --- | --- | --- | --- |
 | Large portrait | 12 irregular cutouts on rectangular canvases | 6,813–18,672 | Every portrait reaches the bottom edge. Of these, 4 reach all four edges. |
 | 48 × 48 face | 11 irregular cutouts and 1 opaque square for Oracle | 0–597 | Of the face crops, 11 touch all four edges. Bastion’s right edge is fully transparent. |
-| 16 × 16 Champion icon | 12 irregular cutouts | 15–49 | Every icon touches all four edges and has at least one transparent corner. |
+| 16 × 16 champion icon | 12 irregular cutouts | 15–49 | Every icon touches all four edges and has at least one transparent corner. |
 | 48 × 48 Move icon | 12 irregular cutouts on square canvases | 376–949 | Architect and Oracle have transparent margins on all four sides. |
 | 24 × 24 Upgrade icon | 228 completely opaque squares | 0 | All pixels, including every edge and corner, are opaque. |
 
 Each base Move mask is asymmetric across both axes of its visible bounds. These masks form irregular silhouettes.
 Five Move icons reach all four edges. Four reach three edges, Druid reaches two, and Architect and Oracle reach none.
 Bastion, Hunter, and Tyrant large portraits also have partially transparent pixels.
-The face, Champion icon, and Move icon crops use only alpha values 0 and 255.
+The face, champion icon, and Move icon crops use only alpha values 0 and 255.
 
-### Icons per Champion
+### Icons per champion
 
-Every Champion owns 22 distinct icon crops across its job, default Move, and Upgrade entries.
-Each Champion has two job icons, one default Move icon, and 19 Upgrade icons.
+Every champion owns 22 distinct icon crops across its job, base Move, and Upgrade entries.
+Each champion has two job icons, one base Move icon, and 19 Upgrade icons.
 The 19 Upgrade crops come from one leader, ten solo, and eight pair entries.
-Each Champion also has one large portrait crop.
+Each champion also has one large portrait crop.
 The 228 Upgrade entries use 228 distinct crops globally.
 Their `icon_16x16` fields point to 24 × 24 source crops.
-The counts cover the job, default Move, replacement Moves, and Upgrade configuration.
+The counts cover the job, base Move, replacement Moves, and Upgrade configuration.
 The [Scroll catalog](scrolls.md) and [Zodiac catalog](zodiacs.md) give the artwork attached to those resources.
 
 The team picker reads the face icon at `res://scenes/run_start/ChampionSelectButton.gd:9`.
@@ -418,7 +418,7 @@ Each pixel-art frame retains the full crop canvas. The visible width and height 
 The width and height ranges below measure the rectangle that contains every opaque pixel in each frame.
 Frame entries count repeated uses. Unique art counts distinct crops and checks their pixels after clearing invisible RGB values.
 
-| Champion | Texture in Champion directory | Sheet size | Crop size | Opaque width × height range | Frame entries | Unique art |
+| Champion | Texture in champion directory | Sheet size | Crop size | Opaque width × height range | Frame entries | Unique art |
 | --- | --- | --- | --- | --- | --- | --- |
 | Acolyte | `acolyte_forward_sheet.png` | 2448 × 64 | 72 × 64 | 16–46 × 20–39 | 36 | 34 |
 | Architect | `architect_sheet.png` | 4512 × 96 | 96 × 96 | 28–66 × 27–90 | 49 | 46 |
@@ -601,7 +601,7 @@ Its numbered release clips have no direct script match.
 
 ## Move effects
 
-The following values come from the default Move resources. They are separate from the actor's `SpriteFrames`.
+The following values come from the base Move resources. They are separate from the actor's `SpriteFrames`.
 Paths start at `res://assets/sfx/` unless the cell gives an absolute resource path.
 
 | Champion | `primary_sfx` | `secondary_sfx` |
@@ -621,8 +621,8 @@ Paths start at `res://assets/sfx/` unless the cell gives an absolute resource pa
 
 ### Replacement Moves
 
-Ten Upgrades populate `skill_replacement`. The replacement uses the existing Champion actor.
-All ten replacement Moves reuse their default Move's exact icon crop. They add no icon crops to the per-Champion count.
+Ten Upgrades populate `skill_replacement`. The replacement uses the existing champion actor.
+All ten replacement Moves reuse their base Move's exact icon crop. They add no icon crops to the per-champion count.
 Eight keep both stored effects. Oracle swaps its two effects. Tyrant adds a drain effect.
 See `res://content/champions/ChampionPassive_PrimarySkillReplacement.gd:3` and each Upgrade resource.
 Each path follows `res://content/champions/<id>/upgrades/<upgrade>/<id>_skill_<upgrade>.tres`.
@@ -644,7 +644,7 @@ Butcher and Hunter have no `skill_replacement` entries in their stock Upgrade re
 
 ## Other packaged art
 
-Architect, Bombard, and Druid have extra imported sheets. The respective Champion sprite scenes use only the sheets in the battle sprite table.
+Architect, Bombard, and Druid have extra imported sheets. The respective champion sprite scenes use only the sheets in the battle sprite table.
 
 | Champion | Additional texture names | Texture size |
 | --- | --- | --- |
@@ -655,7 +655,7 @@ Architect, Bombard, and Druid have extra imported sheets. The respective Champio
 | Druid | `druid_away_sheet.png`, `druid_forward_sheet.png` | 896 × 224 each |
 
 Bastion's `res://content/champions/bastion/cutscenes/bastion_start_cutscene.tres` references three 640 × 360 panels.
-Its opening cutscene field is empty in the full configuration, as are the fields for the other 11 Champions.
+Its opening cutscene field is empty in the full configuration, as are the fields for the other 11 champions.
 The difficulty screen checks that field before playing an opening cutscene. See `res://scenes/run_start/DifficultySelectScene.gd:312`.
 
 ## Verification scope

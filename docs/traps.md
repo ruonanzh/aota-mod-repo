@@ -13,7 +13,7 @@ Registration after that rebuild and before the main menu's save lookup restored 
 
 On Steam build `27106769`, the initial Iron Wall Training mod registered its Upgrade when Arena Warden became available.
 The player could claim the Upgrade. On a failed restart, the log showed the save read before the Upgrade registration.
-The corrected mod registered the stable ID for save lookup first. It added the Upgrade to the Champion's selection pool when Arena Warden became available.
+The corrected mod registered the stable ID for save lookup first. It added the Upgrade to the champion's selection pool when Arena Warden became available.
 Four cold launches restored the same run and 19 maximum health. The selection pool update occurred on either side of the save read.
 
 In another report, successful Continue shows that the game read a save. The actual read path and run ID identify which save it restored.

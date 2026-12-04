@@ -9,9 +9,9 @@ description: 'Use when the player asks to create or change an AOTA mod. Inspect 
 
 1. Read [the documentation index](../../../docs/INDEX.md) and open the entry matching the request. Prefer game code, original resources, and current behavior when they differ from the guide.
 2. For a research-only question, use the lookup steps below. Answer in the player's language and stop. For a reported failure, distinguish the documented case from the player's run. State which cause remains unconfirmed and what evidence would distinguish it.
-3. For a mod request, identify the target, the change, and the result the player can observe. Use the closest reference and look up any missing fact that would change the proposal.
+3. For a mod request, identify the target, the change, and the result the player can observe. Use the closest reference. Before confirmation, use `inspect_game_code` to resolve facts that affect the proposal.
 4. As soon as those facts are established, present the proposal. If needed, bind a directory with `create_mod_folder` before the first write. Use the Page rules in `mod-page` to write the proposal under `.preview/`. Skip the maintainer directory `scripts/` during mod sessions.
-5. Show the page to the player and end the turn. The proposal page is the only file to write before confirmation. Begin implementation and probe research after the player replies to that page with confirmation.
+5. Show the page to the player and end the turn. The proposal page is the only file to write before confirmation. After the player confirms the proposal, implement the change. Then write and run the headless probe.
 
 ## Look up an open question
 
@@ -20,15 +20,17 @@ description: 'Use when the player asks to create or change an AOTA mod. Inspect 
 3. Read a known resource path directly. Otherwise, search its English name. For a missing field, follow the resource's script and base class.
 4. If ownership or behavior remains unclear, search the relevant field or function and read its caller. Record the pack fingerprint and relevant paths.
 
-For example, a player asks which Champion receives the Guard Scroll. Use the matching calls below with `inspect_game_code`.
+For example, which champion receives Guard’s effect when the player casts the Scroll? Use the calls below with `inspect_game_code`.
 
 | Question | Arguments |
 |---|---|
 | What English name matches the displayed Chinese text? | `{"action":"translate","locale":"zh","query":"守护"}` |
 | Where does the game define Guard? | `{"action":"search","query":"guard"}` |
 | Which script implements the Scroll? | `{"action":"read","path":"res://content/champions/bastion/spells/guard/guard.tres"}` |
-| How does Guard choose eligible Champions? | `{"action":"read","path":"res://content/champions/bastion/spells/guard/Spell_Guard.gd","query":"func _set_spell_impacts"}` |
-| How many eligible Champions receive the effect? | `{"action":"read","path":"res://content/champions/bastion/spells/guard/Spell_Guard.gd","query":"func _execute_spell_logic"}` |
+| How does Guard choose eligible champions? | `{"action":"read","path":"res://content/champions/bastion/spells/guard/Spell_Guard.gd","query":"func _set_spell_impacts"}` |
+| How many eligible champions receive the effect? | `{"action":"read","path":"res://content/champions/bastion/spells/guard/Spell_Guard.gd","query":"func _execute_spell_logic"}` |
+
+For a pool question, check the job resource instead. For example, Bastion's `spell_pool` includes Guard.
 
 ## Implement the confirmed proposal
 
