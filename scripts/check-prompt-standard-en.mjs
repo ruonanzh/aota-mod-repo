@@ -52,6 +52,8 @@ const collect = () => {
         continue;
       }
       if (!entry.name.endsWith(".md")) continue;
+      // Localized guides beside their English originals have their own prose language.
+      if (dir === join(root, "docs") && entry.name.endsWith(".zh-CN.md")) continue;
       out.push(p);
     }
   };

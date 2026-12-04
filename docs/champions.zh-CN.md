@@ -1,9 +1,16 @@
 # 勇士、行动、升级项目与美术
 
-[英文原文](../docs/champions.md) · [原版美术样本](art-samples.zh-CN.md)
+[英文原文](champions.md) · [中文美术样本索引](../scripts/art-samples.zh-CN.md) · [原版素材与来源](../reference/art-samples/README.md)
 
 Steam 构建 `27106769`，游戏版本 `1.0.11`。完整版共有 12 名可玩勇士。每名勇士由一份职业资源和一份配置组成，两者共同关联战斗数据、成长内容及表现资源。
-相关内容见[卷轴目录](scrolls.zh-CN.md)和[星灵行动目录](zodiacs.zh-CN.md)。
+相关内容见[卷轴目录](../scripts/scrolls.zh-CN.md)和[星灵行动目录](../scripts/zodiacs.zh-CN.md)。
+
+## 按任务查阅
+
+- **核对一名勇士的内容**：[各勇士的原版资源数量](#各勇士的原版资源数量)、[勇士行动](#勇士行动)、[升级项目](#勇士升级项目)、[专有卷轴](#勇士卷轴)。
+- **制作立绘和图标**：[立绘与图标](#立绘与图标)给出字段和裁区，[裁切形状与透明度](#裁切形状与透明度)给出原图的像素测量。
+- **制作战斗动画**：先看[新勇士的动画制作依据](#新勇士的动画制作依据)，再查[各角色帧数](#动画清单)和[游戏触发条件](#动画触发与回退)。
+- **接入并验证模组**：[制作勇士内容](#制作勇士内容)、[保存与重新加载](#保存与重新加载)、[验证范围](#验证范围)。
 
 ## 勇士由哪些内容组成
 
@@ -298,7 +305,7 @@ Steam 构建 `27106769`，游戏版本 `1.0.11`。完整版共有 12 名可玩�
 
 如果升级项目注册表已经填充，直接更新注册表，同时更新当前生效的勇士配置。前者供读档查找，后者供奖励筛选。
 
-参见 `res://RootScene.gd:43`、`res://src/GameData.gd:9` 和 `res://src/GameData.gd:352`。已记录的读档故障见[实测差异](../docs/traps.md)。
+参见 `res://RootScene.gd:43`、`res://src/GameData.gd:9` 和 `res://src/GameData.gd:352`。已记录的读档故障见[实测差异](traps.md)。
 
 读档查找的源码位于 `res://src/player_data/`。
 
@@ -389,7 +396,7 @@ ID 序列化见 `res://src/player_data/PlayerDataResource.gd:10`。设置 `force
 全局 228 个升级项目条目使用 228 个不同的裁切区域。
 这些条目的 `icon_16x16` 字段指向 24 × 24 的源区域。
 此处计数覆盖职业资源、默认行动、替换行动和升级项目配置。
-卷轴和星灵资源关联的素材分别见[卷轴目录](scrolls.zh-CN.md)和[星灵行动目录](zodiacs.zh-CN.md)。
+卷轴和星灵资源关联的素材分别见[卷轴目录](../scripts/scrolls.zh-CN.md)和[星灵行动目录](../scripts/zodiacs.zh-CN.md)。
 
 队伍选择界面在 `res://scenes/run_start/ChampionSelectButton.gd:9` 读取头像。
 图鉴在 `res://ui/codex/ChampionCodexPage.gd:142` 使用行动图标和带动画的职业精灵。
@@ -398,7 +405,7 @@ ID 序列化见 `res://src/player_data/PlayerDataResource.gd:10`。设置 `force
 解锁界面、星灵奖励界面、历史面板和对话均使用 `portrait_large`。
 对应赋值见 `ChampionUnlockOverlay.gd:61`、`SummonRewardScreen.gd:100`、`ChampionHistoryPanel.gd:20` 和 `DialogSequenceOverlay.gd:61`。
 
-美术示例见[美术样例](art-samples.zh-CN.md)。
+美术示例见[美术样例](../scripts/art-samples.zh-CN.md)。
 
 ## 战斗精灵
 
@@ -454,6 +461,14 @@ ID 序列化见 `res://src/player_data/PlayerDataResource.gd:10`。设置 `force
 默认释放帧索引为 1。Godot 的帧索引从 0 开始。
 普通释放和被动释放均以该动画的最后一帧为索引上限。
 见 `res://src/unit_animation/` 下的 `UnitSprite.gd:12`、`UnitAnimationState_Releasing.gd:7` 和 `UnitAnimationState_PassiveReleasing.gd:9`。
+
+### 新勇士的动画制作依据
+
+12 名原版勇士都有七个基础片段：待机 `idle_forward`、位移 `dash_forward`、选目标时蓄势 `cast_forward`、出手 `release_forward`、受击 `damage_forward`、减伤 `mitigate_forward` 和倒地 `dead_forward`。制作新勇士时，可以选一名出手节奏相近的原版勇士，沿用其帧画布、脚底位置、逐帧时长和循环设置，再按新动作调整。
+
+以猎手为例：它恰好有这七段。待机 4 帧，蓄势 6 帧，释放 14 帧，其余四段各 1 帧。玩家停留在选目标界面时，蓄势动作可以持续循环；确认行动后的释放片段播放一次。`release_register_frame` 从 0 计数，用来对齐出手画面与释放信号，实际伤害结算由行动逻辑决定。
+
+如果设计需要额外片段，应能指出调用它的事件或脚本。检查时分别试一次停留选目标、取消、移动后出手和转向，观察姿势衔接、镜像与出手帧。下表列出逐角色数据；后文的[动画触发与回退](#动画触发与回退)标出了已确认和待确认的调用。
 
 ## 动画清单
 

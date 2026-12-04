@@ -239,4 +239,4 @@
 | 黑暗交易 | Dark Bargain | `SPELL_CHALLENGE_2` | 3 | 公共 | 672, 48 |
 | 献祭 | Sacrifice | `SPELL_SACRIFICE_1` | 1 | 公共 | 720, 0 |
 
-各勇士的配置见[勇士、行动、升级项目与美术](champions.zh-CN.md)。可装备的星灵行动见[星灵与星灵行动](zodiacs.zh-CN.md)。
+各勇士的配置见[勇士、行动、升级项目与美术](../docs/champions.zh-CN.md)。可装备的星灵行动见[星灵与星灵行动](zodiacs.zh-CN.md)。
