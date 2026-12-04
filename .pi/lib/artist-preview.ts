@@ -2,7 +2,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
@@ -79,7 +79,12 @@ export default function artistPreview(pi: ExtensionAPI) {
     description:
       "Render one named Grid block at native size. Check its dimensions, alpha and palette for the requested asset. For Zodiac symbols, show the final outline.",
     parameters: Type.Object({
-      grid: Type.String(),
+      grid: Type.String({
+        examples: [
+          "your_mods/my_mod/.preview/battle-clips.sprite",
+          "palette sample\ng = #FDD769\nsprite pose 1x1\ng\nend",
+        ],
+      }),
       block: Type.String(),
       palette: Type.String(),
       kind: Type.Union([
@@ -94,9 +99,17 @@ export default function artistPreview(pi: ExtensionAPI) {
     }),
     async execute(_id, p, _signal, _update, ctx) {
       const palette = await readPalette(await workspaceFile(ctx.cwd, p.palette));
+      const candidate = p.grid.trim();
+      let grid = p.grid;
+      let source: string | undefined;
+      if (!/[\r\n]/.test(candidate) && candidate.toLowerCase().endsWith(".sprite")) {
+        source = await workspaceFile(ctx.cwd, candidate);
+        if (!(await stat(source)).isFile()) throw new Error("INVALID_PATH: Supply an existing input file in this workspace.");
+        grid = await readFile(source, "utf8");
+      }
       let sheet;
       try {
-        sheet = parseSpriteSheet(p.grid);
+        sheet = parseSpriteSheet(grid, source);
       } catch (error) {
         throw new Error("INVALID_GRID: " + (error instanceof Error ? error.message : String(error)));
       }

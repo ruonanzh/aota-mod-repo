@@ -82,6 +82,26 @@ test("a child previews the final Zodiac outline and reports a wrong slot or malf
   );
   assert.deepEqual(readdirSync(cwd), ["palette.txt"]);
 });
+test("Grid file previews read the whole workspace sheet and match inline previews", async (t) => {
+  const { cwd, call } = fixture(t);
+  const name = "battle clips.sprite";
+  const prefix = block("idle", 96, 96, (x, y) => x === y);
+  const sheet = Array.from({ length: 8 }, (_, i) => prefix.replace("sprite idle ", `sprite idle_${i} `)).join("\n");
+  assert(Buffer.byteLength(sheet) > 64 * 1024);
+  writeFileSync(join(cwd, name), sheet);
+  const preview = (grid) => call("preview_aota_grid", { grid, block: "idle_7", palette: "palette.txt", kind: "frame" });
+  const inline = await preview(sheet);
+  assert.equal(inline.details.ok, true);
+  assert.deepEqual(await preview(name), inline);
+  assert.deepEqual(await preview(join(cwd, name)), inline);
+  await assert.rejects(preview("missing.sprite"), /INVALID_PATH/);
+  const outside = fixture(t);
+  writeFileSync(join(outside.cwd, name), sheet);
+  await assert.rejects(preview(join(outside.cwd, name)), /INVALID_PATH/);
+  writeFileSync(join(cwd, name), sheet.replace("sprite idle_7 96x96", "sprite idle_7 95x96"));
+  await assert.rejects(preview(name), /INVALID_GRID: .*battle clips\.sprite:.*long row/);
+  assert.deepEqual(await preview(sheet), inline);
+});
 test(
   "portrait, face and symbol previews honour the mirrored crop and leave no workspace output",
   {

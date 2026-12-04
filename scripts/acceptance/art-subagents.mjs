@@ -28,6 +28,7 @@ function setup() {
   for (const name of [".pi", "tools", "vendor", "docs", "mod-repo.json", "AGENTS.md"])
     cpSync(join(root, name), join(workspace, name), { recursive: true });
   writeFileSync(join(artDir, "palette.txt"), "#111412\n#fdd769\n");
+  writeFileSync(join(artDir, "battle.sprite"), "palette sample\ng = #fdd769\nsprite pose 2x2\n.g\ng.\nend\n");
   const rgba = Buffer.alloc(172 * 212 * 4);
   for (let y = 8; y < 48; y++) for (let x = 8; x < 40; x++) rgba.set([253, 215, 105, 255], 4 * (y * 172 + x));
   writeFileSync(join(artDir, "concept.png"), encodeGridPng({ width: 172, height: 212, rgba }));
@@ -43,7 +44,9 @@ function previewArgs(name) {
       faceOrigin: [0, 0],
       outline: "#111412",
     };
-  const side = name === "icon-grid-artist" ? 16 : 8;
+  if (name === "battle-grid-artist")
+    return { grid: "your_mods/sample/.preview/battle.sprite", block: "pose", palette, kind: "frame" };
+  const side = 16;
   const rows = Array.from({ length: side }, (_, y) =>
     y === 3 ? "...g" + ".".repeat(side - 4) : ".".repeat(side),
   );
@@ -51,7 +54,7 @@ function previewArgs(name) {
     grid: ["palette sample", "g = #fdd769", `sprite pose ${side}x${side}`, ...rows, "end"].join("\n"),
     block: "pose",
     palette,
-    kind: name === "icon-grid-artist" ? "zodiac-symbol" : "frame",
+    kind: "zodiac-symbol",
     outline: "#111412",
   };
 }
