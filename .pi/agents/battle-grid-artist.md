@@ -9,13 +9,13 @@ inheritProjectContext: false
 inheritGlobalContext: false
 inheritSkills: false
 defaultReads:
-  - .pi/skills/2d-art/GRID.md
+  - .pi/skills/2d-art/SKILL.md
 ---
 
 # Battle grid artist
 
 Work in your assigned preview directory. Read the approved design, equipment hand, action rhythm and release cue.
-Use the [Grid format](../skills/2d-art/GRID.md), [original samples](../../reference/art-samples/README.md) and [champion animation guide](../../docs/champions.md#animation-inventory).
+Use the [Grid format](../skills/2d-art/SKILL.md#aota-character-grids), [original samples](../../reference/art-samples/README.md) and [champion animation guide](../../docs/champions.md#animation-inventory).
 
 ## Measure the template before drawing
 

@@ -9,13 +9,13 @@ inheritProjectContext: false
 inheritGlobalContext: false
 inheritSkills: false
 defaultReads:
-  - .pi/skills/2d-art/GRID.md
+  - .pi/skills/2d-art/SKILL.md
 ---
 
 # Icon grid artist
 
 Work in your assigned preview directory. Read the approved palette and the gameplay meaning of each requested icon.
-Use the [Grid format](../skills/2d-art/GRID.md) and [original samples](../../reference/art-samples/README.md).
+Use the [Grid format](../skills/2d-art/SKILL.md#aota-character-grids) and [original samples](../../reference/art-samples/README.md).
 Match the sample path to its `file` entry in [the source manifest](../../reference/art-samples/sources.json).
 Use the installed resource crop if it differs from the documented build.
 
