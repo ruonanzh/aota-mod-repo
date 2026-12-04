@@ -1,44 +1,33 @@
-// Four-neighbour external outline from probably-stolen-mod-repo at 54bf2b5.
+// Close the visible silhouette on a binary-alpha symbol, including the canvas boundary.
 import type { PngImage } from "../../.pi/lib/art-png.ts";
 
 export type Rgb = readonly [number, number, number];
 
-export interface OutlineResult {
-  image: PngImage;
-  drawn: number;
-}
-
-const CLEAR = 0;
-const OPAQUE = 255;
-
-function hasOpaqueNeighbour(rgba: Buffer, width: number, height: number, x: number, y: number): boolean {
-  if (x > 0 && rgba[(y * width + x - 1) * 4 + 3] === OPAQUE) return true;
-  if (x + 1 < width && rgba[(y * width + x + 1) * 4 + 3] === OPAQUE) return true;
-  if (y > 0 && rgba[((y - 1) * width + x) * 4 + 3] === OPAQUE) return true;
-  if (y + 1 < height && rgba[((y + 1) * width + x) * 4 + 3] === OPAQUE) return true;
-  return false;
-}
-
-function paint(out: Buffer, width: number, x: number, y: number, colour: Rgb): void {
-  const at = (y * width + x) * 4;
-  out[at] = colour[0];
-  out[at + 1] = colour[1];
-  out[at + 2] = colour[2];
-  out[at + 3] = OPAQUE;
-}
-
-export function addOutline(img: PngImage, colour: Rgb): OutlineResult {
-  const { width, height } = img;
-  const source = img.rgba;
-  const image: PngImage = { width, height, rgba: Buffer.from(source) };
-  let drawn = 0;
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      if (source[(y * width + x) * 4 + 3] !== CLEAR) continue;
-      if (!hasOpaqueNeighbour(source, width, height, x, y)) continue;
-      paint(image.rgba, width, x, y, colour);
-      drawn += 1;
+export function addOutline(source: PngImage, colour: Rgb) {
+  const { width, height, rgba } = source;
+  const image: PngImage = { width, height, rgba: Buffer.from(rgba) };
+  const ink = Buffer.from([...colour, 255]);
+  let added = 0;
+  let recoloured = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const at = 4 * (y * width + x);
+      // Existing ink is already covered. Using it as a seed would thicken the outline on every run.
+      if (rgba[at + 3] === 0 || rgba.subarray(at, at + 4).equals(ink)) continue;
+      for (let ny = Math.max(0, y - 1); ny <= Math.min(height - 1, y + 1); ny++) {
+        for (let nx = Math.max(0, x - 1); nx <= Math.min(width - 1, x + 1); nx++) {
+          const neighbour = 4 * (ny * width + nx);
+          if (image.rgba[neighbour + 3] !== 0) continue;
+          ink.copy(image.rgba, neighbour);
+          added++;
+        }
+      }
+      // The outside stroke would be clipped here. Put that part of the stroke inside the canvas.
+      if (x === 0 || y === 0 || x === width - 1 || y === height - 1) {
+        ink.copy(image.rgba, at);
+        recoloured++;
+      }
     }
   }
-  return { image, drawn };
+  return { image, added, recoloured };
 }

@@ -38,7 +38,7 @@ test("native portrait conversion preserves the approved palette, canvas and tran
   assert.match(convert(source, join(work,"opaque.png")).stderr, /transparent background/);
 });
 
-test("the face crop produces a 16px symbol with exactly one exterior four-neighbour ring", { skip: !hostSupported }, (t) => {
+test("the face crop produces a 16px symbol with one complete eight-neighbour ring", { skip: !hostSupported }, (t) => {
   const work = mkdtempSync(join(tmpdir(), "aota-symbol-"));
   t.after(() => rmSync(work, { recursive: true, force: true }));
   const face = join(work, "face.png"), palette = join(work, "palette.txt"), out = join(work, "small.png");
@@ -53,7 +53,39 @@ test("the face crop produces a 16px symbol with exactly one exterior four-neighb
   const at = (x,y) => [...img.rgba.subarray((16*y+x)*4,(16*y+x)*4+4)];
   assert.deepEqual(at(5,5), [240,184,82,255]);
   assert.deepEqual(at(4,5), [17,20,18,255]);
-  assert.deepEqual(at(4,4), [0,0,0,0]);
-  assert.match(success.stdout, /12 exterior outline pixels/);
+  assert.deepEqual(at(4,4), [17,20,18,255]);
+  assert.deepEqual(at(3,3), [0,0,0,0]);
+  assert.match(success.stdout, /16 outline pixels added, 0 canvas-edge pixels recoloured/);
   assert.notEqual(run().status, 0);assert.deepEqual(readFileSync(out), bytes);
+});
+
+test("Zodiac symbols close diagonal gaps and canvas edges without thickening an existing outline", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "aota-zodiac-outline-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "symbols.sprite");
+  const palette = join(dir, "palette.txt");
+  writeFileSync(palette, "#111412\n#f0b852\n");
+  const rows = Array.from({ length: 16 }, () => Array(16).fill("."));
+  for (const [x, y] of [[0, 0], [15, 0], [0, 15], [15, 15], [0, 8], [15, 8], [8, 0], [8, 15], [8, 8]]) rows[y][x] = "g";
+  rows[8][9] = "k"; // Existing ink needs no second ring.
+  function render(sourceRows, output) {
+    writeFileSync(file, ["palette amber", "  k = #111412", "  g = #f0b852", "sprite moth 16x16", ...sourceRows.map((r) => "  " + r.join("")), "end"].join("\n"));
+    const run = spawnSync(process.execPath, [resolve(import.meta.dirname, "../tools/art-portrait/make-symbol.mjs"), "--zodiac", file, "moth", palette, "#111412", output], { encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    return decodePng(readFileSync(output));
+  }
+  const symbol = render(rows, join(dir, "first.png"));
+  const after = rows.map((r, y) => r.map((_, x) => {
+    const offset = (y * 16 + x) * 4;
+    if (!symbol.rgba[offset + 3]) return ".";
+    return symbol.rgba[offset] === 17 ? "k" : "g";
+  }));
+  for (let i = 0; i < 16; i++) {
+    assert(![after[0][i], after[15][i], after[i][0], after[i][15]].includes("g"));
+  }
+  assert.equal(after[8][8], "g");
+  assert.equal(after[7][7], "k"); // Diagonal joins are covered.
+  assert.equal(after[8][10], "."); // No growth beyond the existing ink.
+  assert.equal(after[0][4], "."); // No unrelated square frame.
+  assert.deepEqual(render(after, join(dir, "again.png")).rgba, symbol.rgba);
 });

@@ -23,11 +23,22 @@ Set `UNFAKE_BIN` when testing a different native build.
 
 The symbol tool takes a 48 × 48 px face crop and a palette outline colour.
 It runs unfake at scale 3 on a fixed grid, applies an alpha cutoff of 128 and draws a one-pixel outside outline.
-The outline fills transparent pixels that touch an opaque pixel above, below, left or right.
-Existing opaque pixels keep their colours. The tool reports how many pixels the outline added.
+Both 16 × 16 px symbols use the same outline colour and coverage rule.
+The tool fills transparent neighbours of coloured pixels in all eight directions.
+Where a coloured pixel touches the canvas edge, the tool paints that pixel with the outline colour.
+Existing outline pixels do not seed another ring. Running the outline on the same result leaves it unchanged.
 
 ```sh
 node tools/art-portrait/make-symbol.mjs <face.png> <palette.txt> "#RRGGBB" <symbol.png>
 ```
 
-Use an existing output directory and a new output name. If the crop leaves no space for an outline, choose another face crop.
+## Make the small Zodiac symbol
+
+Start with its named 16 × 16 px Grid block. This command renders the block and applies the full outline.
+
+```sh
+node tools/art-portrait/make-symbol.mjs --zodiac <source.sprite> <block-name> <palette.txt> "#RRGGBB" <symbol.png>
+```
+
+Use an existing output directory and a new output name. Check both finished symbols at native size.
+Every visible pixel touching transparency or the outside of the canvas must have the outline colour. Include diagonal neighbours in that check.
