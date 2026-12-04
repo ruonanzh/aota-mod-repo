@@ -22,6 +22,30 @@ List each palette colour in hex and name its use. Identify the features that mus
 Give every artist the same concept image, palette and feature list.
 For an individual asset that uses an existing approved design, reuse that design record.
 
+## Dispatch new or revised art
+
+After design approval, the lead agent must call the project `subagent` tool directly for each applicable art task.
+Artists follow their assigned profiles. They preview art and return their results in foreground receipts.
+The lead agent writes the files and checks the results.
+
+| When the request needs | Dispatch | Ask the artist to return |
+| --- | --- | --- |
+| A champion portrait, face crop or small champion symbol | `portrait-artist` | The right-facing portrait crop, face crop coordinates, palette and outline colour. |
+| A Move, Upgrade, Scroll or Zodiac icon | `icon-grid-artist` | The named Grid block, original reference path and findings from the native-size preview. |
+| A champion battle pose or clip | `battle-grid-artist` | The lower-left isometric frame grids, frame durations and release cue where applicable. |
+
+1. Supply the design record, reference paths, resource field, dimensions, alpha requirements and facing direction.
+2. For battle art, also supply the template champion, foot position, frame timing and release cue.
+3. For one assignment, call `subagent` with `agent` and `task`. Independent assignments can share one `tasks` call.
+4. For a new champion, request only the idle key pose from `battle-grid-artist` in the first batch.
+5. Render the returned portrait recipe and Grid blocks.
+6. Compare the four right-facing static images with the lower-left idle pose. Check the priority features, colours, silhouette and equipment hand.
+7. After the key pose passes review, dispatch the remaining clips to `battle-grid-artist` in manageable frame blocks.
+
+For a revision, send the previous work and specific feedback to the same profile.
+If dispatch fails, report the reason. Retry after resolving the cause.
+See the [artist profiles and handoff details](GRID-ARTISTS.md).
+
 ## Choose a reference
 
 Identify the subject, the gameplay effect the art should communicate and where the player will see the art.
@@ -74,17 +98,9 @@ Cover diagonal neighbours. Where a coloured pixel touches the canvas edge, use t
 If the outline joins two features or disappears against an edge, revise the upstream crop and render again.
 A finished portrait at the target size can use the same palette check without a reduction.
 
-### Coordinate the artists
+### Render and compare gameplay icons
 
-The lead agent owns the design record and reviews the key pose.
-For new or revised art, call `subagent` with the named profile in the [dispatch guide](GRID-ARTISTS.md).
-The artists return their work in foreground receipts. The parent saves files, runs the production tools and checks the results.
-If dispatch fails, report the reason. Retry after resolving the cause.
-Give each artist the design record, facing for that asset, reference paths and deliverables.
-Include each asset's field, dimensions and transparency requirements.
-For animation, also supply the template champion, foot position, frame durations and release frame.
-The portrait artist returns the three derived images and their crop and outline settings.
-Grid artists return editable blocks and rendered images. The icon artist checks matching original PNGs and their derived grids.
+The icon artist checks the original PNG and its derived grid for the same resource field.
 
 Render the small Zodiac icon from its Grid source with the same final outline pass.
 
@@ -98,9 +114,6 @@ For a binary-alpha reference without a grid, run the reference converter. Transp
 ```sh
 node tools/art-grid/from-png.mjs <sample.png> <sample.sprite>
 ```
-Compare the right-facing static images and the lower-left battle pose before producing the remaining frames.
-Check the shared silhouette, feature colours and equipment position. For revisions, return the previous art and specific feedback to the same artist.
-
 For example, a shield-breaking Scroll could show one shield split by a visible gap.
 At 48 × 48 px, check that the gap visibly separates the two shield halves. Leave the Scroll border and level badge to the game.
 
