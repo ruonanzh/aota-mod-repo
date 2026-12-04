@@ -1,0 +1,5864 @@
+{
+  "steam_app": "3991790",
+  "steam_build": "27106769",
+  "pack_index": "89f19763c51f619e",
+  "region_layout": "x,y,width,height",
+  "samples": [
+    {
+      "file": "champion-portrait/bastion_job.png",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_job.tres",
+      "binding": "portrait_large",
+      "texture": "res://content/champions/large_champion_portraits.png",
+      "region": [
+        516,
+        0,
+        172,
+        212
+      ],
+      "size": [
+        172,
+        212
+      ],
+      "resource_id": "BASTION_JOB",
+      "sha256": "799e1d4640624ee690ffaf90a7d591e9b06fe386aef3e0aa6a030d7e1656df29"
+    },
+    {
+      "file": "champion-face/bastion_job.png",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_job.tres",
+      "binding": "icon_48x48",
+      "texture": "res://content/champions/large_champion_portraits.png",
+      "region": [
+        558,
+        6,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "BASTION_JOB",
+      "sha256": "40b3e801c8a2c267220ae6939884ee50dd8677583e4a57bb058b5a199e1aeb49"
+    },
+    {
+      "file": "champion-small/bastion_job.png",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_job.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_icons_16px.png",
+      "region": [
+        16,
+        0,
+        16,
+        16
+      ],
+      "size": [
+        16,
+        16
+      ],
+      "resource_id": "BASTION_JOB",
+      "sha256": "970f850bdb36e124a39861a7ce836d672d9d2f8b7b370bfe4341af28f9efc691"
+    },
+    {
+      "file": "champion-move/skill_bastion_skill.png",
+      "name_zh": "意志之力",
+      "resource": "res://content/champions/bastion/bastion_skill.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/skill_button_icons.png",
+      "region": [
+        0,
+        0,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SKILL_BASTION_SKILL",
+      "sha256": "31526cd5bd9353af91db77ae39c1f1bcd9a1440da8dbf7ec5477c778204fdfd2"
+    },
+    {
+      "file": "upgrade-leader/chivalry.png",
+      "name_zh": "骑士精神",
+      "resource": "res://content/champions/bastion/upgrades/chivalry/chivalry.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        0,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "CHIVALRY",
+      "sha256": "6d81794491b1d2a6fe15c3d938e7974ab9d901dfdd49885372b8363a12abf678"
+    },
+    {
+      "file": "upgrade-solo/oasis_crystal.png",
+      "name_zh": "绿洲水晶",
+      "resource": "res://content/champions/bastion/upgrades/oasis_crystal/oasis_crystal.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        24,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "OASIS_CRYSTAL",
+      "sha256": "8b1a5233c9997d8f30a0089892935571dbd9bd36a88bd3e0d8d4d1ffb57900dc"
+    },
+    {
+      "file": "upgrade-pair/rune_of_resonance.png",
+      "name_zh": "共鸣符文",
+      "resource": "res://content/champions/bastion/upgrades/rune_of_resonance/rune_of_resonance.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        264,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "RUNE_OF_RESONANCE",
+      "sha256": "131788a0095a825a3c7caa3e836009ca4ac832feea9d31d99670e58c1dbd2ba3"
+    },
+    {
+      "file": "champion-replacement-move/skill_bastion_skill_shieldmaster.png",
+      "name_zh": "意志之力+",
+      "resource": "res://content/champions/bastion/upgrades/shieldmaster/bastion_skill_shieldmaster.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/skill_button_icons.png",
+      "region": [
+        0,
+        0,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SKILL_BASTION_SKILL_SHIELDMASTER",
+      "sha256": "31526cd5bd9353af91db77ae39c1f1bcd9a1440da8dbf7ec5477c778204fdfd2"
+    },
+    {
+      "file": "champion-spritesheet/bastion.png",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_sprite.tscn",
+      "binding": "SpriteFrames",
+      "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+      "region": [
+        0,
+        0,
+        1232,
+        48
+      ],
+      "size": [
+        1232,
+        48
+      ],
+      "sha256": "46f9972c30e67886f0d1690317181b44269c339052e1323e11d777b2b48e3b12"
+    },
+    {
+      "file": "champion-portrait/oracle_job.png",
+      "name_zh": "先知",
+      "resource": "res://content/champions/oracle/oracle_job.tres",
+      "binding": "portrait_large",
+      "texture": "res://content/champions/large_champion_portraits.png",
+      "region": [
+        860,
+        212,
+        172,
+        212
+      ],
+      "size": [
+        172,
+        212
+      ],
+      "resource_id": "ORACLE_JOB",
+      "sha256": "450ea364092a462dbfc12a506cfb26cb2da6418dca20195e98e904289da0a667"
+    },
+    {
+      "file": "champion-face/oracle_job.png",
+      "name_zh": "先知",
+      "resource": "res://content/champions/oracle/oracle_job.tres",
+      "binding": "icon_48x48",
+      "texture": "res://content/champions/large_champion_portraits.png",
+      "region": [
+        941,
+        269,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "ORACLE_JOB",
+      "sha256": "1c1f52eea6879b8adad7173914a42e8caa3afa968b5eabcb3b8b53ff094c84a8"
+    },
+    {
+      "file": "champion-small/oracle_job.png",
+      "name_zh": "先知",
+      "resource": "res://content/champions/oracle/oracle_job.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_icons_16px.png",
+      "region": [
+        48,
+        16,
+        16,
+        16
+      ],
+      "size": [
+        16,
+        16
+      ],
+      "resource_id": "ORACLE_JOB",
+      "sha256": "5c53f3d731cd8dd86159109aae700c069156f57406ee453515af2682a771f637"
+    },
+    {
+      "file": "champion-move/skill_oracle_skill.png",
+      "name_zh": "吟咒",
+      "resource": "res://content/champions/oracle/oracle_skill.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/skill_button_icons.png",
+      "region": [
+        96,
+        0,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SKILL_ORACLE_SKILL",
+      "sha256": "84eaae8ca1ceb424aab2004d4d603ffdb4660d7c3a21bb6dd7c32e54ff54f7a0"
+    },
+    {
+      "file": "upgrade-leader/future_sight.png",
+      "name_zh": "窥见未来",
+      "resource": "res://content/champions/oracle/upgrades/future_sight/future_sight.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        168,
+        0,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "FUTURE_SIGHT",
+      "sha256": "1d7d23b31c4514da0e72458be1a850c28fbec01902a20539ad78a621f67f10b0"
+    },
+    {
+      "file": "upgrade-solo/dreamcatcher.png",
+      "name_zh": "捕梦",
+      "resource": "res://content/champions/oracle/upgrades/dreamcatcher/dreamcatcher.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        168,
+        120,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "DREAMCATCHER",
+      "sha256": "7bcf74a488dc32a8cad0fc9e6f6c463ce813a42097b38a82e593424c8a217bbc"
+    },
+    {
+      "file": "upgrade-pair/consultation.png",
+      "name_zh": "问卜",
+      "resource": "res://content/champions/oracle/upgrades/consultation/consultation.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        168,
+        264,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "CONSULTATION",
+      "sha256": "18fdddeed88d7d1dfce070c52c247e1b6b81e2dbe32adb0a5a72f3625ebc62de"
+    },
+    {
+      "file": "champion-replacement-move/skill_oracle_skill_prophecy.png",
+      "name_zh": "吟咒+",
+      "resource": "res://content/champions/oracle/upgrades/prophecy/oracle_skill_prophecy.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/skill_button_icons.png",
+      "region": [
+        96,
+        0,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SKILL_ORACLE_SKILL_PROPHECY",
+      "sha256": "84eaae8ca1ceb424aab2004d4d603ffdb4660d7c3a21bb6dd7c32e54ff54f7a0"
+    },
+    {
+      "file": "champion-spritesheet/oracle.png",
+      "name_zh": "先知",
+      "resource": "res://content/champions/oracle/oracle_sprite.tscn",
+      "binding": "SpriteFrames",
+      "texture": "res://content/champions/oracle/oracle_sheet.png",
+      "region": [
+        0,
+        0,
+        1296,
+        80
+      ],
+      "size": [
+        1296,
+        80
+      ],
+      "sha256": "e9de7830eceefec7d33f96fcb236d1f357737469ad42a6c0e031a96c2e40d56a"
+    },
+    {
+      "file": "champion-portrait/gladiator_job.png",
+      "name_zh": "角斗士",
+      "resource": "res://content/champions/gladiator/gladiator_job.tres",
+      "binding": "portrait_large",
+      "texture": "res://content/champions/large_champion_portraits.png",
+      "region": [
+        0,
+        0,
+        172,
+        212
+      ],
+      "size": [
+        172,
+        212
+      ],
+      "resource_id": "GLADIATOR_JOB",
+      "sha256": "071f9fffa650de0a27eed28c9a1b48ccb90837c75c0326505288544c783bd466"
+    },
+    {
+      "file": "champion-face/gladiator_job.png",
+      "name_zh": "角斗士",
+      "resource": "res://content/champions/gladiator/gladiator_job.tres",
+      "binding": "icon_48x48",
+      "texture": "res://content/champions/large_champion_portraits.png",
+      "region": [
+        54,
+        66,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "GLADIATOR_JOB",
+      "sha256": "131acc9e53c812ad0f30a202937879b1146a9c036e8092653744bcf1986caa68"
+    },
+    {
+      "file": "champion-small/gladiator_job.png",
+      "name_zh": "角斗士",
+      "resource": "res://content/champions/gladiator/gladiator_job.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_icons_16px.png",
+      "region": [
+        64,
+        0,
+        16,
+        16
+      ],
+      "size": [
+        16,
+        16
+      ],
+      "resource_id": "GLADIATOR_JOB",
+      "sha256": "284fcfadf7821024f7bb10619430fb2b5b186d4fe3500a3a80f5f070b532892b"
+    },
+    {
+      "file": "champion-move/skill_gladiator_skill.png",
+      "name_zh": "蓄势猛击",
+      "resource": "res://content/champions/gladiator/gladiator_skill.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/skill_button_icons.png",
+      "region": [
+        480,
+        0,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SKILL_GLADIATOR_SKILL",
+      "sha256": "175603a7e1328c9eb3e661c0e53dfd28013d060365176e7592fb258dfb7c336f"
+    },
+    {
+      "file": "upgrade-leader/warcry.png",
+      "name_zh": "战吼",
+      "resource": "res://content/champions/gladiator/upgrades/warcry/warcry.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        216,
+        0,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "WARCRY",
+      "sha256": "48d66a737732494e5e22c6380edb2a44294f8aa3998a0d10fd711ba896b43e68"
+    },
+    {
+      "file": "upgrade-solo/axe_boomerang.png",
+      "name_zh": "回旋飞斧",
+      "resource": "res://content/champions/gladiator/upgrades/axe_boomerang/axe_boomerang.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        216,
+        96,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "AXE_BOOMERANG",
+      "sha256": "30126c6844061099b14d169cb694c455ccfb187528a10f7bc621b728782a313b"
+    },
+    {
+      "file": "upgrade-pair/acrobatics.png",
+      "name_zh": "灵巧身法",
+      "resource": "res://content/champions/gladiator/upgrades/acrobatics/acrobatics.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        216,
+        264,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "ACROBATICS",
+      "sha256": "057e75763212eab6e5f07ea40660df8fa7edc5cea27a61fa6b6730cfe9945dde"
+    },
+    {
+      "file": "champion-replacement-move/skill_gladiator_skill_calisthenics.png",
+      "name_zh": "蓄势猛击+",
+      "resource": "res://content/champions/gladiator/upgrades/calisthenics/gladiator_skill_calisthenics.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/skill_button_icons.png",
+      "region": [
+        480,
+        0,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SKILL_GLADIATOR_SKILL_CALISTHENICS",
+      "sha256": "175603a7e1328c9eb3e661c0e53dfd28013d060365176e7592fb258dfb7c336f"
+    },
+    {
+      "file": "champion-spritesheet/gladiator.png",
+      "name_zh": "角斗士",
+      "resource": "res://content/champions/gladiator/gladiator_sprite.tscn",
+      "binding": "SpriteFrames",
+      "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+      "region": [
+        0,
+        0,
+        2320,
+        56
+      ],
+      "size": [
+        2320,
+        56
+      ],
+      "sha256": "b282858228a61a585e3c5320f31d02593ffd5fc99ddec8a68fd816bf5945bab6"
+    },
+    {
+      "file": "role-icon_16x16/knight_role.png",
+      "name_zh": "骑士",
+      "resource": "res://content/champion_roles/knight/knight_role.tres",
+      "binding": "icon_16x16",
+      "texture": "res://assets/icons/role_icons.png",
+      "region": [
+        32,
+        0,
+        16,
+        16
+      ],
+      "size": [
+        16,
+        16
+      ],
+      "resource_id": "KNIGHT_ROLE",
+      "sha256": "1fa8da2b8a83cba49c898a43f92bb7d9b4c320dda5ca1627d7e9bd591a376686"
+    },
+    {
+      "file": "role-icon_12x12/knight_role.png",
+      "name_zh": "骑士",
+      "resource": "res://content/champion_roles/knight/knight_role.tres",
+      "binding": "icon_12x12",
+      "texture": "res://assets/icons/role_icons.png",
+      "region": [
+        32,
+        20,
+        12,
+        12
+      ],
+      "size": [
+        12,
+        12
+      ],
+      "resource_id": "KNIGHT_ROLE",
+      "sha256": "e02312eb453438c941cbbaebd483e35be4e6861599d2edec52cebde580b19db0"
+    },
+    {
+      "file": "role-icon_48x48/knight_role.png",
+      "name_zh": "骑士",
+      "resource": "res://content/champion_roles/knight/knight_role.tres",
+      "binding": "icon_48x48",
+      "texture": "res://content/champions/champion_portraits.png",
+      "region": [
+        96,
+        240,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "KNIGHT_ROLE",
+      "sha256": "c22a8793f081574d2c4894b5223f2f17071aca56c1d120a137d984f91209c153"
+    },
+    {
+      "file": "role-icon_16x16/mage_role.png",
+      "name_zh": "法师",
+      "resource": "res://content/champion_roles/mage/mage_role.tres",
+      "binding": "icon_16x16",
+      "texture": "res://assets/icons/role_icons.png",
+      "region": [
+        16,
+        0,
+        16,
+        16
+      ],
+      "size": [
+        16,
+        16
+      ],
+      "resource_id": "MAGE_ROLE",
+      "sha256": "4d0d71c436c88c935dfbba4ff2cb98f9996e249bf311bb22d61196031a13cbc9"
+    },
+    {
+      "file": "role-icon_12x12/mage_role.png",
+      "name_zh": "法师",
+      "resource": "res://content/champion_roles/mage/mage_role.tres",
+      "binding": "icon_12x12",
+      "texture": "res://assets/icons/role_icons.png",
+      "region": [
+        16,
+        20,
+        12,
+        12
+      ],
+      "size": [
+        12,
+        12
+      ],
+      "resource_id": "MAGE_ROLE",
+      "sha256": "c388a9029eaa9cac9f889a20d2154995f2b6d32fba6bdf2b983b5f801cb62577"
+    },
+    {
+      "file": "role-icon_48x48/mage_role.png",
+      "name_zh": "法师",
+      "resource": "res://content/champion_roles/mage/mage_role.tres",
+      "binding": "icon_48x48",
+      "texture": "res://content/champions/champion_portraits.png",
+      "region": [
+        0,
+        240,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "MAGE_ROLE",
+      "sha256": "9263f4d02a756c5fb30f479ee69e19b049b3996d4be515826dbd1e826b16be64"
+    },
+    {
+      "file": "role-icon_16x16/rogue_role.png",
+      "name_zh": "盗贼",
+      "resource": "res://content/champion_roles/rogue/rogue_role.tres",
+      "binding": "icon_16x16",
+      "texture": "res://assets/icons/role_icons.png",
+      "region": [
+        49,
+        0,
+        15,
+        16
+      ],
+      "size": [
+        15,
+        16
+      ],
+      "resource_id": "ROGUE_ROLE",
+      "sha256": "1661c5a1d9b7a2f40f18018e48449f482c7c1de8fa7267af21e26a8a6a798655"
+    },
+    {
+      "file": "role-icon_12x12/rogue_role.png",
+      "name_zh": "盗贼",
+      "resource": "res://content/champion_roles/rogue/rogue_role.tres",
+      "binding": "icon_12x12",
+      "texture": "res://assets/icons/role_icons.png",
+      "region": [
+        48,
+        20,
+        12,
+        12
+      ],
+      "size": [
+        12,
+        12
+      ],
+      "resource_id": "ROGUE_ROLE",
+      "sha256": "50c3da9edd84741ffca22b8163d35828f6224ef3a4b7b51ec4c77af865db1c19"
+    },
+    {
+      "file": "role-icon_48x48/rogue_role.png",
+      "name_zh": "盗贼",
+      "resource": "res://content/champion_roles/rogue/rogue_role.tres",
+      "binding": "icon_48x48",
+      "texture": "res://content/champions/champion_portraits.png",
+      "region": [
+        48,
+        240,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "ROGUE_ROLE",
+      "sha256": "6b8b33d9c553b0852685c5f0dfc691ce6d1f5ec5c2d36625f884530ba30e4d1a"
+    },
+    {
+      "file": "scroll-champion/spell_smokescreen.png",
+      "name_zh": "烟幕",
+      "resource": "res://content/champions/bombard/spells/smokescreen/smokescreen.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/spell_icons.png",
+      "region": [
+        432,
+        144,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SPELL_SMOKESCREEN",
+      "sha256": "eba204d622a21ee37866a9f38210bd5c5505d86cef70200ada0e96c6cd588378"
+    },
+    {
+      "file": "scroll-champion/spell_rush.png",
+      "name_zh": "全军突进",
+      "resource": "res://content/champions/gladiator/spells/rush/rush.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/scroll_icons.png",
+      "region": [
+        576,
+        144,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SPELL_RUSH",
+      "sha256": "43280e9e3eac3bb11dab6abb4c72ea16fa0bafad0b3e65453a7a1c9256f63935"
+    },
+    {
+      "file": "scroll-champion/spell_earthquake.png",
+      "name_zh": "地震",
+      "resource": "res://content/champions/gladiator/spells/earthquake/earthquake.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/scroll_icons.png",
+      "region": [
+        576,
+        192,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SPELL_EARTHQUAKE",
+      "sha256": "b63e0282635c6cd09bea4c1a6175f1618e65e4ca572bcdc7b00cfaa38e7b6ac1"
+    },
+    {
+      "file": "scroll-conditional/spell_hunt.png",
+      "name_zh": "狩猎",
+      "resource": "res://content/champions/hunter/spells/hunt/hunt.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/scroll_icons.png",
+      "region": [
+        624,
+        144,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SPELL_HUNT",
+      "sha256": "b429da312b6dd42db11191b94ae0e467a216c00ae850b21a323a22b1c5853209"
+    },
+    {
+      "file": "scroll-conditional/spell_detonate_2.png",
+      "name_zh": "引爆+",
+      "resource": "res://content/champions/bombard/spells/detonate/detonate_2.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/scroll_icons.png",
+      "region": [
+        192,
+        192,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SPELL_DETONATE_2",
+      "sha256": "53709811658845732792e026265dc1e29ec23a6699b26c6a7a83a73aab1dc3bb"
+    },
+    {
+      "file": "scroll-conditional/spell_white_wind.png",
+      "name_zh": "白风",
+      "resource": "res://content/champions/oracle/spells/white_wind/white_wind.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/scroll_icons.png",
+      "region": [
+        576,
+        144,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SPELL_WHITE_WIND",
+      "sha256": "43280e9e3eac3bb11dab6abb4c72ea16fa0bafad0b3e65453a7a1c9256f63935"
+    },
+    {
+      "file": "scroll-common/spell_challenge_1.png",
+      "name_zh": "英雄试炼",
+      "resource": "res://content/spells/common/challenge/challenge_1.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/scroll_icons.png",
+      "region": [
+        672,
+        0,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SPELL_CHALLENGE_1",
+      "sha256": "32128d795c8ce12d439e5ffbe70231619708621547b44d8c29a90bb46202f648"
+    },
+    {
+      "file": "scroll-common/spell_challenge_2.png",
+      "name_zh": "黑暗交易",
+      "resource": "res://content/spells/common/challenge/challenge_2.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/scroll_icons.png",
+      "region": [
+        672,
+        48,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SPELL_CHALLENGE_2",
+      "sha256": "6a29e418ebc24e5ede9b1002283bc8cf3d8cc8e4e051511ef65bc8a83a0cddea"
+    },
+    {
+      "file": "scroll-common/spell_sacrifice_1.png",
+      "name_zh": "献祭",
+      "resource": "res://content/spells/common/sacrifice/sacrifice_1.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/scroll_icons.png",
+      "region": [
+        720,
+        0,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SPELL_SACRIFICE_1",
+      "sha256": "516eeeec0fdaec47ebd396b75a2d152fd6da85a008577a58a16bde30a9782ea5"
+    },
+    {
+      "file": "zodiac-portrait/summon_focus.png",
+      "name_zh": "专注",
+      "resource": "res://content/summons/focus/focus.tres",
+      "binding": "icon_large",
+      "texture": "res://content/summons/large_summon_icons.png",
+      "region": [
+        500,
+        0,
+        100,
+        128
+      ],
+      "size": [
+        100,
+        128
+      ],
+      "resource_id": "SUMMON_FOCUS",
+      "sha256": "e8d94e9c3e354935803ee300250518f7be47116102ea9fdc201649eebee9ac32"
+    },
+    {
+      "file": "zodiac-symbol/summon_focus.png",
+      "name_zh": "专注",
+      "resource": "res://content/summons/focus/focus.tres",
+      "binding": "icon_16x16",
+      "texture": "res://assets/icons/summon_icons.png",
+      "region": [
+        80,
+        0,
+        16,
+        16
+      ],
+      "size": [
+        16,
+        16
+      ],
+      "resource_id": "SUMMON_FOCUS",
+      "sha256": "f4f6286c93286d6d121043daa5587448691a2f3067fe088a48fffb8a6f932314"
+    },
+    {
+      "file": "zodiac-portrait/summon_grace.png",
+      "name_zh": "优雅",
+      "resource": "res://content/summons/grace/grace.tres",
+      "binding": "icon_large",
+      "texture": "res://content/summons/large_summon_icons.png",
+      "region": [
+        0,
+        0,
+        102,
+        128
+      ],
+      "size": [
+        102,
+        128
+      ],
+      "resource_id": "SUMMON_GRACE",
+      "sha256": "d86beec454d0a46c37749351ea3bb7eee6865794c2158db72897b482bd8add16"
+    },
+    {
+      "file": "zodiac-symbol/summon_grace.png",
+      "name_zh": "优雅",
+      "resource": "res://content/summons/grace/grace.tres",
+      "binding": "icon_16x16",
+      "texture": "res://assets/icons/summon_icons.png",
+      "region": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "size": [
+        16,
+        16
+      ],
+      "resource_id": "SUMMON_GRACE",
+      "sha256": "ec410e45077d98c86bfd1fea955039e33b71e8366803d3d3e4748d34751f53c2"
+    },
+    {
+      "file": "zodiac-portrait/summon_greed.png",
+      "name_zh": "贪婪",
+      "resource": "res://content/summons/greed/greed.tres",
+      "binding": "icon_large",
+      "texture": "res://content/summons/large_summon_icons.png",
+      "region": [
+        102,
+        0,
+        88,
+        111
+      ],
+      "size": [
+        88,
+        111
+      ],
+      "resource_id": "SUMMON_GREED",
+      "sha256": "31c5db934e71529e92c87d3a31aafcbccf4f1abe8096b7cb1137c3df6248e0dc"
+    },
+    {
+      "file": "zodiac-symbol/summon_greed.png",
+      "name_zh": "贪婪",
+      "resource": "res://content/summons/greed/greed.tres",
+      "binding": "icon_16x16",
+      "texture": "res://assets/icons/summon_icons.png",
+      "region": [
+        16,
+        0,
+        16,
+        16
+      ],
+      "size": [
+        16,
+        16
+      ],
+      "resource_id": "SUMMON_GREED",
+      "sha256": "802b78b8501f53a33427ff1a530ed131aefdcabf350645bca20066b1c3963984"
+    },
+    {
+      "file": "zodiac-move/skill_heavens_spear.png",
+      "name_zh": "天穹之矛",
+      "resource": "res://content/summons/focus/heavens_spear/heavens_spear.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/skill_button_icons.png",
+      "region": [
+        0,
+        240,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SKILL_HEAVENS_SPEAR",
+      "sha256": "fdbd701c943c8b1baa2a489e724f7a2141cef83eb760c1e87f5f4ddc6fd850a7"
+    },
+    {
+      "file": "zodiac-move/skill_cluster_bomb.png",
+      "name_zh": "集束炸弹",
+      "resource": "res://content/summons/invention/cluster_bomb/cluster_bomb.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/skill_button_icons.png",
+      "region": [
+        0,
+        528,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SKILL_CLUSTER_BOMB",
+      "sha256": "f3f2d3fb9f137a44548d10aac91bb00a5467f7633e57f427fb81213128ac02d1"
+    },
+    {
+      "file": "zodiac-move/skill_earthshaker.png",
+      "name_zh": "撼地",
+      "resource": "res://content/summons/might/earthshaker/earthshaker.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/skill_button_icons.png",
+      "region": [
+        192,
+        144,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SKILL_EARTHSHAKER",
+      "sha256": "4ab19e2647d2777ff031af951a57aba82caca7eaff055f53c54bb004794640d3"
+    },
+    {
+      "file": "scroll-level/level_1.png",
+      "name_zh": "1级",
+      "resource": "res://content/levels/level_1.tres",
+      "binding": "icon_12x12",
+      "texture": "res://assets/icons/level_icons.png",
+      "region": [
+        2,
+        0,
+        8,
+        10
+      ],
+      "size": [
+        8,
+        10
+      ],
+      "resource_id": "LEVEL_1",
+      "sha256": "9e33447826af81bb4170ef8d2f3232fd6f757d162cf2027e8afd07c9fa8f031b"
+    },
+    {
+      "file": "scroll-level/level_3.png",
+      "name_zh": "3级",
+      "resource": "res://content/levels/level_3.tres",
+      "binding": "icon_12x12",
+      "texture": "res://assets/icons/level_icons.png",
+      "region": [
+        24,
+        0,
+        12,
+        10
+      ],
+      "size": [
+        12,
+        10
+      ],
+      "resource_id": "LEVEL_3",
+      "sha256": "3b4a1b832bb4ecf6642f24a97265ff28026349dba9918c70996e7aea28755fe1"
+    },
+    {
+      "file": "scroll-level/level_5.png",
+      "name_zh": "5级",
+      "resource": "res://content/levels/level_5.tres",
+      "binding": "icon_12x12",
+      "texture": "res://assets/icons/level_icons.png",
+      "region": [
+        48,
+        0,
+        12,
+        10
+      ],
+      "size": [
+        12,
+        10
+      ],
+      "resource_id": "LEVEL_5",
+      "sha256": "bd6fc0779124dec5b180f752d1fef6f0daa11d40e12676e38d88d1f0b84c7e2b"
+    },
+    {
+      "file": "animation/aim_forward/bastion.png",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_sprite.tscn",
+      "binding": "aim_forward",
+      "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+      "region": [
+        392,
+        0,
+        56,
+        48
+      ],
+      "size": [
+        56,
+        48
+      ],
+      "resource_id": "BASTION_JOB",
+      "owner": "res://content/champions/bastion/bastion_job.tres",
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            392,
+            0,
+            56,
+            48
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "69ab5648246727b6a7a078dabaccbe7d37aa326551cb4551a2060f63a0d9f091"
+    },
+    {
+      "file": "animation/aimcancel_forward/bastion.png",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_sprite.tscn",
+      "binding": "aimcancel_forward",
+      "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+      "region": [
+        224,
+        0,
+        56,
+        48
+      ],
+      "size": [
+        56,
+        48
+      ],
+      "resource_id": "BASTION_JOB",
+      "owner": "res://content/champions/bastion/bastion_job.tres",
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            224,
+            0,
+            56,
+            48
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "4a000c748753633950507d7c9137503482021b6d3bf239cbae8ae1805a9aa521"
+    },
+    {
+      "file": "animation/aimstart_forward/bastion.apng",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_sprite.tscn",
+      "binding": "aimstart_forward",
+      "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+      "region": [
+        224,
+        0,
+        56,
+        48
+      ],
+      "size": [
+        56,
+        48
+      ],
+      "resource_id": "BASTION_JOB",
+      "owner": "res://content/champions/bastion/bastion_job.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            224,
+            0,
+            56,
+            48
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            280,
+            0,
+            56,
+            48
+          ],
+          "weight": 6
+        }
+      ],
+      "sha256": "ef37e45cbd1ee60d6890b3c7eb67d3386223ad2bcc110bffe35c8f8aec48ad7e"
+    },
+    {
+      "file": "animation/cast_cancel_forward/butcher.png",
+      "name_zh": "屠户",
+      "resource": "res://content/champions/butcher/butcher_sprite.tscn",
+      "binding": "cast_cancel_forward",
+      "texture": "res://content/champions/butcher/butcher_sheet.png",
+      "region": [
+        0,
+        208,
+        96,
+        104
+      ],
+      "size": [
+        96,
+        104
+      ],
+      "resource_id": "BUTCHER_JOB",
+      "owner": "res://content/champions/butcher/butcher_job.tres",
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/butcher/butcher_sheet.png",
+          "region": [
+            0,
+            208,
+            96,
+            104
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "742ad7aef6e7fbf296fba09d95bf044b62e459b35685f0d7b568e2a3c2dfa249"
+    },
+    {
+      "file": "animation/cast_forward/bastion.apng",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_sprite.tscn",
+      "binding": "cast_forward",
+      "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+      "region": [
+        336,
+        0,
+        56,
+        48
+      ],
+      "size": [
+        56,
+        48
+      ],
+      "resource_id": "BASTION_JOB",
+      "owner": "res://content/champions/bastion/bastion_job.tres",
+      "fps": 60,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            336,
+            0,
+            56,
+            48
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            392,
+            0,
+            56,
+            48
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            448,
+            0,
+            56,
+            48
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            504,
+            0,
+            56,
+            48
+          ],
+          "weight": 12
+        }
+      ],
+      "sha256": "b807a51c2005121a69d8042606c3ba474fc288859c3f5636a3fb13b389bf543d"
+    },
+    {
+      "file": "animation/cast_forward/oracle.apng",
+      "name_zh": "先知",
+      "resource": "res://content/champions/oracle/oracle_sprite.tscn",
+      "binding": "cast_forward",
+      "texture": "res://content/champions/oracle/oracle_sheet.png",
+      "region": [
+        240,
+        0,
+        48,
+        80
+      ],
+      "size": [
+        48,
+        80
+      ],
+      "resource_id": "ORACLE_JOB",
+      "owner": "res://content/champions/oracle/oracle_job.tres",
+      "fps": 60,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            240,
+            0,
+            48,
+            80
+          ],
+          "weight": 9
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            288,
+            0,
+            48,
+            80
+          ],
+          "weight": 9
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            336,
+            0,
+            48,
+            80
+          ],
+          "weight": 9
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            384,
+            0,
+            48,
+            80
+          ],
+          "weight": 9
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            432,
+            0,
+            48,
+            80
+          ],
+          "weight": 9
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            480,
+            0,
+            48,
+            80
+          ],
+          "weight": 9
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            528,
+            0,
+            48,
+            80
+          ],
+          "weight": 9
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            576,
+            0,
+            48,
+            80
+          ],
+          "weight": 9
+        }
+      ],
+      "sha256": "176d63b9268bd3686729a596c5a25025a2cc24128a2acb67d759137853f2cb59"
+    },
+    {
+      "file": "animation/cast_forward/gladiator.apng",
+      "name_zh": "角斗士",
+      "resource": "res://content/champions/gladiator/gladiator_sprite.tscn",
+      "binding": "cast_forward",
+      "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+      "region": [
+        720,
+        0,
+        80,
+        56
+      ],
+      "size": [
+        80,
+        56
+      ],
+      "resource_id": "GLADIATOR_JOB",
+      "owner": "res://content/champions/gladiator/gladiator_job.tres",
+      "fps": 60,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            720,
+            0,
+            80,
+            56
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            800,
+            0,
+            80,
+            56
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            880,
+            0,
+            80,
+            56
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            960,
+            0,
+            80,
+            56
+          ],
+          "weight": 12
+        }
+      ],
+      "sha256": "a57af61aa5994f05e5979d4d2808d887f2947f0720d002c80b00401c72e43c43"
+    },
+    {
+      "file": "animation/cast_start_forward/butcher.png",
+      "name_zh": "屠户",
+      "resource": "res://content/champions/butcher/butcher_sprite.tscn",
+      "binding": "cast_start_forward",
+      "texture": "res://content/champions/butcher/butcher_sheet.png",
+      "region": [
+        0,
+        208,
+        96,
+        104
+      ],
+      "size": [
+        96,
+        104
+      ],
+      "resource_id": "BUTCHER_JOB",
+      "owner": "res://content/champions/butcher/butcher_job.tres",
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/butcher/butcher_sheet.png",
+          "region": [
+            0,
+            208,
+            96,
+            104
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "742ad7aef6e7fbf296fba09d95bf044b62e459b35685f0d7b568e2a3c2dfa249"
+    },
+    {
+      "file": "animation/castcancel_forward/bastion.png",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_sprite.tscn",
+      "binding": "castcancel_forward",
+      "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+      "region": [
+        224,
+        0,
+        56,
+        48
+      ],
+      "size": [
+        56,
+        48
+      ],
+      "resource_id": "BASTION_JOB",
+      "owner": "res://content/champions/bastion/bastion_job.tres",
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            224,
+            0,
+            56,
+            48
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "4a000c748753633950507d7c9137503482021b6d3bf239cbae8ae1805a9aa521"
+    },
+    {
+      "file": "animation/castcancel_forward/oracle.png",
+      "name_zh": "先知",
+      "resource": "res://content/champions/oracle/oracle_sprite.tscn",
+      "binding": "castcancel_forward",
+      "texture": "res://content/champions/oracle/oracle_sheet.png",
+      "region": [
+        192,
+        0,
+        48,
+        80
+      ],
+      "size": [
+        48,
+        80
+      ],
+      "resource_id": "ORACLE_JOB",
+      "owner": "res://content/champions/oracle/oracle_job.tres",
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            192,
+            0,
+            48,
+            80
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "ced4afad42f00af1e26a19bb4034b926b81a8313f49edef305fcb6b1508b44ae"
+    },
+    {
+      "file": "animation/castcancel_forward/gladiator.png",
+      "name_zh": "角斗士",
+      "resource": "res://content/champions/gladiator/gladiator_sprite.tscn",
+      "binding": "castcancel_forward",
+      "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+      "region": [
+        640,
+        0,
+        80,
+        56
+      ],
+      "size": [
+        80,
+        56
+      ],
+      "resource_id": "GLADIATOR_JOB",
+      "owner": "res://content/champions/gladiator/gladiator_job.tres",
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            640,
+            0,
+            80,
+            56
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "c2ac7fd5fbf0695a8e1a1a6e35ee48143fa401b0f14f63cf2b5278aa4e4a376b"
+    },
+    {
+      "file": "animation/castcomplete_forward/acolyte.png",
+      "name_zh": "侍祭",
+      "resource": "res://content/champions/acolyte/acolyte_sprite.tscn",
+      "binding": "castcomplete_forward",
+      "texture": "res://content/champions/acolyte/acolyte_forward_sheet.png",
+      "region": [
+        1224,
+        0,
+        72,
+        64
+      ],
+      "size": [
+        72,
+        64
+      ],
+      "resource_id": "ACOLYTE_JOB",
+      "owner": "res://content/champions/acolyte/acolyte_job.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/acolyte/acolyte_forward_sheet.png",
+          "region": [
+            1224,
+            0,
+            72,
+            64
+          ],
+          "weight": 6
+        }
+      ],
+      "sha256": "78715417b04584a80fa60dc5d7d9d0e304539b75342105bbd8c3c9ab94298093"
+    },
+    {
+      "file": "animation/caststart_forward/bastion.apng",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_sprite.tscn",
+      "binding": "caststart_forward",
+      "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+      "region": [
+        224,
+        0,
+        56,
+        48
+      ],
+      "size": [
+        56,
+        48
+      ],
+      "resource_id": "BASTION_JOB",
+      "owner": "res://content/champions/bastion/bastion_job.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            224,
+            0,
+            56,
+            48
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            280,
+            0,
+            56,
+            48
+          ],
+          "weight": 6
+        }
+      ],
+      "sha256": "ef37e45cbd1ee60d6890b3c7eb67d3386223ad2bcc110bffe35c8f8aec48ad7e"
+    },
+    {
+      "file": "animation/caststart_forward/oracle.png",
+      "name_zh": "先知",
+      "resource": "res://content/champions/oracle/oracle_sprite.tscn",
+      "binding": "caststart_forward",
+      "texture": "res://content/champions/oracle/oracle_sheet.png",
+      "region": [
+        192,
+        0,
+        48,
+        80
+      ],
+      "size": [
+        48,
+        80
+      ],
+      "resource_id": "ORACLE_JOB",
+      "owner": "res://content/champions/oracle/oracle_job.tres",
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            192,
+            0,
+            48,
+            80
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "ced4afad42f00af1e26a19bb4034b926b81a8313f49edef305fcb6b1508b44ae"
+    },
+    {
+      "file": "animation/caststart_forward/gladiator.png",
+      "name_zh": "角斗士",
+      "resource": "res://content/champions/gladiator/gladiator_sprite.tscn",
+      "binding": "caststart_forward",
+      "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+      "region": [
+        640,
+        0,
+        80,
+        56
+      ],
+      "size": [
+        80,
+        56
+      ],
+      "resource_id": "GLADIATOR_JOB",
+      "owner": "res://content/champions/gladiator/gladiator_job.tres",
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            640,
+            0,
+            80,
+            56
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "c2ac7fd5fbf0695a8e1a1a6e35ee48143fa401b0f14f63cf2b5278aa4e4a376b"
+    },
+    {
+      "file": "animation/complete_forward/butcher.apng",
+      "name_zh": "屠户",
+      "resource": "res://content/champions/butcher/butcher_sprite.tscn",
+      "binding": "complete_forward",
+      "texture": "res://content/champions/butcher/butcher_sheet.png",
+      "region": [
+        864,
+        312,
+        96,
+        104
+      ],
+      "size": [
+        96,
+        104
+      ],
+      "resource_id": "BUTCHER_JOB",
+      "owner": "res://content/champions/butcher/butcher_job.tres",
+      "fps": 10,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/butcher/butcher_sheet.png",
+          "region": [
+            864,
+            312,
+            96,
+            104
+          ],
+          "weight": 1
+        },
+        {
+          "texture": "res://content/champions/butcher/butcher_sheet.png",
+          "region": [
+            960,
+            312,
+            96,
+            104
+          ],
+          "weight": 0.5
+        },
+        {
+          "texture": "res://content/champions/butcher/butcher_sheet.png",
+          "region": [
+            1056,
+            312,
+            96,
+            104
+          ],
+          "weight": 0.5
+        },
+        {
+          "texture": "res://content/champions/butcher/butcher_sheet.png",
+          "region": [
+            1152,
+            312,
+            96,
+            104
+          ],
+          "weight": 0.5
+        },
+        {
+          "texture": "res://content/champions/butcher/butcher_sheet.png",
+          "region": [
+            1248,
+            312,
+            96,
+            104
+          ],
+          "weight": 2
+        },
+        {
+          "texture": "res://content/champions/butcher/butcher_sheet.png",
+          "region": [
+            1344,
+            312,
+            96,
+            104
+          ],
+          "weight": 2
+        },
+        {
+          "texture": "res://content/champions/butcher/butcher_sheet.png",
+          "region": [
+            1440,
+            312,
+            96,
+            104
+          ],
+          "weight": 1
+        },
+        {
+          "texture": "res://content/champions/butcher/butcher_sheet.png",
+          "region": [
+            1536,
+            312,
+            96,
+            104
+          ],
+          "weight": 0.5
+        },
+        {
+          "texture": "res://content/champions/butcher/butcher_sheet.png",
+          "region": [
+            1632,
+            312,
+            96,
+            104
+          ],
+          "weight": 1
+        },
+        {
+          "texture": "res://content/champions/butcher/butcher_sheet.png",
+          "region": [
+            1728,
+            312,
+            96,
+            104
+          ],
+          "weight": 1
+        },
+        {
+          "texture": "res://content/champions/butcher/butcher_sheet.png",
+          "region": [
+            1824,
+            312,
+            96,
+            104
+          ],
+          "weight": 5
+        },
+        {
+          "texture": "res://content/champions/butcher/butcher_sheet.png",
+          "region": [
+            1920,
+            312,
+            96,
+            104
+          ],
+          "weight": 2
+        }
+      ],
+      "sha256": "244ca867f5f53e712dcca906cb30133b57c90ba1a84e13b9294f8125738d284e"
+    },
+    {
+      "file": "animation/damage_forward/bastion.png",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_sprite.tscn",
+      "binding": "damage_forward",
+      "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+      "region": [
+        1008,
+        0,
+        56,
+        48
+      ],
+      "size": [
+        56,
+        48
+      ],
+      "resource_id": "BASTION_JOB",
+      "owner": "res://content/champions/bastion/bastion_job.tres",
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            1008,
+            0,
+            56,
+            48
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "822ac7398f8770371007482306e1e5cc32cf048df78ee13958041d2dbcf3feba"
+    },
+    {
+      "file": "animation/damage_forward/oracle.png",
+      "name_zh": "先知",
+      "resource": "res://content/champions/oracle/oracle_sprite.tscn",
+      "binding": "damage_forward",
+      "texture": "res://content/champions/oracle/oracle_sheet.png",
+      "region": [
+        1152,
+        0,
+        48,
+        80
+      ],
+      "size": [
+        48,
+        80
+      ],
+      "resource_id": "ORACLE_JOB",
+      "owner": "res://content/champions/oracle/oracle_job.tres",
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            1152,
+            0,
+            48,
+            80
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "14c7aeab9fcd8d3dbb90cfbfbce5f2f69f0ad2403e11a686353a3a2540c85f6e"
+    },
+    {
+      "file": "animation/damage_forward/gladiator.png",
+      "name_zh": "角斗士",
+      "resource": "res://content/champions/gladiator/gladiator_sprite.tscn",
+      "binding": "damage_forward",
+      "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+      "region": [
+        480,
+        0,
+        80,
+        56
+      ],
+      "size": [
+        80,
+        56
+      ],
+      "resource_id": "GLADIATOR_JOB",
+      "owner": "res://content/champions/gladiator/gladiator_job.tres",
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            480,
+            0,
+            80,
+            56
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "d753701fdb358a7e60f7190d71aa5061e0aa4a6c455a123a268a84dbaa984937"
+    },
+    {
+      "file": "animation/dash_forward/bastion.png",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_sprite.tscn",
+      "binding": "dash_forward",
+      "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+      "region": [
+        952,
+        0,
+        56,
+        48
+      ],
+      "size": [
+        56,
+        48
+      ],
+      "resource_id": "BASTION_JOB",
+      "owner": "res://content/champions/bastion/bastion_job.tres",
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            952,
+            0,
+            56,
+            48
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "cc038d37b0df42c742ce672de79a12d8d6dadf870818683a4c7a1c032bf529c4"
+    },
+    {
+      "file": "animation/dash_forward/oracle.png",
+      "name_zh": "先知",
+      "resource": "res://content/champions/oracle/oracle_sprite.tscn",
+      "binding": "dash_forward",
+      "texture": "res://content/champions/oracle/oracle_sheet.png",
+      "region": [
+        192,
+        0,
+        48,
+        80
+      ],
+      "size": [
+        48,
+        80
+      ],
+      "resource_id": "ORACLE_JOB",
+      "owner": "res://content/champions/oracle/oracle_job.tres",
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            192,
+            0,
+            48,
+            80
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "ced4afad42f00af1e26a19bb4034b926b81a8313f49edef305fcb6b1508b44ae"
+    },
+    {
+      "file": "animation/dash_forward/gladiator.png",
+      "name_zh": "角斗士",
+      "resource": "res://content/champions/gladiator/gladiator_sprite.tscn",
+      "binding": "dash_forward",
+      "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+      "region": [
+        1200,
+        0,
+        80,
+        56
+      ],
+      "size": [
+        80,
+        56
+      ],
+      "resource_id": "GLADIATOR_JOB",
+      "owner": "res://content/champions/gladiator/gladiator_job.tres",
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            1200,
+            0,
+            80,
+            56
+          ],
+          "weight": 0.5
+        }
+      ],
+      "sha256": "9d3e6fb4cac125a0195ec126ab7b39fbd665546bf01dc6653b816dfa6eee690b"
+    },
+    {
+      "file": "animation/dead_forward/bastion.png",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_sprite.tscn",
+      "binding": "dead_forward",
+      "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+      "region": [
+        1120,
+        0,
+        56,
+        48
+      ],
+      "size": [
+        56,
+        48
+      ],
+      "resource_id": "BASTION_JOB",
+      "owner": "res://content/champions/bastion/bastion_job.tres",
+      "fps": 5,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            1120,
+            0,
+            56,
+            48
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "028a2a1b0000ac2068178bbd1bb5589fb36015d08a773d7f199c74308a96e87a"
+    },
+    {
+      "file": "animation/dead_forward/oracle.png",
+      "name_zh": "先知",
+      "resource": "res://content/champions/oracle/oracle_sprite.tscn",
+      "binding": "dead_forward",
+      "texture": "res://content/champions/oracle/oracle_sheet.png",
+      "region": [
+        1248,
+        0,
+        48,
+        80
+      ],
+      "size": [
+        48,
+        80
+      ],
+      "resource_id": "ORACLE_JOB",
+      "owner": "res://content/champions/oracle/oracle_job.tres",
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            1248,
+            0,
+            48,
+            80
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "7b4110c55ebf7c3d5609897ccedbcfd82b993d5a906964c636e3a4fd6851cce1"
+    },
+    {
+      "file": "animation/dead_forward/gladiator.png",
+      "name_zh": "角斗士",
+      "resource": "res://content/champions/gladiator/gladiator_sprite.tscn",
+      "binding": "dead_forward",
+      "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+      "region": [
+        560,
+        0,
+        80,
+        56
+      ],
+      "size": [
+        80,
+        56
+      ],
+      "resource_id": "GLADIATOR_JOB",
+      "owner": "res://content/champions/gladiator/gladiator_job.tres",
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            560,
+            0,
+            80,
+            56
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "ce00933238f53ee256ad0c9ad8b8aee100df5511c80f178a6aed6195feb31b8c"
+    },
+    {
+      "file": "animation/idle_forward/bastion.apng",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_sprite.tscn",
+      "binding": "idle_forward",
+      "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+      "region": [
+        168,
+        0,
+        56,
+        48
+      ],
+      "size": [
+        56,
+        48
+      ],
+      "resource_id": "BASTION_JOB",
+      "owner": "res://content/champions/bastion/bastion_job.tres",
+      "fps": 60,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            168,
+            0,
+            56,
+            48
+          ],
+          "weight": 18
+        },
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            0,
+            0,
+            56,
+            48
+          ],
+          "weight": 18
+        },
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            56,
+            0,
+            56,
+            48
+          ],
+          "weight": 18
+        },
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            112,
+            0,
+            56,
+            48
+          ],
+          "weight": 18
+        }
+      ],
+      "sha256": "edcd3707c83d4d44c926686107219e259b96474a7a93144361cbc8cb251f3287"
+    },
+    {
+      "file": "animation/idle_forward/oracle.apng",
+      "name_zh": "先知",
+      "resource": "res://content/champions/oracle/oracle_sprite.tscn",
+      "binding": "idle_forward",
+      "texture": "res://content/champions/oracle/oracle_sheet.png",
+      "region": [
+        0,
+        0,
+        48,
+        80
+      ],
+      "size": [
+        48,
+        80
+      ],
+      "resource_id": "ORACLE_JOB",
+      "owner": "res://content/champions/oracle/oracle_job.tres",
+      "fps": 60,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            0,
+            0,
+            48,
+            80
+          ],
+          "weight": 18
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            48,
+            0,
+            48,
+            80
+          ],
+          "weight": 18
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            96,
+            0,
+            48,
+            80
+          ],
+          "weight": 18
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            144,
+            0,
+            48,
+            80
+          ],
+          "weight": 18
+        }
+      ],
+      "sha256": "084ba4e623c09ee943bef12b410e928544f094d0b442d788c078398daad98380"
+    },
+    {
+      "file": "animation/idle_forward/gladiator.apng",
+      "name_zh": "角斗士",
+      "resource": "res://content/champions/gladiator/gladiator_sprite.tscn",
+      "binding": "idle_forward",
+      "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+      "region": [
+        400,
+        0,
+        80,
+        56
+      ],
+      "size": [
+        80,
+        56
+      ],
+      "resource_id": "GLADIATOR_JOB",
+      "owner": "res://content/champions/gladiator/gladiator_job.tres",
+      "fps": 60,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            400,
+            0,
+            80,
+            56
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            0,
+            0,
+            80,
+            56
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            80,
+            0,
+            80,
+            56
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            160,
+            0,
+            80,
+            56
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            240,
+            0,
+            80,
+            56
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            320,
+            0,
+            80,
+            56
+          ],
+          "weight": 12
+        }
+      ],
+      "sha256": "d42581867635bb3f31a2772f9ad8d6a09e8b56cab5f5b7c9f7b861a80ea3b422"
+    },
+    {
+      "file": "animation/mitigate_forward/bastion.png",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_sprite.tscn",
+      "binding": "mitigate_forward",
+      "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+      "region": [
+        1064,
+        0,
+        56,
+        48
+      ],
+      "size": [
+        56,
+        48
+      ],
+      "resource_id": "BASTION_JOB",
+      "owner": "res://content/champions/bastion/bastion_job.tres",
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            1064,
+            0,
+            56,
+            48
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "52362e068584c04f796429b48728445dac04d663489777d045b30b73acf2599e"
+    },
+    {
+      "file": "animation/mitigate_forward/oracle.png",
+      "name_zh": "先知",
+      "resource": "res://content/champions/oracle/oracle_sprite.tscn",
+      "binding": "mitigate_forward",
+      "texture": "res://content/champions/oracle/oracle_sheet.png",
+      "region": [
+        1200,
+        0,
+        48,
+        80
+      ],
+      "size": [
+        48,
+        80
+      ],
+      "resource_id": "ORACLE_JOB",
+      "owner": "res://content/champions/oracle/oracle_job.tres",
+      "fps": 5,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            1200,
+            0,
+            48,
+            80
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "2e7bd1014e4b3e6f6a07e435a1a3677eac089ca27ca4adc25e83c2e9986171c5"
+    },
+    {
+      "file": "animation/mitigate_forward/gladiator.png",
+      "name_zh": "角斗士",
+      "resource": "res://content/champions/gladiator/gladiator_sprite.tscn",
+      "binding": "mitigate_forward",
+      "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+      "region": [
+        2160,
+        0,
+        80,
+        56
+      ],
+      "size": [
+        80,
+        56
+      ],
+      "resource_id": "GLADIATOR_JOB",
+      "owner": "res://content/champions/gladiator/gladiator_job.tres",
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            2160,
+            0,
+            80,
+            56
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "399002e845edd4898022dc86f0cbe2f48d861dfc312eda44bb9846341b8801f9"
+    },
+    {
+      "file": "animation/passiverelease_forward/bombard.apng",
+      "name_zh": "炮手",
+      "resource": "res://content/champions/bombard/bombard_sprite.tscn",
+      "binding": "passiverelease_forward",
+      "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+      "region": [
+        2400,
+        0,
+        96,
+        96
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "resource_id": "BOMBARD_JOB",
+      "owner": "res://content/champions/bombard/bombard_job.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2400,
+            0,
+            96,
+            96
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2496,
+            0,
+            96,
+            96
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2592,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2688,
+            0,
+            96,
+            96
+          ],
+          "weight": 9
+        }
+      ],
+      "sha256": "cfbbcf6d8d0b9beea565b6a02a46219ad5bd6876a2e0ea48cdd6e9f22b178e96"
+    },
+    {
+      "file": "animation/react_forward/druid.png",
+      "name_zh": "德鲁伊",
+      "resource": "res://content/champions/druid/druid_sprite.tscn",
+      "binding": "react_forward",
+      "texture": "res://content/champions/druid/druid_sheet.png",
+      "region": [
+        224,
+        0,
+        56,
+        56
+      ],
+      "size": [
+        56,
+        56
+      ],
+      "resource_id": "DRUID_JOB",
+      "owner": "res://content/champions/druid/druid_job.tres",
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/druid/druid_sheet.png",
+          "region": [
+            224,
+            0,
+            56,
+            56
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "a14f3114cc172aeb2745f6d48dab36aea36693512bc95614145a4e81b6293288"
+    },
+    {
+      "file": "animation/release1_forward/bombard.apng",
+      "name_zh": "炮手",
+      "resource": "res://content/champions/bombard/bombard_sprite.tscn",
+      "binding": "release1_forward",
+      "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+      "region": [
+        1440,
+        0,
+        96,
+        96
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "resource_id": "BOMBARD_JOB",
+      "owner": "res://content/champions/bombard/bombard_job.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            1440,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            1536,
+            0,
+            96,
+            96
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            1632,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            1728,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            1824,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            1920,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2016,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2112,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2208,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2304,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2400,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2496,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2592,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2688,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        }
+      ],
+      "sha256": "8651762c649d9fd41fb46e541f68cb5f52b599c825633593e80c5a4ee6c0c097"
+    },
+    {
+      "file": "animation/release2_forward/bombard.apng",
+      "name_zh": "炮手",
+      "resource": "res://content/champions/bombard/bombard_sprite.tscn",
+      "binding": "release2_forward",
+      "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+      "region": [
+        2304,
+        0,
+        96,
+        96
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "resource_id": "BOMBARD_JOB",
+      "owner": "res://content/champions/bombard/bombard_job.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2304,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2400,
+            0,
+            96,
+            96
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2496,
+            0,
+            96,
+            96
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2592,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bombard/bombard_forward_sheet.png",
+          "region": [
+            2688,
+            0,
+            96,
+            96
+          ],
+          "weight": 9
+        }
+      ],
+      "sha256": "694a19f3e6bb75de9a8eeea801c5d52ec2315f950ac65469fe967975d9bf7464"
+    },
+    {
+      "file": "animation/release_forward/bastion.apng",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_sprite.tscn",
+      "binding": "release_forward",
+      "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+      "region": [
+        560,
+        0,
+        56,
+        48
+      ],
+      "size": [
+        56,
+        48
+      ],
+      "resource_id": "BASTION_JOB",
+      "owner": "res://content/champions/bastion/bastion_job.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            560,
+            0,
+            56,
+            48
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            616,
+            0,
+            56,
+            48
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            672,
+            0,
+            56,
+            48
+          ],
+          "weight": 15
+        },
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            728,
+            0,
+            56,
+            48
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            784,
+            0,
+            56,
+            48
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            840,
+            0,
+            56,
+            48
+          ],
+          "weight": 6
+        }
+      ],
+      "sha256": "ab80a3d12ed0249e40be488babd579374219365c939f2a1cde0d7d4f85448b91"
+    },
+    {
+      "file": "animation/release_forward/oracle.apng",
+      "name_zh": "先知",
+      "resource": "res://content/champions/oracle/oracle_sprite.tscn",
+      "binding": "release_forward",
+      "texture": "res://content/champions/oracle/oracle_sheet.png",
+      "region": [
+        624,
+        0,
+        48,
+        80
+      ],
+      "size": [
+        48,
+        80
+      ],
+      "resource_id": "ORACLE_JOB",
+      "owner": "res://content/champions/oracle/oracle_job.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            624,
+            0,
+            48,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            672,
+            0,
+            48,
+            80
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            720,
+            0,
+            48,
+            80
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            768,
+            0,
+            48,
+            80
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            816,
+            0,
+            48,
+            80
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            864,
+            0,
+            48,
+            80
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            912,
+            0,
+            48,
+            80
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            960,
+            0,
+            48,
+            80
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            1008,
+            0,
+            48,
+            80
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            1056,
+            0,
+            48,
+            80
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/champions/oracle/oracle_sheet.png",
+          "region": [
+            1104,
+            0,
+            48,
+            80
+          ],
+          "weight": 6
+        }
+      ],
+      "sha256": "0d9a74fe86a26e042509f3fb7ea3ec15e493966ccad1616014b42607674c6e5a"
+    },
+    {
+      "file": "animation/release_forward/gladiator.apng",
+      "name_zh": "角斗士",
+      "resource": "res://content/champions/gladiator/gladiator_sprite.tscn",
+      "binding": "release_forward",
+      "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+      "region": [
+        1680,
+        0,
+        80,
+        56
+      ],
+      "size": [
+        80,
+        56
+      ],
+      "resource_id": "GLADIATOR_JOB",
+      "owner": "res://content/champions/gladiator/gladiator_job.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            1680,
+            0,
+            80,
+            56
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            1840,
+            0,
+            80,
+            56
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            1920,
+            0,
+            80,
+            56
+          ],
+          "weight": 18
+        },
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            2000,
+            0,
+            80,
+            56
+          ],
+          "weight": 18
+        },
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            2080,
+            0,
+            80,
+            56
+          ],
+          "weight": 12
+        }
+      ],
+      "sha256": "7eff6af08ca1306e4dc4426dcc4c12f058e8ec2d61c07f9247cc9e63c83f8050"
+    },
+    {
+      "file": "animation/victory_forward/bastion.png",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_sprite.tscn",
+      "binding": "victory_forward",
+      "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+      "region": [
+        1176,
+        0,
+        56,
+        48
+      ],
+      "size": [
+        56,
+        48
+      ],
+      "resource_id": "BASTION_JOB",
+      "owner": "res://content/champions/bastion/bastion_job.tres",
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/bastion/bastion_forward_sheet.png",
+          "region": [
+            1176,
+            0,
+            56,
+            48
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "b5d7e265e7bc8b68a0a36a75ea4256106694c615d0f8d9a9bf6b6e91b84d7078"
+    },
+    {
+      "file": "animation/victory_forward/gladiator.png",
+      "name_zh": "角斗士",
+      "resource": "res://content/champions/gladiator/gladiator_sprite.tscn",
+      "binding": "victory_forward",
+      "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+      "region": [
+        2240,
+        0,
+        80,
+        56
+      ],
+      "size": [
+        80,
+        56
+      ],
+      "resource_id": "GLADIATOR_JOB",
+      "owner": "res://content/champions/gladiator/gladiator_job.tres",
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/gladiator/gladiator_sheet.png",
+          "region": [
+            2240,
+            0,
+            80,
+            56
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "766820c882f6a8dde5df74b03ff9231792594770511bf00c96ebbd4a68e35496"
+    },
+    {
+      "file": "animation/victory_forward/butcher.png",
+      "name_zh": "屠户",
+      "resource": "res://content/champions/butcher/butcher_sprite.tscn",
+      "binding": "victory_forward",
+      "texture": "res://content/champions/butcher/butcher_sheet.png",
+      "region": [
+        1152,
+        0,
+        96,
+        104
+      ],
+      "size": [
+        96,
+        104
+      ],
+      "resource_id": "BUTCHER_JOB",
+      "owner": "res://content/champions/butcher/butcher_job.tres",
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/champions/butcher/butcher_sheet.png",
+          "region": [
+            1152,
+            0,
+            96,
+            104
+          ],
+          "weight": 1
+        }
+      ],
+      "sha256": "7cd26f7d2725268d11a1fb1e6b7d60038bffbae5f26683dbf264338ccf36e908"
+    },
+    {
+      "file": "champion-shadow/shadow_big.png",
+      "name_zh": "铁壁",
+      "resource": "res://content/champions/bastion/bastion_job.tres",
+      "binding": "shadow_texture",
+      "texture": "res://assets/shadow_big.png",
+      "region": [
+        0,
+        0,
+        32,
+        16
+      ],
+      "size": [
+        32,
+        16
+      ],
+      "resource_id": "BASTION_JOB",
+      "sha256": "ecd4f44d44504a7f4fa3a93096294f61ebbfe22ab7cc75bd29364f7075c1010e"
+    },
+    {
+      "file": "champion-shadow/shadow_small.png",
+      "name_zh": "侍祭",
+      "resource": "res://content/champions/acolyte/acolyte_job.tres",
+      "binding": "shadow_texture",
+      "texture": "res://assets/shadow_small.png",
+      "region": [
+        0,
+        0,
+        32,
+        16
+      ],
+      "size": [
+        32,
+        16
+      ],
+      "resource_id": "ACOLYTE_JOB",
+      "sha256": "5c45e3a3c35fb1bfb9ec7d7c9bdd771d9f74ac0e7747bc1b0f5516093958f8e8"
+    },
+    {
+      "file": "cutscene-panel/bastion_start_cutscene_panel_1.png",
+      "name_zh": "铁壁 · 1",
+      "resource": "res://content/champions/bastion/cutscenes/bastion_start_cutscene.tres",
+      "binding": "texture",
+      "texture": "res://content/champions/bastion/cutscenes/bastion_start_cutscene_panel_1.png",
+      "region": [
+        0,
+        0,
+        640,
+        360
+      ],
+      "size": [
+        640,
+        360
+      ],
+      "sha256": "96c58abe22f9b8f14dc42f0be8c6633b6a42963724204bd585ac650584a854db"
+    },
+    {
+      "file": "cutscene-panel/bastion_start_cutscene_panel_2.png",
+      "name_zh": "铁壁 · 2",
+      "resource": "res://content/champions/bastion/cutscenes/bastion_start_cutscene.tres",
+      "binding": "texture",
+      "texture": "res://content/champions/bastion/cutscenes/bastion_start_cutscene_panel_2.png",
+      "region": [
+        0,
+        0,
+        640,
+        360
+      ],
+      "size": [
+        640,
+        360
+      ],
+      "sha256": "6cc42604650a7512fceabf6ec39f3e7a7ee7f7459c5951de7ba4440a33c9a420"
+    },
+    {
+      "file": "cutscene-panel/bastion_start_cutscene_panel_3.png",
+      "name_zh": "铁壁 · 3",
+      "resource": "res://content/champions/bastion/cutscenes/bastion_start_cutscene.tres",
+      "binding": "texture",
+      "texture": "res://content/champions/bastion/cutscenes/bastion_start_cutscene_panel_3.png",
+      "region": [
+        0,
+        0,
+        640,
+        360
+      ],
+      "size": [
+        640,
+        360
+      ],
+      "sha256": "ba9f75d8d1b1844be7beb2c53460f8576515de964c3ddc73f8e266531139e8c8"
+    },
+    {
+      "file": "extra-champion-sheets/architect_away_sheet.png",
+      "name_zh": "建筑师",
+      "resource": "res://content/champions/architect/architect_away_sheet.png",
+      "binding": "同目录附加图集，当前勇士场景未绑定",
+      "texture": "res://content/champions/architect/architect_away_sheet.png",
+      "region": [
+        0,
+        0,
+        432,
+        144
+      ],
+      "size": [
+        432,
+        144
+      ],
+      "sha256": "e6a2e343fbe51155b4a93098a6ab8fa30d7dbba9c6bcffdf02aa7cfc66638603"
+    },
+    {
+      "file": "extra-champion-sheets/bombard_forward_casting_sheet.png",
+      "name_zh": "炮手",
+      "resource": "res://content/champions/bombard/bombard_forward_casting_sheet.png",
+      "binding": "同目录附加图集，当前勇士场景未绑定",
+      "texture": "res://content/champions/bombard/bombard_forward_casting_sheet.png",
+      "region": [
+        0,
+        0,
+        384,
+        48
+      ],
+      "size": [
+        384,
+        48
+      ],
+      "sha256": "1214082a2660ec8fd713c0e2c93bb869b924c2cc368a38733b11beeace0747c2"
+    },
+    {
+      "file": "extra-champion-sheets/druid_away_sheet.png",
+      "name_zh": "德鲁伊",
+      "resource": "res://content/champions/druid/druid_away_sheet.png",
+      "binding": "同目录附加图集，当前勇士场景未绑定",
+      "texture": "res://content/champions/druid/druid_away_sheet.png",
+      "region": [
+        0,
+        0,
+        896,
+        224
+      ],
+      "size": [
+        896,
+        224
+      ],
+      "sha256": "097d34b69c26350cd932e4c2edcaf317f45641d6f16f857ba5fc2a29a34354ef"
+    },
+    {
+      "file": "scroll-level-back/0-0-54-54.png",
+      "name_zh": "卷轴按钮等级背景 · 0,0",
+      "resource": "res://ui/button/spell/spell_button.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://ui/button/spell/spell_scroll_level_background_sheet.png",
+      "region": [
+        0,
+        0,
+        54,
+        54
+      ],
+      "size": [
+        54,
+        54
+      ],
+      "sha256": "496bd9b388299a33c66590bc5fca3069a0fec9d50983fc3de8bf537c7149db66"
+    },
+    {
+      "file": "scroll-level-back/54-0-54-54.png",
+      "name_zh": "卷轴按钮等级背景 · 54,0",
+      "resource": "res://ui/button/spell/spell_button.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://ui/button/spell/spell_scroll_level_background_sheet.png",
+      "region": [
+        54,
+        0,
+        54,
+        54
+      ],
+      "size": [
+        54,
+        54
+      ],
+      "sha256": "addccc9acda1697284676f9663ef21cf928464b7f6b33e536371fad95e05b9c3"
+    },
+    {
+      "file": "scroll-level-back/108-0-54-54.png",
+      "name_zh": "卷轴按钮等级背景 · 108,0",
+      "resource": "res://ui/button/spell/spell_button.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://ui/button/spell/spell_scroll_level_background_sheet.png",
+      "region": [
+        108,
+        0,
+        54,
+        54
+      ],
+      "size": [
+        54,
+        54
+      ],
+      "sha256": "e98569681065c36664e1b475bbf9bbaf1a828eb0c0d3d39d6c1da2e0ec2a943f"
+    },
+    {
+      "file": "hud-frame/216-54-54-54.png",
+      "name_zh": "图鉴行动按钮 · 216,54",
+      "resource": "res://ui/codex/codex_skill_button.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://ui/action_panel/hud_slot_sheet.png",
+      "region": [
+        216,
+        54,
+        54,
+        54
+      ],
+      "size": [
+        54,
+        54
+      ],
+      "sha256": "2b021f48416ce25bfccffb923b5764d21c76c48263108caad177dc80dc6c7570"
+    },
+    {
+      "file": "hud-frame/270-54-54-54.png",
+      "name_zh": "图鉴行动按钮 · 270,54",
+      "resource": "res://ui/codex/codex_skill_button.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://ui/action_panel/hud_slot_sheet.png",
+      "region": [
+        270,
+        54,
+        54,
+        54
+      ],
+      "size": [
+        54,
+        54
+      ],
+      "sha256": "68d8db7b79b49deca423a5fcd79faa46c9912da595aee94cbb7f288c38a95ea2"
+    },
+    {
+      "file": "hud-frame/162-54-54-54.png",
+      "name_zh": "图鉴行动按钮 · 162,54",
+      "resource": "res://ui/codex/codex_skill_button.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://ui/action_panel/hud_slot_sheet.png",
+      "region": [
+        162,
+        54,
+        54,
+        54
+      ],
+      "size": [
+        54,
+        54
+      ],
+      "sha256": "a5d7b0c5b2e190ab9397539e95db8c7efd30ca48b45031028d576df1ea50dc51"
+    },
+    {
+      "file": "hud-lock/64-64-32-32.png",
+      "name_zh": "图鉴行动按钮 · 64,64",
+      "resource": "res://ui/codex/codex_skill_button.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://assets/icons/lock_icons.png",
+      "region": [
+        64,
+        64,
+        32,
+        32
+      ],
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "6eb2947d7b09b5aecc52635780bea66a9b1bf7ec7969f32f87783f33d0afda2c"
+    },
+    {
+      "file": "hud-lock/64-16-32-32.png",
+      "name_zh": "图鉴行动按钮 · 64,16",
+      "resource": "res://ui/codex/codex_skill_button.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://assets/icons/lock_icons.png",
+      "region": [
+        64,
+        16,
+        32,
+        32
+      ],
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "8af1ae43723af83e856891cdc09149fd2d958db3d6238c1436748cbc0c1d06d5"
+    },
+    {
+      "file": "hud-lock/176-32-16-16.png",
+      "name_zh": "星灵图鉴 · 176,32",
+      "resource": "res://ui/codex/summon_codex.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://assets/icons/lock_icons.png",
+      "region": [
+        176,
+        32,
+        16,
+        16
+      ],
+      "size": [
+        16,
+        16
+      ],
+      "sha256": "029514ab186f5de4ca46501b1b127da92e8015463dcd8549cefe25aa4e2c9e31"
+    },
+    {
+      "file": "zodiac-aura-frame/0-0-80-100.png",
+      "name_zh": "星灵施放后层光环 · 0,0",
+      "resource": "res://content/summons/summon_vfx_sprite.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://content/summons/summon_loop_large_greyscale_sheet.png",
+      "region": [
+        0,
+        0,
+        80,
+        100
+      ],
+      "size": [
+        80,
+        100
+      ],
+      "sha256": "f29e14264eea2653df8d9542b2a12859fffa8f1d5f83e4ad4ef3802c9e4ede8e"
+    },
+    {
+      "file": "zodiac-aura-frame/80-0-80-100.png",
+      "name_zh": "星灵施放后层光环 · 80,0",
+      "resource": "res://content/summons/summon_vfx_sprite.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://content/summons/summon_loop_large_greyscale_sheet.png",
+      "region": [
+        80,
+        0,
+        80,
+        100
+      ],
+      "size": [
+        80,
+        100
+      ],
+      "sha256": "0dee1bd88bbf42a092d346588454981d29d74240c35af73ce88d4d200bd5799a"
+    },
+    {
+      "file": "zodiac-aura-frame/160-0-80-100.png",
+      "name_zh": "星灵施放后层光环 · 160,0",
+      "resource": "res://content/summons/summon_vfx_sprite.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://content/summons/summon_loop_large_greyscale_sheet.png",
+      "region": [
+        160,
+        0,
+        80,
+        100
+      ],
+      "size": [
+        80,
+        100
+      ],
+      "sha256": "68e8efdb976bc3274085ae2a01f9380f3ea6513eccdc59faf620d1dc7d67fdfb"
+    },
+    {
+      "file": "zodiac-particle/28-0-7-7.png",
+      "name_zh": "星灵粒子 · 28,0",
+      "resource": "res://assets/particles/summon_particle_texture.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://assets/particles/summon_particle_sprite_sheet.png",
+      "region": [
+        28,
+        0,
+        7,
+        7
+      ],
+      "size": [
+        7,
+        7
+      ],
+      "sha256": "46d57e3b4263c2236f240186649d94afd47b0c0f28529bdfa92587585439931c"
+    },
+    {
+      "file": "zodiac-particle/0-0-7-7.png",
+      "name_zh": "星灵粒子 · 0,0",
+      "resource": "res://assets/particles/summon_particle_texture.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://assets/particles/summon_particle_sprite_sheet.png",
+      "region": [
+        0,
+        0,
+        7,
+        7
+      ],
+      "size": [
+        7,
+        7
+      ],
+      "sha256": "9fe9731cadedae57b3ad050f3a26a1fab985fba96bc1808682c9778dce7d1b13"
+    },
+    {
+      "file": "zodiac-particle/7-0-7-7.png",
+      "name_zh": "星灵粒子 · 7,0",
+      "resource": "res://assets/particles/summon_particle_texture.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://assets/particles/summon_particle_sprite_sheet.png",
+      "region": [
+        7,
+        0,
+        7,
+        7
+      ],
+      "size": [
+        7,
+        7
+      ],
+      "sha256": "c16aa0927d75c0ea01a93f7a13074f0aca2d703737d65a2d6713261bbf834098"
+    },
+    {
+      "file": "scroll-interface/scroll_card.png",
+      "name_zh": "卷轴卡面",
+      "resource": "res://ui/action_panel/player_panel/scroll_card.png",
+      "binding": "整张纹理",
+      "texture": "res://ui/action_panel/player_panel/scroll_card.png",
+      "region": [
+        0,
+        0,
+        460,
+        115
+      ],
+      "size": [
+        460,
+        115
+      ],
+      "sha256": "ab17c61c577c00e0472ad999c36dbb9b09682cbc2bc7056faa3af675c2740dc7"
+    },
+    {
+      "file": "scroll-interface/spell_border.png",
+      "name_zh": "卷轴边框",
+      "resource": "res://ui/header/spell_border.png",
+      "binding": "整张纹理",
+      "texture": "res://ui/header/spell_border.png",
+      "region": [
+        0,
+        0,
+        640,
+        360
+      ],
+      "size": [
+        640,
+        360
+      ],
+      "sha256": "dffb8a7ae1b3f7e6528c0c8798145fcac409be9729e0393d83005ba8961b1947"
+    },
+    {
+      "file": "scroll-interface/spell_reward_background_sheet.png",
+      "name_zh": "卷轴奖励背景图集",
+      "resource": "res://ui/camp/spell_reward_background_sheet.png",
+      "binding": "整张纹理",
+      "texture": "res://ui/camp/spell_reward_background_sheet.png",
+      "region": [
+        0,
+        0,
+        220,
+        172
+      ],
+      "size": [
+        220,
+        172
+      ],
+      "sha256": "6121160bff1eae40757e998006c17a617ff93c1f7b1a3c61281cca0595069059"
+    },
+    {
+      "file": "zodiac-interface/summon_card_central.png",
+      "name_zh": "星灵行动卡面",
+      "resource": "res://ui/action_panel/summon_card_central.png",
+      "binding": "整张纹理",
+      "texture": "res://ui/action_panel/summon_card_central.png",
+      "region": [
+        0,
+        0,
+        460,
+        94
+      ],
+      "size": [
+        460,
+        94
+      ],
+      "sha256": "d7c941a1f644bff35d8463c001a7c87f436ac4648f485f5409d90a56a04bade6"
+    },
+    {
+      "file": "zodiac-interface/summon_border.png",
+      "name_zh": "星灵边框",
+      "resource": "res://ui/header/summon_border.png",
+      "binding": "整张纹理",
+      "texture": "res://ui/header/summon_border.png",
+      "region": [
+        0,
+        0,
+        640,
+        360
+      ],
+      "size": [
+        640,
+        360
+      ],
+      "sha256": "d749eabdfe61e37c24c9885ac2a00c9b3fe1fb87e996df30269ee7d8f3942104"
+    },
+    {
+      "file": "zodiac-interface/summon_reward_tile_sheet.png",
+      "name_zh": "星灵奖励地块",
+      "resource": "res://assets/maps/summon_reward_tile_sheet.png",
+      "binding": "整张纹理",
+      "texture": "res://assets/maps/summon_reward_tile_sheet.png",
+      "region": [
+        0,
+        0,
+        640,
+        360
+      ],
+      "size": [
+        640,
+        360
+      ],
+      "sha256": "57fb51ec319b49cfe829663eb7f0b8eb026244ec188800e7c0667eecb00d4c53"
+    },
+    {
+      "file": "extra-zodiac-ui/summon_icon_background.png",
+      "name_zh": "世界地图图标背景",
+      "resource": "res://scenes/world_map/summon_icon_background.png",
+      "binding": "显示位置未确认",
+      "texture": "res://scenes/world_map/summon_icon_background.png",
+      "region": [
+        0,
+        0,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "sha256": "d30e574e45332381766497c0853186f3f745d7e4f285fdbf0fbe7a4149c5fd58"
+    },
+    {
+      "file": "extra-zodiac-ui/side_card_summon.png",
+      "name_zh": "侧面卡片",
+      "resource": "res://ui/action_panel/detail_hud/side_card_summon.png",
+      "binding": "显示位置未确认",
+      "texture": "res://ui/action_panel/detail_hud/side_card_summon.png",
+      "region": [
+        0,
+        0,
+        461,
+        96
+      ],
+      "size": [
+        461,
+        96
+      ],
+      "sha256": "c36a5162fc09d188c62dcd2318fea97d914a69312ad043eb33b22798e7752b6c"
+    },
+    {
+      "file": "extra-zodiac-ui/summon_reward_header_background.png",
+      "name_zh": "奖励页头背景",
+      "resource": "res://assets/maps/summon_reward_header_background.png",
+      "binding": "显示位置未确认",
+      "texture": "res://assets/maps/summon_reward_header_background.png",
+      "region": [
+        0,
+        0,
+        320,
+        90
+      ],
+      "size": [
+        320,
+        90
+      ],
+      "sha256": "5d39e1a44fb52dc0cd981a7341ec82cbc04f09536ffd8e7c4bc4b29b9fa46fe2"
+    },
+    {
+      "file": "extra-champion-atlas/champion_victory_sheet.png",
+      "name_zh": "勇士胜利姿态图集",
+      "resource": "res://content/champions/champion_victory_sheet.png",
+      "binding": "本构建中的调用未确认",
+      "texture": "res://content/champions/champion_victory_sheet.png",
+      "region": [
+        0,
+        0,
+        576,
+        68
+      ],
+      "size": [
+        576,
+        68
+      ],
+      "sha256": "472afc6422e58edd35d4dee397316f820748873957dab581d0afbac1e2bbddd3"
+    },
+    {
+      "file": "extra-champion-atlas/skill_icons_80px.png",
+      "name_zh": "包内 80 像素行动图集",
+      "resource": "res://content/champions/skill_icons_80px.png",
+      "binding": "基础行动使用另一张图集",
+      "texture": "res://content/champions/skill_icons_80px.png",
+      "region": [
+        0,
+        0,
+        240,
+        80
+      ],
+      "size": [
+        240,
+        80
+      ],
+      "sha256": "fc967b52646cc400ca044fdab729217c50549efec0966712eb105f6416b3ceb3"
+    },
+    {
+      "file": "extra-champion-atlas/champion_portraits.png",
+      "name_zh": "旧勇士头像图集",
+      "resource": "res://content/champions/champion_portraits.png",
+      "binding": "定位资源仍然引用其中的裁区",
+      "texture": "res://content/champions/champion_portraits.png",
+      "region": [
+        0,
+        0,
+        288,
+        288
+      ],
+      "size": [
+        288,
+        288
+      ],
+      "sha256": "b74097eed658fa7654177a067bc5bcaffe8834635ac1cfb8c2c1c04014660f25"
+    },
+    {
+      "file": "scroll-reward-frame/0-0-132-86.png",
+      "name_zh": "卷轴奖励背景 · 0,0",
+      "resource": "res://ui/camp/battle_reward_screen.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://ui/camp/spell_reward_background_sheet.png",
+      "region": [
+        0,
+        0,
+        132,
+        86
+      ],
+      "size": [
+        132,
+        86
+      ],
+      "sha256": "000cfc8c78234cbb22d822806356aa4643098418bd86df1b158951ec2ab5fb0c"
+    },
+    {
+      "file": "scroll-reward-frame/0-86-132-86.png",
+      "name_zh": "卷轴奖励背景 · 0,86",
+      "resource": "res://ui/camp/battle_reward_screen.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://ui/camp/spell_reward_background_sheet.png",
+      "region": [
+        0,
+        86,
+        132,
+        86
+      ],
+      "size": [
+        132,
+        86
+      ],
+      "sha256": "4edd5222312d1406b62e7045c6c08b994010cf8f753f7b174fd43142831ece36"
+    },
+    {
+      "file": "scroll-reward-frame/132-0-88-86.png",
+      "name_zh": "卷轴奖励背景 · 132,0",
+      "resource": "res://ui/camp/battle_reward_screen.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://ui/camp/spell_reward_background_sheet.png",
+      "region": [
+        132,
+        0,
+        88,
+        86
+      ],
+      "size": [
+        88,
+        86
+      ],
+      "sha256": "8b1fdea5ed60be4c4150623d6f8847456e51367722100c1468a471433a403476"
+    },
+    {
+      "file": "reward-banner/0-120-222-60.png",
+      "name_zh": "星灵奖励标题",
+      "resource": "res://ui/camp/summon_reward_screen.tscn",
+      "binding": "AtlasTexture.region",
+      "texture": "res://ui/reward_banner_backround_sheet.png",
+      "region": [
+        0,
+        120,
+        222,
+        60
+      ],
+      "size": [
+        222,
+        60
+      ],
+      "sha256": "406fdff270000ae150e8d01fc446e8e455e61f94d67a1d4eec0577b5b7d94c51"
+    },
+    {
+      "file": "champion-move-vfx/skill_gladiator_skill.apng",
+      "name_zh": "蓄势猛击",
+      "resource": "res://assets/sfx/earth_impact/earth_impact_vfx_sprite.tscn",
+      "binding": "res://assets/sfx/earth_impact/earth_impact.tres / front",
+      "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+      "region": [
+        0,
+        0,
+        120,
+        120
+      ],
+      "size": [
+        120,
+        120
+      ],
+      "resource_id": "SKILL_GLADIATOR_SKILL",
+      "owner": "res://content/champions/gladiator/gladiator_skill.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            0,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            120,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            240,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            360,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            480,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            600,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            720,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            840,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            960,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            1080,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            1200,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            1320,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            1440,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            1560,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            1680,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            1800,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            1920,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            2040,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            2160,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            2280,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        }
+      ],
+      "sha256": "344ba1ebe6c97f15c7d3c961e2deefe42fedeeeff2afd02e6cfe31e6093e07a2"
+    },
+    {
+      "file": "champion-move-vfx/skill_hunter_skill.apng",
+      "name_zh": "寒冰弹射",
+      "resource": "res://assets/sfx/ice_arrow/ice_arrow_vfx_sprite.tscn",
+      "binding": "res://assets/sfx/ice_arrow/ice_arrow.tres / front",
+      "texture": "res://assets/sfx/ice_arrow/ice_arrow_sheet.png",
+      "region": [
+        0,
+        0,
+        120,
+        100
+      ],
+      "size": [
+        120,
+        100
+      ],
+      "resource_id": "SKILL_HUNTER_SKILL",
+      "owner": "res://content/champions/hunter/hunter_skill.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://assets/sfx/ice_arrow/ice_arrow_sheet.png",
+          "region": [
+            0,
+            0,
+            120,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ice_arrow/ice_arrow_sheet.png",
+          "region": [
+            120,
+            0,
+            120,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ice_arrow/ice_arrow_sheet.png",
+          "region": [
+            240,
+            0,
+            120,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ice_arrow/ice_arrow_sheet.png",
+          "region": [
+            360,
+            0,
+            120,
+            100
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://assets/sfx/ice_arrow/ice_arrow_sheet.png",
+          "region": [
+            480,
+            0,
+            120,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ice_arrow/ice_arrow_sheet.png",
+          "region": [
+            600,
+            0,
+            120,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ice_arrow/ice_arrow_sheet.png",
+          "region": [
+            720,
+            0,
+            120,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ice_arrow/ice_arrow_sheet.png",
+          "region": [
+            840,
+            0,
+            120,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ice_arrow/ice_arrow_sheet.png",
+          "region": [
+            960,
+            0,
+            120,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ice_arrow/ice_arrow_sheet.png",
+          "region": [
+            1080,
+            0,
+            120,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ice_arrow/ice_arrow_sheet.png",
+          "region": [
+            1200,
+            0,
+            120,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ice_arrow/ice_arrow_sheet.png",
+          "region": [
+            1320,
+            0,
+            120,
+            100
+          ],
+          "weight": 3
+        }
+      ],
+      "sha256": "58a677f78352b6910b5b28038e33d2e54e3076aa20663172f538399a664ec26e"
+    },
+    {
+      "file": "champion-move-vfx/skill_architect_skill.apng",
+      "name_zh": "配额",
+      "resource": "res://assets/sfx/measure/measure_vfx_sprite.tscn",
+      "binding": "res://assets/sfx/measure/measure_sfx.tres / forward",
+      "texture": "res://assets/sfx/measure/measure_vfx_sheet.png",
+      "region": [
+        0,
+        0,
+        96,
+        112
+      ],
+      "size": [
+        96,
+        112
+      ],
+      "resource_id": "SKILL_ARCHITECT_SKILL",
+      "owner": "res://content/champions/architect/architect_skill.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://assets/sfx/measure/measure_vfx_sheet.png",
+          "region": [
+            0,
+            0,
+            96,
+            112
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/measure/measure_vfx_sheet.png",
+          "region": [
+            96,
+            0,
+            96,
+            112
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/measure/measure_vfx_sheet.png",
+          "region": [
+            192,
+            0,
+            96,
+            112
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://assets/sfx/measure/measure_vfx_sheet.png",
+          "region": [
+            288,
+            0,
+            96,
+            112
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://assets/sfx/measure/measure_vfx_sheet.png",
+          "region": [
+            384,
+            0,
+            96,
+            112
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/measure/measure_vfx_sheet.png",
+          "region": [
+            480,
+            0,
+            96,
+            112
+          ],
+          "weight": 3
+        }
+      ],
+      "sha256": "8ccf1212b98d5e5304d7e22c425f5243576242e7ca2cfb8c2d3b25a0b74a4b67"
+    },
+    {
+      "file": "scroll-vfx/spell_earthquake.apng",
+      "name_zh": "地震",
+      "resource": "res://assets/sfx/earth_impact/earth_impact_vfx_sprite.tscn",
+      "binding": "res://assets/sfx/earth_impact/earth_impact.tres / front",
+      "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+      "region": [
+        0,
+        0,
+        120,
+        120
+      ],
+      "size": [
+        120,
+        120
+      ],
+      "resource_id": "SPELL_EARTHQUAKE",
+      "owner": "res://content/champions/gladiator/spells/earthquake/earthquake.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            0,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            120,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            240,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            360,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            480,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            600,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            720,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            840,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            960,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            1080,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            1200,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            1320,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            1440,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            1560,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            1680,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            1800,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            1920,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            2040,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            2160,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_front_sheet.png",
+          "region": [
+            2280,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        }
+      ],
+      "sha256": "344ba1ebe6c97f15c7d3c961e2deefe42fedeeeff2afd02e6cfe31e6093e07a2"
+    },
+    {
+      "file": "scroll-vfx/spell_chill.apng",
+      "name_zh": "寒意",
+      "resource": "res://assets/sfx/ice_ball/ice_ball_vfx_sprite.tscn",
+      "binding": "res://assets/sfx/ice_ball/ice_ball_small_sfx.tres / front_small",
+      "texture": "res://assets/sfx/ice_ball/ice_ball_front_sheet.png",
+      "region": [
+        0,
+        0,
+        96,
+        112
+      ],
+      "size": [
+        96,
+        112
+      ],
+      "resource_id": "SPELL_CHILL",
+      "owner": "res://content/champions/oracle/spells/chill/chill.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://assets/sfx/ice_ball/ice_ball_front_sheet.png",
+          "region": [
+            0,
+            0,
+            96,
+            112
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ice_ball/ice_ball_front_sheet.png",
+          "region": [
+            480,
+            0,
+            96,
+            112
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://assets/sfx/ice_ball/ice_ball_front_sheet.png",
+          "region": [
+            576,
+            0,
+            96,
+            112
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://assets/sfx/ice_ball/ice_ball_front_sheet.png",
+          "region": [
+            672,
+            0,
+            96,
+            112
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://assets/sfx/ice_ball/ice_ball_front_sheet.png",
+          "region": [
+            768,
+            0,
+            96,
+            112
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://assets/sfx/ice_ball/ice_ball_front_sheet.png",
+          "region": [
+            864,
+            0,
+            96,
+            112
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ice_ball/ice_ball_front_sheet.png",
+          "region": [
+            960,
+            0,
+            96,
+            112
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ice_ball/ice_ball_front_sheet.png",
+          "region": [
+            1056,
+            0,
+            96,
+            112
+          ],
+          "weight": 3
+        }
+      ],
+      "sha256": "f0cc0f54b20aa35223e698be690a341fc507474941fc62234f64d94eccc9c44f"
+    },
+    {
+      "file": "scroll-vfx/spell_detonate.apng",
+      "name_zh": "引爆",
+      "resource": "res://assets/sfx/explosion/explosion_sfx_sprite.tscn",
+      "binding": "res://assets/sfx/explosion/explosion_sfx.tres / medium",
+      "texture": "res://assets/sfx/explosion/explosion_vfx_sheet.png",
+      "region": [
+        0,
+        0,
+        96,
+        96
+      ],
+      "size": [
+        96,
+        96
+      ],
+      "resource_id": "SPELL_DETONATE",
+      "owner": "res://content/champions/bombard/spells/detonate/detonate.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://assets/sfx/explosion/explosion_vfx_sheet.png",
+          "region": [
+            0,
+            0,
+            96,
+            96
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/explosion/explosion_vfx_sheet.png",
+          "region": [
+            96,
+            0,
+            96,
+            96
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/explosion/explosion_vfx_sheet.png",
+          "region": [
+            192,
+            0,
+            96,
+            96
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/explosion/explosion_vfx_sheet.png",
+          "region": [
+            288,
+            0,
+            96,
+            96
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/explosion/explosion_vfx_sheet.png",
+          "region": [
+            384,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://assets/sfx/explosion/explosion_vfx_sheet.png",
+          "region": [
+            480,
+            0,
+            96,
+            96
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://assets/sfx/explosion/explosion_vfx_sheet.png",
+          "region": [
+            576,
+            0,
+            96,
+            96
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://assets/sfx/explosion/explosion_vfx_sheet.png",
+          "region": [
+            672,
+            0,
+            96,
+            96
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://assets/sfx/explosion/explosion_vfx_sheet.png",
+          "region": [
+            768,
+            0,
+            96,
+            96
+          ],
+          "weight": 12
+        }
+      ],
+      "sha256": "1a0fe641050717756ea02bc39f4f8db96182cc1f333f29c3e850c74e2dbc4140"
+    },
+    {
+      "file": "zodiac-move-vfx/skill_heavens_spear.apng",
+      "name_zh": "天穹之矛",
+      "resource": "res://assets/sfx/ribbon_beam/ribbon_beam_sprite.tscn",
+      "binding": "res://assets/sfx/ribbon_beam/ribbon_beam_sfx.tres / front",
+      "texture": "res://assets/sfx/ribbon_beam/ribbon_beam_sheet.png",
+      "region": [
+        0,
+        0,
+        92,
+        360
+      ],
+      "size": [
+        92,
+        360
+      ],
+      "resource_id": "SKILL_HEAVENS_SPEAR",
+      "owner": "res://content/summons/focus/heavens_spear/heavens_spear.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://assets/sfx/ribbon_beam/ribbon_beam_sheet.png",
+          "region": [
+            0,
+            0,
+            92,
+            360
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ribbon_beam/ribbon_beam_sheet.png",
+          "region": [
+            92,
+            0,
+            92,
+            360
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ribbon_beam/ribbon_beam_sheet.png",
+          "region": [
+            184,
+            0,
+            92,
+            360
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ribbon_beam/ribbon_beam_sheet.png",
+          "region": [
+            276,
+            0,
+            92,
+            360
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ribbon_beam/ribbon_beam_sheet.png",
+          "region": [
+            368,
+            0,
+            92,
+            360
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ribbon_beam/ribbon_beam_sheet.png",
+          "region": [
+            460,
+            0,
+            92,
+            360
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ribbon_beam/ribbon_beam_sheet.png",
+          "region": [
+            552,
+            0,
+            92,
+            360
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ribbon_beam/ribbon_beam_sheet.png",
+          "region": [
+            644,
+            0,
+            92,
+            360
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ribbon_beam/ribbon_beam_sheet.png",
+          "region": [
+            736,
+            0,
+            92,
+            360
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/ribbon_beam/ribbon_beam_sheet.png",
+          "region": [
+            828,
+            0,
+            92,
+            360
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://assets/sfx/ribbon_beam/ribbon_beam_sheet.png",
+          "region": [
+            920,
+            0,
+            92,
+            360
+          ],
+          "weight": 6
+        }
+      ],
+      "sha256": "95ba2aff47d9faff6a59e6826c087eeb3dca21638be85bd6f255b42acd0f83c8"
+    },
+    {
+      "file": "zodiac-move-vfx/skill_epiphany.apng",
+      "name_zh": "顿悟",
+      "resource": "res://assets/sfx/cage/cage_vfx_sprite.tscn",
+      "binding": "res://assets/sfx/cage/cage_sfx.tres / forward",
+      "texture": "res://assets/sfx/cage/cage_sfx_sheet.png",
+      "region": [
+        0,
+        0,
+        96,
+        112
+      ],
+      "size": [
+        96,
+        112
+      ],
+      "resource_id": "SKILL_EPIPHANY",
+      "owner": "res://content/summons/wit/epiphany/epiphany.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://assets/sfx/cage/cage_sfx_sheet.png",
+          "region": [
+            0,
+            0,
+            96,
+            112
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/cage/cage_sfx_sheet.png",
+          "region": [
+            96,
+            0,
+            96,
+            112
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/cage/cage_sfx_sheet.png",
+          "region": [
+            192,
+            0,
+            96,
+            112
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/cage/cage_sfx_sheet.png",
+          "region": [
+            288,
+            0,
+            96,
+            112
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/cage/cage_sfx_sheet.png",
+          "region": [
+            384,
+            0,
+            96,
+            112
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/cage/cage_sfx_sheet.png",
+          "region": [
+            480,
+            0,
+            96,
+            112
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/cage/cage_sfx_sheet.png",
+          "region": [
+            576,
+            0,
+            96,
+            112
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://assets/sfx/cage/cage_sfx_sheet.png",
+          "region": [
+            672,
+            0,
+            96,
+            112
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://assets/sfx/cage/cage_sfx_sheet.png",
+          "region": [
+            768,
+            0,
+            96,
+            112
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://assets/sfx/cage/cage_sfx_sheet.png",
+          "region": [
+            864,
+            0,
+            96,
+            112
+          ],
+          "weight": 6
+        }
+      ],
+      "sha256": "bd125ae3dddebd44ba4c557a96bacb4343ece4f43df250e45895a30c6d935b8c"
+    },
+    {
+      "file": "zodiac-move-vfx/skill_judgement.apng",
+      "name_zh": "审判",
+      "resource": "res://assets/sfx/fireball/fireball_vfx_sprite.tscn",
+      "binding": "res://assets/sfx/fireball/fireball_red_sfx.tres / fireball_red",
+      "texture": "res://assets/sfx/fireball/fireball_red_sheet.png",
+      "region": [
+        0,
+        0,
+        100,
+        100
+      ],
+      "size": [
+        100,
+        100
+      ],
+      "resource_id": "SKILL_JUDGEMENT",
+      "owner": "res://content/summons/wrath/judgement/judgement.tres",
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://assets/sfx/fireball/fireball_red_sheet.png",
+          "region": [
+            0,
+            0,
+            100,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/fireball/fireball_red_sheet.png",
+          "region": [
+            100,
+            0,
+            100,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/fireball/fireball_red_sheet.png",
+          "region": [
+            200,
+            0,
+            100,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/fireball/fireball_red_sheet.png",
+          "region": [
+            300,
+            0,
+            100,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/fireball/fireball_red_sheet.png",
+          "region": [
+            400,
+            0,
+            100,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/fireball/fireball_red_sheet.png",
+          "region": [
+            500,
+            0,
+            100,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/fireball/fireball_red_sheet.png",
+          "region": [
+            600,
+            0,
+            100,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/fireball/fireball_red_sheet.png",
+          "region": [
+            700,
+            0,
+            100,
+            100
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/fireball/fireball_red_sheet.png",
+          "region": [
+            800,
+            0,
+            100,
+            100
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://assets/sfx/fireball/fireball_red_sheet.png",
+          "region": [
+            900,
+            0,
+            100,
+            100
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://assets/sfx/fireball/fireball_red_sheet.png",
+          "region": [
+            1000,
+            0,
+            100,
+            100
+          ],
+          "weight": 6
+        }
+      ],
+      "sha256": "3d3df289da805888a32d2b751c490346f6b257a559f8259af6fb08909d021336"
+    },
+    {
+      "file": "vfx-rear-layer/gladiator.apng",
+      "name_zh": "蓄势猛击",
+      "resource": "res://assets/sfx/earth_impact/earth_impact_vfx_sprite.tscn",
+      "binding": "res://assets/sfx/earth_impact/earth_impact.tres / back",
+      "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+      "region": [
+        0,
+        0,
+        120,
+        120
+      ],
+      "size": [
+        120,
+        120
+      ],
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            0,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            120,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            240,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            360,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            480,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            600,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            720,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            840,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            960,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            1080,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            1200,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            1320,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            1440,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            1560,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            1680,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            1800,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            1920,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            2040,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            2160,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+          "region": [
+            2280,
+            0,
+            120,
+            120
+          ],
+          "weight": 3
+        }
+      ],
+      "sha256": "e9fe8cf7e9eec6fba16ec7e455bec578199e88884872296b8e931f0af893ce89"
+    },
+    {
+      "file": "vfx-spritesheet/gladiator.png",
+      "name_zh": "蓄势猛击",
+      "resource": "res://assets/sfx/earth_impact/earth_impact_vfx_sprite.tscn",
+      "binding": "SpriteFrames / back",
+      "texture": "res://assets/sfx/earth_impact/earth_impact_back_sheet.png",
+      "region": [
+        0,
+        0,
+        2400,
+        120
+      ],
+      "size": [
+        2400,
+        120
+      ],
+      "sha256": "453f2fc0db102620ff0e1e3d0f5a32f9d409bb54ed89c4bb48e3f67d285971b4"
+    },
+    {
+      "file": "vfx-rear-layer/druid.apng",
+      "name_zh": "绽放",
+      "resource": "res://assets/sfx/vines/vines_thick_vfx_sprite.tscn",
+      "binding": "res://assets/sfx/vines/vines_thick.tres / back",
+      "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+      "region": [
+        0,
+        0,
+        96,
+        80
+      ],
+      "size": [
+        96,
+        80
+      ],
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            0,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            96,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            192,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            288,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            384,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            480,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            576,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            672,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            768,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            864,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            960,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            1056,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            1152,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            1248,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            1344,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            1440,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            1536,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            1632,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+          "region": [
+            1728,
+            0,
+            96,
+            80
+          ],
+          "weight": 3
+        }
+      ],
+      "sha256": "6d4f1f6d8e44dfe100e66c76660dce6b530a5b54b6f144af7f03d264b00c5ff8"
+    },
+    {
+      "file": "vfx-spritesheet/druid.png",
+      "name_zh": "绽放",
+      "resource": "res://assets/sfx/vines/vines_thick_vfx_sprite.tscn",
+      "binding": "SpriteFrames / back",
+      "texture": "res://assets/sfx/vines/thick_vines_back_sheet.png",
+      "region": [
+        0,
+        0,
+        1824,
+        80
+      ],
+      "size": [
+        1824,
+        80
+      ],
+      "sha256": "1b685a15eaa1e4b81842f81877cc73e63e235533b8a2dae8b8bdfef1fbc3408b"
+    },
+    {
+      "file": "vfx-rear-layer/architect.apng",
+      "name_zh": "配额",
+      "resource": "res://assets/sfx/cage/cage_vfx_sprite.tscn",
+      "binding": "res://assets/sfx/cage/cage_sfx.tres / back",
+      "texture": "res://assets/sfx/cage/cage_sfx_sheet_back.png",
+      "region": [
+        0,
+        0,
+        96,
+        112
+      ],
+      "size": [
+        96,
+        112
+      ],
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "texture": "res://assets/sfx/cage/cage_sfx_sheet_back.png",
+          "region": [
+            0,
+            0,
+            96,
+            112
+          ],
+          "weight": 3
+        },
+        {
+          "texture": "res://assets/sfx/cage/cage_sfx_sheet_back.png",
+          "region": [
+            96,
+            0,
+            96,
+            112
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://assets/sfx/cage/cage_sfx_sheet_back.png",
+          "region": [
+            192,
+            0,
+            96,
+            112
+          ],
+          "weight": 12
+        },
+        {
+          "texture": "res://assets/sfx/cage/cage_sfx_sheet_back.png",
+          "region": [
+            288,
+            0,
+            96,
+            112
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://assets/sfx/cage/cage_sfx_sheet_back.png",
+          "region": [
+            384,
+            0,
+            96,
+            112
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://assets/sfx/cage/cage_sfx_sheet_back.png",
+          "region": [
+            480,
+            0,
+            96,
+            112
+          ],
+          "weight": 6
+        }
+      ],
+      "sha256": "302758b023f3d115b4a368b0574a6ebfd6aa5cb7da0a5aabd4b5deac5f881a9d"
+    },
+    {
+      "file": "vfx-spritesheet/architect.png",
+      "name_zh": "配额",
+      "resource": "res://assets/sfx/cage/cage_vfx_sprite.tscn",
+      "binding": "SpriteFrames / back",
+      "texture": "res://assets/sfx/cage/cage_sfx_sheet_back.png",
+      "region": [
+        0,
+        0,
+        576,
+        112
+      ],
+      "size": [
+        576,
+        112
+      ],
+      "sha256": "34edf8211dd84aadd742b274387fca0d971c297a8d502fc3291d66effc5640ef"
+    },
+    {
+      "file": "zodiac-aura-loop/loop-back.apng",
+      "name_zh": "星灵施放后层光环",
+      "resource": "res://content/summons/summon_vfx_sprite.tscn",
+      "binding": "loop_back",
+      "texture": "res://content/summons/summon_loop_large_greyscale_sheet.png",
+      "region": [
+        0,
+        0,
+        80,
+        100
+      ],
+      "size": [
+        80,
+        100
+      ],
+      "fps": 60,
+      "loop": true,
+      "frames": [
+        {
+          "texture": "res://content/summons/summon_loop_large_greyscale_sheet.png",
+          "region": [
+            0,
+            0,
+            80,
+            100
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/summons/summon_loop_large_greyscale_sheet.png",
+          "region": [
+            80,
+            0,
+            80,
+            100
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/summons/summon_loop_large_greyscale_sheet.png",
+          "region": [
+            160,
+            0,
+            80,
+            100
+          ],
+          "weight": 6
+        },
+        {
+          "texture": "res://content/summons/summon_loop_large_greyscale_sheet.png",
+          "region": [
+            240,
+            0,
+            80,
+            100
+          ],
+          "weight": 6
+        }
+      ],
+      "sha256": "5a7c04d6048652463b46a6622eca464795509b56ec805f5dc4cc63beb2e9333c"
+    }
+  ]
+}
