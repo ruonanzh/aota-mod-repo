@@ -1,7 +1,16 @@
 # Champions, Moves, Upgrades and artwork
 
+[Simplified Chinese guide](../scripts/champions.zh-CN.md) · [Chinese artwork index](../scripts/art-samples.zh-CN.md) · [Original artwork and sources](../reference/art-samples/README.md)
+
 Steam build `27106769`, game version `1.0.11`. The full game has 12 playable champions. Each starts from a job and a configuration that links its combat data, progression, and presentation.
 For related content, see the [Scroll catalog](scrolls.md) and the [Zodiac Move catalog](zodiacs.md).
+
+## Find a topic by task
+
+- **Check a champion's content.** See [production counts](#per-champion-production-counts), [Moves](#champion-moves), [Upgrades](#champion-upgrades) and [champion Scrolls](#champion-scrolls).
+- **Make portraits and icons.** [Portraits and icons](#portraits-and-icons) lists the fields and crop regions. [Crop shape and transparency](#crop-shape-and-transparency) gives the original pixel measurements.
+- **Make battle animations.** Start with [animation for a new champion](#animation-for-a-new-champion), then check [frame counts](#animation-inventory) and [gameplay triggers](#animation-triggers-and-fallbacks).
+- **Integrate and test a mod.** See [authoring champion content](#authoring-champion-content), [save and reload](#save-and-reload), and [verification scope](#verification-scope).
 
 ## What makes up a champion?
 
@@ -54,7 +63,7 @@ The build ID comes from `appmanifest_3991790.acf`. The game version comes from t
 
 The full roster contains 12 Champions, with four each in Knight, Mage, and Rogue. The normal team picker groups them by role.
 
-The tutorial selects Tyrant, Sorcerer, and Gladiator when the profile has zero biome wins. Their job resources have no unlock achievement.
+The tutorial selects Tyrant, Sorcerer, and Gladiator when the profile's Regions Liberated count is zero. Their job resources have no unlock achievement.
 
 | Role | Default Move targets after movement |
 | --- | --- |
@@ -84,7 +93,7 @@ The tutorial composition comes from `res://content/world.tres` and `res://src/ga
 | Rogue | Gladiator (`角斗士`) | `GLADIATOR_JOB` | 9 | 4 | Available by default |
 | Rogue | Hunter (`猎手`) | `HUNTER_JOB` | 9 | 4 | Deal 300 overkill damage |
 
-All rows use `res://content/champions/<key>/<key>_job.tres`. The key is the lowercase English Champion name.
+All rows use `res://content/champions/<key>/<key>_job.tres`. The value of `<key>` is the champion's English name in lowercase.
 
 The Knight jobs inherit 10 HP from `res://src/game_data/GameJob.gd:19`. The other jobs store their HP explicitly.
 
@@ -112,7 +121,7 @@ Each resource names a `logic_script` for targeting, action order, and effects. D
 | Sorcerer | Thunder Wave (`雷霆波`) | 2 damage, plus 2 to the nearest target in each direction. |
 | Architect | Apportion (`配额`) | 1 damage. The first and last targets take 1 extra per impacted unit. A single target receives the bonus once. |
 | Butcher | Carve Up (`碎尸万段`) | Alternates 1 and 5 damage across targets in path order, starting at 1. |
-| Gladiator | Momentum Slam (`蓄势猛击`) | Each target takes damage equal to the number of tiles traveled to reach it. |
+| Gladiator | Momentum Slam (`蓄势猛击`) | Each target takes 1 damage per tile traveled to reach it. |
 | Hunter | Frozen Ricochet (`寒冰弹射`) | 1 damage, plus 3 to targets on path corners. |
 
 Move amounts use the serialized templates and their inherited default value of 1. See `res://src/AbilityValueTemplate.gd:7`.
@@ -288,7 +297,7 @@ See `res://scenes/run_start/RoleSelectionColumn.gd:37` and `res://ui/codex/Champ
 
 Give each persistent resource a stable, unique ID. The game resolves saved entries by ID against the resource registries.
 
-Set `forced_id` when a new runtime resource needs its own persistent identity. Without a forced ID, the data class derives the ID from the resource filename and class prefix.
+Set `forced_id` when a new runtime resource needs its own persistent identity. When `forced_id` is empty, the data class derives the ID from the resource filename and class prefix.
 
 Register each resource before the initial save read at `res://src/game_state/GameState_MainMenu.gd:23`. Put it in its reward or selection list as part of the corresponding content setup.
 
@@ -308,7 +317,7 @@ Source paths for save lookups are under `res://src/player_data/`.
 | Held Scroll | `PlayerSpell.gd:21` calls `GameData.get_all_spells()`. |
 | Upgrade | `PlayerTeamMemberUpgrade.gd:21` calls `GameData.get_all_champion_passives()`. |
 
-See `res://src/player_data/PlayerDataResource.gd:10` for ID serialization. See `res://src/game_data/GameDataResource.gd:34` for name translation with a forced ID.
+See `res://src/player_data/PlayerDataResource.gd:10` for ID serialization. See `res://src/game_data/GameDataResource.gd:34` for name translation when `forced_id` is set.
 
 ### Verification
 
@@ -367,8 +376,8 @@ A fully clear edge has alpha zero across its length.
 
 | Art | Measured silhouette | Transparent pixels per crop | Edge and corner behavior |
 | --- | --- | --- | --- |
-| Large portrait | 12 irregular cutouts on rectangular canvases | 6,813–18,672 | Every portrait reaches the bottom edge. Four portraits reach all four edges. |
-| 48 × 48 face | 11 irregular cutouts and one opaque square, Oracle | 0–597 | Eleven crops touch all four edges. Bastion has one fully clear edge on the right. |
+| Large portrait | 12 irregular cutouts on rectangular canvases | 6,813–18,672 | Every portrait reaches the bottom edge. Of these, 4 reach all four edges. |
+| 48 × 48 face | 11 irregular cutouts and 1 opaque square for Oracle | 0–597 | Of the face crops, 11 touch all four edges. Bastion’s right edge is fully transparent. |
 | 16 × 16 Champion icon | 12 irregular cutouts | 15–49 | Every icon touches all four edges and has at least one transparent corner. |
 | 48 × 48 Move icon | 12 irregular cutouts on square canvases | 376–949 | Architect and Oracle have transparent margins on all four sides. |
 | 24 × 24 Upgrade icon | 228 completely opaque squares | 0 | All pixels, including every edge and corner, are opaque. |
@@ -395,6 +404,8 @@ The battle action button reads the Move icon at `res://ui/action_panel/detail_hu
 The Upgrade reward button reads the job's face and the passive's icon at `res://ui/camp/ChampionUpgradeButton.gd:10`.
 Unlock screens, Zodiac reward screens, history panels, and dialogue use `portrait_large`.
 Their assignments are in `ChampionUnlockOverlay.gd:61`, `SummonRewardScreen.gd:100`, `ChampionHistoryPanel.gd:20`, and `DialogSequenceOverlay.gd:61`.
+
+See the [artwork sample index](../reference/art-samples/README.md) for visual examples.
 
 ## Battle sprites
 
@@ -450,6 +461,20 @@ Visual coordinates round exported floating-point values near zero to zero.
 The default release frame index is 1. Godot counts frames from zero.
 Normal and passive releases clamp that index to the last frame in the clip.
 See `UnitSprite.gd:12`, `UnitAnimationState_Releasing.gd:7`, and `UnitAnimationState_PassiveReleasing.gd:9` in `res://src/unit_animation/`.
+
+### Animation for a new champion
+
+All 12 original champions have seven base clips. They use `idle_forward` at rest, `dash_forward` during movement and `cast_forward` while the player selects a target.
+They use `release_forward` to act, `damage_forward` when hurt, `mitigate_forward` when mitigating damage and `dead_forward` for the fallen pose.
+Choose a champion with a similar release rhythm. Start with its frame canvas, foot position, frame durations and loop settings. Adjust them to suit the new action.
+
+Hunter uses exactly these seven clips. Idle has 4 frames, casting has 6 and release has 14. The other four clips have 1 frame each.
+Casting can loop while the player holds targeting open. Release plays once after confirmation.
+The zero-based `release_register_frame` aligns the release signal with the visible action. The Move logic determines when damage resolves.
+
+For each additional clip, identify the event or script that plays it.
+Test holding a target, canceling, releasing after movement and changing direction. Watch pose transitions, mirroring and the release frame.
+The tables below give counts for each champion. [Animation triggers and fallbacks](#animation-triggers-and-fallbacks) identifies confirmed triggers and clips whose use remains unconfirmed.
 
 ## Animation inventory
 
@@ -532,7 +557,7 @@ File names beginning with `UnitAnimationState` are in `res://src/unit_animation/
 | `release` | Default execution one-shot. The release state emits its register signal at the configured frame. This also serves as the default passive release. | `UnitAnimationState_Releasing.gd:3`, `UnitAnimationState_PassiveReleasing.gd:3` |
 | `passiverelease` | Bombard's custom passive execution one-shot. | `UnitAnimationState_PassiveReleasing.gd:3`, Bombard sprite scene |
 | `react` | Druid's custom leader passive reaction pose. | `res://src/unit/ChampionPassive.gd:66`, Druid sprite scene |
-| `victory` | Stored in six scenes. Sorcerer selects it in the saved scene. Victory playback in game remains unconfirmed. | Sprite scenes and `res://ui/run_end_screen/ChampionRunResultBox.gd:22` |
+| `victory` | Stored in 6 scenes. Sorcerer selects it in the saved scene. Victory playback in game remains unconfirmed. | Sprite scenes and `res://ui/run_end_screen/ChampionRunResultBox.gd:22` |
 | `aim` | Bastion pose. Gameplay use unconfirmed. | Bastion sprite scene. Pack scripts have no direct name match. |
 | `aimstart` | Bastion alias with the same frames and timing as cast start. Gameplay use unconfirmed. | Bastion sprite scene. Pack scripts have no direct name match. |
 | `aimcancel` | Bastion alias with the same frames and timing as cast cancel. Gameplay use unconfirmed. | Bastion sprite scene. Pack scripts have no direct name match. |

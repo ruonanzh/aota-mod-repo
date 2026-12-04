@@ -1,9 +1,9 @@
 # 勇士、行动、升级项目与美术
 
-[英文原文](champions.md) · [中文美术样本索引](../scripts/art-samples.zh-CN.md) · [原版素材与来源](../reference/art-samples/README.md)
+[英文原文](../docs/champions.md) · [中文美术样本索引](art-samples.zh-CN.md) · [原版素材与来源](../reference/art-samples/README.md)
 
 Steam 构建 `27106769`，游戏版本 `1.0.11`。完整版共有 12 名可玩勇士。每名勇士由一份职业资源和一份配置组成，两者共同关联战斗数据、成长内容及表现资源。
-相关内容见[卷轴目录](../scripts/scrolls.zh-CN.md)和[星灵行动目录](../scripts/zodiacs.zh-CN.md)。
+相关内容见[卷轴目录](scrolls.zh-CN.md)和[星灵行动目录](zodiacs.zh-CN.md)。
 
 ## 按任务查阅
 
@@ -305,7 +305,7 @@ Steam 构建 `27106769`，游戏版本 `1.0.11`。完整版共有 12 名可玩�
 
 如果升级项目注册表已经填充，直接更新注册表，同时更新当前生效的勇士配置。前者供读档查找，后者供奖励筛选。
 
-参见 `res://RootScene.gd:43`、`res://src/GameData.gd:9` 和 `res://src/GameData.gd:352`。已记录的读档故障见[实测差异](traps.md)。
+参见 `res://RootScene.gd:43`、`res://src/GameData.gd:9` 和 `res://src/GameData.gd:352`。已记录的读档故障见[实测差异](../docs/traps.md)。
 
 读档查找的源码位于 `res://src/player_data/`。
 
@@ -396,7 +396,7 @@ ID 序列化见 `res://src/player_data/PlayerDataResource.gd:10`。设置 `force
 全局 228 个升级项目条目使用 228 个不同的裁切区域。
 这些条目的 `icon_16x16` 字段指向 24 × 24 的源区域。
 此处计数覆盖职业资源、默认行动、替换行动和升级项目配置。
-卷轴和星灵资源关联的素材分别见[卷轴目录](../scripts/scrolls.zh-CN.md)和[星灵行动目录](../scripts/zodiacs.zh-CN.md)。
+卷轴和星灵资源关联的素材分别见[卷轴目录](scrolls.zh-CN.md)和[星灵行动目录](zodiacs.zh-CN.md)。
 
 队伍选择界面在 `res://scenes/run_start/ChampionSelectButton.gd:9` 读取头像。
 图鉴在 `res://ui/codex/ChampionCodexPage.gd:142` 使用行动图标和带动画的职业精灵。
@@ -405,7 +405,7 @@ ID 序列化见 `res://src/player_data/PlayerDataResource.gd:10`。设置 `force
 解锁界面、星灵奖励界面、历史面板和对话均使用 `portrait_large`。
 对应赋值见 `ChampionUnlockOverlay.gd:61`、`SummonRewardScreen.gd:100`、`ChampionHistoryPanel.gd:20` 和 `DialogSequenceOverlay.gd:61`。
 
-美术示例见[美术样例](../scripts/art-samples.zh-CN.md)。
+美术示例见[美术样例](art-samples.zh-CN.md)。
 
 ## 战斗精灵
 
