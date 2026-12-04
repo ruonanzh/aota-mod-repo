@@ -11,6 +11,8 @@ pre-commit:
       run: node scripts/check-prompt-standard-en.mjs
     mod-page:
       run: node scripts/test-mod-page.mjs
+    art-grid:
+      run: node --test scripts/test-art-grid.mjs
     game-paths:
       run: node --test scripts/test-game-paths.mjs scripts/test-path-tools.mjs
     runtime:

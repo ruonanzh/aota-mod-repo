@@ -8,5 +8,5 @@
     },
     "typeRoots": ["../../pi-desktop/node_modules/@types"]
   },
-  "include": ["../.pi/extensions/**/*.ts", "../.pi/lib/**/*.ts"]
+  "include": ["../.pi/extensions/**/*.ts", "../.pi/lib/**/*.ts", "../tools/art-grid/**/*.ts"]
 }

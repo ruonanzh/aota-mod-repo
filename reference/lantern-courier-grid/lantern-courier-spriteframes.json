@@ -1,0 +1,354 @@
+{
+  "texture": "lantern-courier-sheet.png",
+  "sheet_size": [
+    576,
+    320
+  ],
+  "frame_size": [
+    96,
+    64
+  ],
+  "sprite_offset": [
+    0,
+    -6
+  ],
+  "foot_anchor": [
+    48,
+    38
+  ],
+  "visual_center_offset": [
+    0,
+    -14
+  ],
+  "visual_top_offset": [
+    0,
+    -31
+  ],
+  "is_single_sided": true,
+  "single_sided_direction": "FORWARD_LEFT",
+  "release_register_frame": 4,
+  "animations": {
+    "idle_forward": {
+      "fps": 60,
+      "loop": true,
+      "frames": [
+        {
+          "region": [
+            0,
+            0,
+            96,
+            64
+          ],
+          "duration": 18,
+          "source_block": "idle_forward_00"
+        },
+        {
+          "region": [
+            96,
+            0,
+            96,
+            64
+          ],
+          "duration": 18,
+          "source_block": "idle_forward_01"
+        },
+        {
+          "region": [
+            192,
+            0,
+            96,
+            64
+          ],
+          "duration": 18,
+          "source_block": "idle_forward_02"
+        },
+        {
+          "region": [
+            288,
+            0,
+            96,
+            64
+          ],
+          "duration": 18,
+          "source_block": "idle_forward_03"
+        }
+      ]
+    },
+    "cast_forward": {
+      "fps": 60,
+      "loop": true,
+      "frames": [
+        {
+          "region": [
+            384,
+            0,
+            96,
+            64
+          ],
+          "duration": 6,
+          "source_block": "cast_forward_00"
+        },
+        {
+          "region": [
+            480,
+            0,
+            96,
+            64
+          ],
+          "duration": 6,
+          "source_block": "cast_forward_01"
+        },
+        {
+          "region": [
+            0,
+            64,
+            96,
+            64
+          ],
+          "duration": 6,
+          "source_block": "cast_forward_02"
+        },
+        {
+          "region": [
+            96,
+            64,
+            96,
+            64
+          ],
+          "duration": 6,
+          "source_block": "cast_forward_03"
+        },
+        {
+          "region": [
+            192,
+            64,
+            96,
+            64
+          ],
+          "duration": 6,
+          "source_block": "cast_forward_04"
+        },
+        {
+          "region": [
+            288,
+            64,
+            96,
+            64
+          ],
+          "duration": 6,
+          "source_block": "cast_forward_05"
+        }
+      ]
+    },
+    "damage_forward": {
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "region": [
+            384,
+            64,
+            96,
+            64
+          ],
+          "duration": 1,
+          "source_block": "damage_forward_00"
+        }
+      ]
+    },
+    "dash_forward": {
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "region": [
+            480,
+            64,
+            96,
+            64
+          ],
+          "duration": 1,
+          "source_block": "dash_forward_00"
+        }
+      ]
+    },
+    "dead_forward": {
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "region": [
+            0,
+            128,
+            96,
+            64
+          ],
+          "duration": 1,
+          "source_block": "dead_forward_00"
+        }
+      ]
+    },
+    "mitigate_forward": {
+      "fps": 1,
+      "loop": true,
+      "frames": [
+        {
+          "region": [
+            96,
+            128,
+            96,
+            64
+          ],
+          "duration": 1,
+          "source_block": "mitigate_forward_00"
+        }
+      ]
+    },
+    "release_forward": {
+      "fps": 60,
+      "loop": false,
+      "frames": [
+        {
+          "region": [
+            192,
+            128,
+            96,
+            64
+          ],
+          "duration": 3,
+          "source_block": "release_forward_00"
+        },
+        {
+          "region": [
+            288,
+            128,
+            96,
+            64
+          ],
+          "duration": 3,
+          "source_block": "release_forward_01"
+        },
+        {
+          "region": [
+            384,
+            128,
+            96,
+            64
+          ],
+          "duration": 3,
+          "source_block": "release_forward_02"
+        },
+        {
+          "region": [
+            480,
+            128,
+            96,
+            64
+          ],
+          "duration": 3,
+          "source_block": "release_forward_03"
+        },
+        {
+          "region": [
+            0,
+            192,
+            96,
+            64
+          ],
+          "duration": 6,
+          "source_block": "release_forward_04"
+        },
+        {
+          "region": [
+            96,
+            192,
+            96,
+            64
+          ],
+          "duration": 6,
+          "source_block": "release_forward_05"
+        },
+        {
+          "region": [
+            192,
+            192,
+            96,
+            64
+          ],
+          "duration": 6,
+          "source_block": "release_forward_06"
+        },
+        {
+          "region": [
+            288,
+            192,
+            96,
+            64
+          ],
+          "duration": 6,
+          "source_block": "release_forward_07"
+        },
+        {
+          "region": [
+            192,
+            192,
+            96,
+            64
+          ],
+          "duration": 6,
+          "source_block": "release_forward_06"
+        },
+        {
+          "region": [
+            288,
+            192,
+            96,
+            64
+          ],
+          "duration": 6,
+          "source_block": "release_forward_07"
+        },
+        {
+          "region": [
+            384,
+            192,
+            96,
+            64
+          ],
+          "duration": 6,
+          "source_block": "release_forward_10"
+        },
+        {
+          "region": [
+            480,
+            192,
+            96,
+            64
+          ],
+          "duration": 3,
+          "source_block": "release_forward_11"
+        },
+        {
+          "region": [
+            0,
+            256,
+            96,
+            64
+          ],
+          "duration": 3,
+          "source_block": "release_forward_12"
+        },
+        {
+          "region": [
+            96,
+            256,
+            96,
+            64
+          ],
+          "duration": 6,
+          "source_block": "release_forward_13"
+        }
+      ]
+    }
+  }
+}

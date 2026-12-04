@@ -21,17 +21,31 @@ Use the player's design when selecting a reference.
 Each entry identifies the game resource, source texture and crop rectangle.
 Animation entries also list the frames in playback order and give their timing.
 
-For a simple symbol, draw a pixel grid at the final dimensions. Use one grid cell per pixel.
-For a detailed portrait, use the player's artwork or an image model available in the session.
-For image generation in Pi Desktop, use these steps when the session has Full access.
+### Choose Grid or Tripo
 
-1. List available image models with `models.getAvailableOfType("image")`.
-2. Describe the subject, pose, viewing angle, silhouette and background in the prompt.
-3. If the model accepts reference images, include the selected sample with the prompt.
-4. If an image model is available, generate the portrait with `models.generateImages`.
+Use the player's requested method. For an all-Grid request, draw every icon, portrait and animation frame on a pixel grid.
+Use finished player artwork directly when it already fits the requested field.
 
-After resizing, check the silhouette, facial features and transparent edges at the final pixel dimensions.
-Redraw details that disappear at that size.
+**Grid.** One character represents one pixel. Declare the palette and draw a named block at the final dimensions.
+Keep the editable `.sprite` file in the bound mod directory's `.preview/` directory.
+Render each block from the workspace root. Use an existing output directory.
+
+```sh
+node tools/art-grid/render.mjs <source.sprite> <block-name> <output.png>
+```
+
+**Tripo.** Check that the session provides Tripo generation and a compatible pixel processor before starting a paid generation.
+Generate the source drawing with Tripo. Pixelate the drawing at the AOTA asset's target dimensions.
+Use the selected palette and the alpha rules for that field. Check outlines, facial features and transparent edges at native size.
+If either stage is unavailable, report the missing stage before spending credits.
+
+### Coordinate the artists
+
+When subagents are available, assign icons, portraits and battle animation to separate artists as needed.
+Give each artist the same character description, palette, facing direction and reference paths.
+Include each asset's field, dimensions and transparency requirements.
+For animation, also supply the template champion, foot position, frame durations and release frame.
+Each Grid artist returns editable grid blocks and rendered images. Compare the outputs together before binding them.
 
 For example, a shield-breaking Scroll could show one shield split by a visible gap.
 At 48 × 48 px, check that the gap visibly separates the two shield halves. Leave the Scroll border and level badge to the game.

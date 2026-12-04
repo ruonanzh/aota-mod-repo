@@ -9,4 +9,5 @@ Use the entry that matches the task. Prefer game code, original files, and curre
 | [Scrolls](scrolls.md) | All Scroll IDs, common rewards, champion ownership, conditional grants and icon specifications |
 | [Zodiacs](zodiacs.md) | Zodiac roster, role-specific Moves, unlocks, portrait crops, symbols, Move icons and casting effects |
 | [Original artwork samples](../reference/art-samples/README.md) | PNG crops, animation previews and source coordinates for champion, Scroll and Zodiac art |
+| [Lantern Courier Grid example](../reference/lantern-courier-grid/README.md) | Editable grids, rendered icons, portraits and a battle sprite sheet with seven clips |
 | [Observed discrepancies](traps.md) | Lost Scrolls or Upgrades on restart, missing Zodiac tabs, and unreadable macOS saves |
