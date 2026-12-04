@@ -20,7 +20,12 @@ Show the generated image and wait for approval. If generation is unavailable, as
 Record the approved concept, palette and identifying features under the bound mod directory’s `.preview/` directory.
 Give each colour a purpose in the design record. Save a separate palette file with one hex colour per line.
 Read the concept and palette files at the workspace paths you will give the artists.
-Reuse the record for later work on the same design.
+For a champion, record two separate facing instructions.
+
+- **Static artwork.** the working concept, portrait, face crop and champion symbol face screen right.
+- **Battle artwork.** the character faces screen lower left in isometric three-quarter perspective from above (`FORWARD_LEFT`).
+
+Reuse the record for later work on the same design. On revisions, correct conflicting directions in the existing design record before sending it to an artist.
 
 ## Dispatch AOTA artists
 
@@ -36,11 +41,26 @@ For Grid work, use the [AOTA Grid format](#aota-character-grids).
 | [Battle artist](../../agents/battle-grid-artist.md) | Describe the stance, equipment hand, action rhythm and the visible instant of release. Name the gameplay template if one is already set. |
 
 1. Call the project `subagent` tool directly. For one assignment, use `agent` and `task`.
-2. For a new champion, use `tasks` to dispatch portraits, gameplay icons and battle key poses together.
-3. Read the foreground receipts. Open the artists’ native-size comparisons and compare them with the approved design.
+2. For a new champion, dispatch portraits, gameplay icons and the first battle assignment together with `tasks`.
+3. Read the foreground receipts. Open the native-size artwork and compare it with the approved design.
 4. Check the priority features across the portrait, symbol and battle poses. Check that the Move icon and release pose communicate the same action.
-5. Approve the idle and release key poses before requesting the remaining frames. Split long clips into frame groups.
-6. For a revision, send the specific finding and prior file paths to the same profile. If dispatch fails, resolve the cause and retry.
+5. For a revision, send the specific finding and prior file paths to the same profile. If dispatch fails, resolve the cause and retry.
+
+### Commission a full battle set in two calls
+
+Use the following sequence for a new set and for revisions that affect the whole set, including facing changes.
+
+1. Obtain the original idle and release register frames from the chosen champion’s sprite scene. Record its offsets and frame indices.
+2. Use matching repository samples when available. Otherwise, extract the corresponding `SpriteFrames` textures from the installed game.
+3. Open the extracted images. Give the battle artist their workspace paths and the approved design record.
+4. **First call.** Request only the idle pose, the release register pose and their effects-hidden comparison with the template. End the assignment there.
+5. Wait for the receipt. The lead agent must open the returned images and the actual template frames before deciding.
+6. Compare both poses at 1× with the same tile origin and scene offsets. Use equal zoom for any enlarged view.
+7. Hide effects. Check that the body reads as facing lower left and that the release shows a distinct action.
+8. Check body size and planted feet against the template. Record the image paths, visual findings and decision in the mod’s preview directory.
+9. If either pose fails, return that pose for revision. Repeat the visual review before commissioning more frames.
+10. **Second call.** After approval, call `subagent` separately. Give the battle artist the approved key-pose paths and commission the complete set.
+11. Build the remaining frames around the approved poses. Compare the integrated idle and release register frames with the approved images.
 
 ## Review the delivery
 
