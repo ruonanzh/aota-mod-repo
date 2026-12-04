@@ -41,6 +41,8 @@ If the body is too large or the feet miss the ground, correct the key pose befor
 
 ## Submit the key poses
 
+Attack of the Astrals is an isometric 2D game. Draw the character in three-quarter perspective from above, facing screen lower left.
+
 1. Draw the idle and release key poses facing screen lower left, the game’s `FORWARD_LEFT` direction.
 2. Turn the head, shoulders and hips toward the action. Show top planes, foreshortening and overlap between near and far limbs.
 3. Place the far foot higher on the ground plane. Keep the near hand in contact with the grip.
@@ -48,7 +50,9 @@ If the body is too large or the feet miss the ground, correct the key pose befor
 5. Place each new pose beside its template at 1×. Use a common ground line and preserve each scene’s origin and offset.
 6. For an enlarged view, apply the same zoom to both. Keep the original 1× comparison.
 7. Compare the idle measurements with the template. If the body is oversized or the feet drift, redraw and measure again.
-8. Return both key poses and the comparison for lead-agent review before expanding the clips.
+8. Hide the effects. Compare the idle and release register frames with the chosen champion at the same origin and scale.
+9. Check that the body itself faces screen lower left. Redraw frontal or side-on poses. Redraw the pose if only the weapon or effects point lower left.
+10. Return both key poses and the comparison for lead-agent review before expanding the clips.
 
 For a request limited to one pose or clip, submit the requested work and its matching original comparison.
 
