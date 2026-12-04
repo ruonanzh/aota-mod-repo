@@ -17,4 +17,4 @@ end
 ```
 
 Read the same-slot [original samples](../../../reference/art-samples/README.md). Use the reference dimensions and alpha rules for the target asset.
-The parent supplies the approved palette. The artist returns grid text in the foreground receipt.
+The parent supplies the approved palette. The artist saves the editable .sprite file and returns its path and block names in the foreground receipt.

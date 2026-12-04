@@ -61,7 +61,8 @@ function modelReply(body) {
     .filter((m) => m.role === "tool")
     .map((m) => JSON.stringify(m.content))
     .join("\n");
-  if (tools.includes("codemode")) {
+  if (tools.includes("subagent")) {
+    assert(tools.includes("codemode"));
     assert(
       !tools.includes("preview_aota_portrait") && !tools.includes("preview_aota_grid"),
       "Child tool exposed to parent",
@@ -104,10 +105,26 @@ function modelReply(body) {
   );
   assert(name, "Child did not receive its project profile");
   const tool = name === "portrait-artist" ? "preview_aota_portrait" : "preview_aota_grid";
-  const expected = name === "portrait-artist" ? ["read", tool] : ["read", "ls", tool];
-  assert.deepEqual(tools.toSorted(), expected.toSorted(), "Unexpected child tool permissions");
-  if (!history) return { name: tool, args: previewArgs(name) };
-  assert(history.includes("PASS:"), "Child preview failed: " + history.slice(0, 500));
+  assert(tools.includes("codemode"), "Artist lacks codemode: " + tools.join(", "));
+  if (!history) {
+    const required = ["read", "write", "edit", "bash", "powershell", "grep", "find", "ls", tool];
+    const path = `your_mods/sample/.preview/${name}.cjs`;
+    const content = `console.log("ART_BUILT_${name}");`;
+    const code = [
+      "const names = ALL_TOOLS.map(t => t.name);",
+      `const missing = ${JSON.stringify(required)}.filter(n => !names.includes(n));`,
+      "if (missing.length) throw Error('Missing artist tools: ' + missing);",
+      `await tools.write(${JSON.stringify({ path, content })});`,
+      `text(await tools.bash(${JSON.stringify({ command: "node " + path })}));`,
+    ].join("\n");
+    return { name: "codemode", args: { code } };
+  }
+  assert(history.includes("ART_BUILT_" + name), "Script failed: " + history.slice(-1000));
+  if (body.messages.filter((m) => m.role === "tool").length === 1) {
+    assert(tools.includes(tool), "Missing direct image preview for " + name);
+    return { name: tool, args: previewArgs(name) };
+  }
+  assert(history.includes("PASS:"), "Artist preview failed: " + history.slice(-1000));
   previews.add(name);
   return { text: "ART_OK_" + name };
 }

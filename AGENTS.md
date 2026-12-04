@@ -9,7 +9,7 @@ Create player mods only inside `your_mods/<mod_directory_name>/`. Treat other wo
 - [The documentation index](docs/INDEX.md) points to game facts and failure checks.
 - `.pi/skills/` holds the setup, creation, installation, mod page, and player reply procedures.
 - `.pi/extensions/` holds the agent tools.
-- `.pi/agents/` contains three read-only art profiles. The parent dispatches them through `subagent` and applies their results.
+- `.pi/agents/` contains three art profiles. The lead agent dispatches them through `subagent` and integrates their finished artwork.
 - `scripts/` contains repository maintenance scripts. Skip this directory during mod sessions.
 - `mod-repo.json` holds the game and runtime contract.
 

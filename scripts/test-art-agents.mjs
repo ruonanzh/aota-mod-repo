@@ -33,14 +33,14 @@ function block(name, w, h, painted) {
   ].join("\n");
 }
 
-test("the checkout ships three read-only project artists and resolves their private tools and reading paths", () => {
+test("the checkout ships three project art writers and resolves their private tools and reading paths", () => {
   const settings = JSON.parse(readFileSync(join(root, ".pi/settings.json")));
   assert.deepEqual(settings.packages, ["./vendor/pi-subagents"]);
   const profiles = join(root, ".pi/agents");
   const expected = {
-    "portrait-artist": "read, preview_aota_portrait",
-    "icon-grid-artist": "read, ls, preview_aota_grid",
-    "battle-grid-artist": "read, ls, preview_aota_grid",
+    "portrait-artist": "read, write, edit, bash, powershell, grep, find, ls, codemode, preview_aota_portrait",
+    "icon-grid-artist": "read, write, edit, bash, powershell, grep, find, ls, codemode, preview_aota_grid",
+    "battle-grid-artist": "read, write, edit, bash, powershell, grep, find, ls, codemode, preview_aota_grid",
   };
   assert.deepEqual(
     readdirSync(profiles).sort(),
@@ -51,7 +51,7 @@ test("the checkout ships three read-only project artists and resolves their priv
   for (const [name, tools] of Object.entries(expected)) {
     const text = readFileSync(join(profiles, name + ".md"), "utf8");
     assert.equal(/^tools: (.+)$/m.exec(text)[1], tools);
-    assert.match(text, /^acceptanceRole: read-only$/m);
+    assert.match(text, /^acceptanceRole: writer$/m);
     const extension = /^subagentOnlyExtensions: (.+)$/m.exec(text)[1];
     assert.doesNotThrow(() => readFileSync(resolve(profiles, extension)));
     const required = /^defaultReads:\n  - (.+)$/m.exec(text)[1];

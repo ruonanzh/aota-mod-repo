@@ -25,19 +25,19 @@ For an individual asset that uses an existing approved design, reuse that design
 ## Dispatch AOTA artists
 
 After design approval, the lead agent must call the project `subagent` tool directly for each applicable art task.
-Artists follow their assigned profiles. They preview art and return their results in foreground receipts.
-The lead agent writes the files and checks the results.
+Assign each artist a separate working directory under the bound mod’s `.preview/` directory. Artists can use `bash` and `codemode` to create scripts, write editable sources and render previews.
+Each artist returns file paths and preview findings in the foreground receipt. The lead agent checks the files and integrates the approved art.
 
 | Asset | Profile | Include in the task | Expected receipt |
 | --- | --- | --- | --- |
-| Champion portrait, face crop or small champion symbol | [portrait-artist](../../agents/portrait-artist.md) | Concept and palette paths, facing direction and the two priority features. | Right-facing portrait crop, face coordinates, palette and outline colour. |
-| Move, Upgrade, Scroll or Zodiac icon | [icon-grid-artist](../../agents/icon-grid-artist.md) | Resource field, gameplay meaning, matching reference PNG and grid, and output block name. | Complete named Grid block, reference path and native-size preview findings. |
-| Champion battle pose or clip | [battle-grid-artist](../../agents/battle-grid-artist.md) | Template champion, equipment hand, foot position, offsets, frame timing and requested frames. | Lower-left isometric frame grids, frame durations, loop settings and the release cue where applicable. |
+| Champion portrait, face crop or small champion symbol | [portrait-artist](../../agents/portrait-artist.md) | Concept and palette paths, facing direction and the two priority features. | Portrait, face and symbol paths, crop coordinates, palette and outline colour. |
+| Move, Upgrade, Scroll or Zodiac icon | [icon-grid-artist](../../agents/icon-grid-artist.md) | Resource field, gameplay meaning, matching reference PNG and grid, and output block name. | Editable Grid and PNG paths, block name, reference path and native-size preview findings. |
+| Champion battle pose or clip | [battle-grid-artist](../../agents/battle-grid-artist.md) | Template champion, equipment hand, foot position, offsets, frame timing and requested frames. | Editable Grid and frame paths, block names, frame durations, loop settings and the release cue where applicable. |
 
 1. Give each artist the approved design record, reference paths, resource field, dimensions and alpha requirements.
 2. For one assignment, call `subagent` with `agent` and `task`.
 3. For a new champion, batch the independent portrait, gameplay icon and idle key pose requests with `tasks`.
-4. Save the portrait recipe. Render the static images and returned grids at native size.
+4. Save the portrait recipe. Check the artists’ rendered images at native size.
 5. Compare the four right-facing static images with the lower-left idle pose. Check the priority features, colours, silhouette and equipment hand.
 6. After the key pose passes review, dispatch the remaining clips to `battle-grid-artist`. Request long clips in bounded frame blocks.
 7. Assemble the returned frames into the sprite sheet. Check the sheet and release timing in the game.
