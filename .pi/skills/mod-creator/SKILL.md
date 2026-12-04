@@ -40,7 +40,7 @@ For example, a player asks which Champion receives the Guard Scroll. Use the mat
 
 1. After validation, use the [runner instructions and probe examples](../../../tools/headless-test/README.md) on Apple Silicon macOS or a Windows test machine with Steam closed. Write the probe under `.preview/` in the mod directory.
 2. Exercise the game action the player would use. Check loading, the changed behavior, and an unaffected case.
-3. Run the command from the workspace root. Supply required dependencies with `--with-mod <mod_id>`.
+3. Run the command from the workspace root. By default, the game copy loads only the mod specified by `--mod-dir`. For dependencies or compatibility tests, pass `--with-mod <mod_id>` once for each additional installed mod you want to load.
 
 ```sh
 node tools/headless-test/run.mjs --mod-dir your_mods/my_mod --probe your_mods/my_mod/.preview/check.gd
