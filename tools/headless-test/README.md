@@ -1,11 +1,22 @@
 # Test a mod in an isolated game
 
-Run from the AOTA workspace root on Apple Silicon macOS with Node 22.18 or later and Apple command line tools.
-Use a recorded game directory and validate the mod sources first. The runner currently supports Apple Silicon macOS.
+Run from the AOTA workspace root with Node 22.18 or later. Record the game directory and validate the mod sources first.
 
-The runner copies the game app, stages the workspace mod and named dependencies, and starts the executable directly with GDPatch.
-Each invocation uses its own offline home and save directory. The runner deletes the disposable game and profile after the last process exits.
-Logs remain in the mod directory under `.preview/headless-runs/`.
+| Platform | Test conditions |
+|---|---|
+| Apple Silicon macOS | Apple command line tools compile the native home and network guards. |
+| Windows | Exit Steam before testing. The runner checks for the client before each launch. Native acceptance is pending. |
+
+The product data root defaults to `~/.gamer-agent-pi`. The runner honors `PI_DESKTOP_DATA_DIR` in isolated app sessions.
+Each invocation creates `tmp/headless/aota-mod-repo/run-*/` under that root.
+The `game/` directory holds the copied executable, the bundled GDPatch loader, the workspace mod, and any named dependencies.
+The `profile/` directory holds test saves. Every cold process reuses that profile. The runner deletes its run directory after the test.
+Probe, engine, and GDPatch logs remain in the mod directory under `.preview/headless-runs/`.
+
+The copy disables automatic Steam initialization and uses an offline Steam autoload for this test.
+On Windows, the runner starts the copied `astrals_game.exe` with an isolated `APPDATA`, `LOCALAPPDATA`, `USERPROFILE`, and temporary directory.
+The probe starts after Godot confirms the test data path and offline Steam flags. These settings isolate normal game saves.
+The Windows process retains the user's filesystem and network permissions.
 
 ## One process
 
@@ -51,3 +62,12 @@ Both print `printerr("CHECK RUN ", Player.run_state.run_id)` and the final `CHEC
 The runner compares the run IDs across processes. The probe checks the actual effect, such as maximum health.
 For a shared probe, read `OS.get_environment("AOTA_TEST_PHASE")`. The values are `initial` and `cold`.
 Use `--with-mod` once for each required active mod in the recorded installation.
+
+## Native Windows acceptance
+
+1. Record the game path from a native x64 Windows Steam installation. Keep the benchmark mod and probe in the workspace.
+2. Start with Steam running. The runner must stop before starting a game process. Exit Steam and repeat.
+3. Check the copied executable, `winmm.dll`, and staged mods. Inspect the per-process loader log for the expected mod count.
+4. Check the engine log for the offline Steam markers and the actual Godot user data path below the test profile.
+5. Save, then cold-start twice. Compare the run IDs and restored gameplay effect. Compare player-save and live-mod hashes before and after testing.
+6. Exercise a workspace path with spaces and non-ASCII characters. Check a failed probe and a timeout for cleanup and unexpected windows or dialogs.

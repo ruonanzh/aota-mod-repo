@@ -42,9 +42,11 @@ static void confirm_home(void) {
         NSString *home = [NSString stringWithUTF8String:value];
         NSString *support = [home stringByAppendingPathComponent:@"Library/Application Support"];
         NSArray<NSString *> *observed = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES);
-        if (![home.stringByDeletingLastPathComponent.stringByDeletingLastPathComponent isEqualToString:@"/private/tmp"] ||
-                ![home.stringByDeletingLastPathComponent.lastPathComponent hasPrefix:@"aota-headless-"] ||
-                ![home.lastPathComponent isEqualToString:@"home"] ||
+        const char *root = getenv("AOTA_HEADLESS_ROOT");
+        NSString *run = home.stringByDeletingLastPathComponent;
+        if (root == NULL || !same_path(run.stringByDeletingLastPathComponent, [NSString stringWithUTF8String:root]) ||
+                ![run.stringByDeletingLastPathComponent hasSuffix:@"/tmp/headless/aota-mod-repo"] ||
+                ![run.lastPathComponent hasPrefix:@"run-"] || ![home.lastPathComponent isEqualToString:@"profile"] ||
                 !same_path(NSHomeDirectory(), home) ||
                 !same_path(observed.firstObject, support)) {
             fprintf(stderr, "QA native home %s support %s\n", NSHomeDirectory().UTF8String, observed.firstObject.UTF8String);

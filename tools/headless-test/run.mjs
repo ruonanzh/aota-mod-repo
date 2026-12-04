@@ -3,8 +3,8 @@ import { spawnSync } from "node:child_process";
 import {
   closeSync,
   constants,
+  unlinkSync,
   copyFileSync,
-  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -12,9 +12,8 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import { inspectArtifacts } from "../../.pi/lib/mod-artifacts.ts";
@@ -30,7 +29,12 @@ import {
   readState,
 } from "../../.pi/lib/game-paths.ts";
 
-const here = import.meta.dirname;
+import {
+  copyTestGame,
+  newRunDirectory,
+  prepareLaunch,
+  requireWindowsSteamClosed,
+} from "./platform.mjs";
 const offline = new Set([
   'ERROR: Condition "ret != noErr" is true. Returning: ""',
   "ERROR: [STEAM] Input not found when calling: inputInit",
@@ -41,27 +45,19 @@ const freshProfile = new Set([
   "ERROR: Failed to load a player profile. Resetting.",
 ]);
 
-export function checkResult(text, outcome, phase, checkSave, savedId) {
-  if (outcome.error) throw outcome.error;
-  const lines = text.replace(/\x1b\[[0-9;]*m/g, "").split(/\r?\n/);
+function checkDiagnostics(lines, phase) {
   const failure = lines.find((line) =>
     /^(CHECK FAIL|SCRIPT ERROR:|NATIVE_FAIL)/.test(line),
   );
   if (failure) throw Error(failure);
-  if (outcome.signal || outcome.status !== 0)
-    throw Error("Game exited with " + (outcome.signal || outcome.status));
-  for (const marker of [
-    "QUIET_CHECK armed",
-    "QA native home isolated",
-    "QA Godot user data isolated",
-    "CHECK PASS",
-  ]) {
-    if (!lines.includes(marker)) throw Error("Missing marker: " + marker);
-  }
   const completion = lines.indexOf("CHECK PASS");
   for (const [index, line] of lines.entries()) {
     if (!line.startsWith("ERROR:") || offline.has(line)) continue;
-    if (phase === "initial" && index < completion && freshProfile.has(line))
+    if (
+      phase === "initial" &&
+      (completion < 0 || index < completion) &&
+      freshProfile.has(line)
+    )
       continue;
     // Godot reports live engine objects during headless teardown. Preserve them in the log.
     if (
@@ -76,6 +72,39 @@ export function checkResult(text, outcome, phase, checkSave, savedId) {
       continue;
     throw Error(line);
   }
+}
+
+export function checkResult(
+  text,
+  outcome,
+  phase,
+  checkSave,
+  savedId,
+  platform = "mac",
+  secondaryText = "",
+) {
+  if (outcome.error) throw outcome.error;
+  const lines = text.replace(/\x1b\[[0-9;]*m/g, "").split(/\r?\n/);
+  checkDiagnostics(lines, phase);
+  if (secondaryText)
+    checkDiagnostics(
+      secondaryText.replace(/\x1b\[[0-9;]*m/g, "").split(/\r?\n/),
+      phase,
+    );
+  if (outcome.signal || outcome.status !== 0)
+    throw Error("Game exited with " + (outcome.signal || outcome.status));
+  for (const marker of [
+    ...(platform === "mac"
+      ? ["QUIET_CHECK armed", "QA native home isolated"]
+      : []),
+    "QA offline Steam autoload active",
+    "QA Steam offline",
+    "QA Godot user data isolated",
+    "CHECK PASS",
+  ]) {
+    if (!lines.includes(marker)) throw Error("Missing marker: " + marker);
+  }
+
   if (!checkSave) return;
   const ids = lines.filter((line) => line.startsWith("CHECK RUN "));
   if (ids.length !== 1 || !/^CHECK RUN \S+$/.test(ids[0]))
@@ -83,13 +112,6 @@ export function checkResult(text, outcome, phase, checkSave, savedId) {
   if (phase === "cold" && ids[0] !== savedId)
     throw Error("The cold process restored a different run.");
   return ids[0];
-}
-
-function runCommand(command, args) {
-  const result = spawnSync(command, args, { encoding: "utf8", timeout: 60000 });
-  if (result.error) throw result.error;
-  if (result.status !== 0)
-    throw Error(result.stderr?.trim() || command + " failed.");
 }
 
 function probePath(mod, value) {
@@ -101,7 +123,7 @@ function probePath(mod, value) {
   if (
     !path.endsWith(".gd") ||
     !pathStat(path)?.isFile() ||
-    realpathSync(path) !== path ||
+    relative(path, realpathSync(path)) !== "" ||
     !relativeWithin(join(mod, ".preview"), path)
   )
     throw Error(
@@ -120,37 +142,13 @@ function stage(source, mods, expectedId) {
   mkdirSync(dest);
   for (const file of artifact.files) {
     const from = join(source, file);
-    if (realpathSync(from) !== from)
+    if (relative(from, realpathSync(from)) !== "")
       throw Error("Symbolic link in mod artifacts: " + file);
     const to = join(dest, file);
     mkdirSync(dirname(to), { recursive: true });
     copyFileSync(from, to, constants.COPYFILE_EXCL);
   }
   return id;
-}
-
-function copyGame(source, game) {
-  const app = "astrals_game.app";
-  const original = join(source, app);
-  const omit = new Set([
-    "Contents/MacOS/GDPatch",
-    "Contents/Resources/override.cfg",
-  ]);
-  cpSync(original, join(game, app), {
-    recursive: true,
-    dereference: true,
-    mode: constants.COPYFILE_FICLONE,
-    filter(path) {
-      if (relativeWithin(original, realpathSync(path)) === null)
-        throw Error("App link leaves the game copy: " + path);
-      return !omit.has(relativeWithin(original, path));
-    },
-  });
-  const init = "_steam/steam_init.txt";
-  if (existsSync(join(source, init))) {
-    mkdirSync(join(game, "_steam"));
-    copyFileSync(join(source, init), join(game, init));
-  }
 }
 
 function run() {
@@ -163,10 +161,12 @@ function run() {
       "with-mod": { type: "string", multiple: true, default: [] },
     },
   });
-  if (process.platform !== "darwin" || process.arch !== "arm64")
-    throw Error(
-      "Isolated headless execution currently requires Apple Silicon macOS.",
-    );
+  const platform = process.platform === "win32" ? "windows" : "mac";
+  if (
+    platform !== "windows" &&
+    (process.platform !== "darwin" || process.arch !== "arm64")
+  )
+    throw Error("Headless execution supports Apple Silicon macOS and Windows.");
   const workspace = realpathSync(process.cwd());
   const mod = resolveModDir(workspace, values["mod-dir"], true);
   const probe = probePath(mod, values.probe);
@@ -181,34 +181,33 @@ function run() {
   )
     throw Error("Use a positive --cold-runs count with --cold-probe.");
   const config = readModRepoConfig(workspace);
-  const recorded = checkGameDir(readState(workspace).gameDir, config, "mac");
+  const recorded = checkGameDir(readState(workspace).gameDir, config, platform);
   if (!recorded.ok)
     throw Error("Record a valid game directory with try_set_game_dir first.");
   const source = realpathSync(recorded.path);
-  const loader = join(workspace, "vendor/gdpatch/libgdpatch_loader.dylib");
+  if (platform === "windows") requireWindowsSteamClosed();
   const outputBase = join(mod, ".preview/headless-runs");
-  if (pathStat(outputBase) && realpathSync(outputBase) !== outputBase)
+  if (
+    pathStat(outputBase) &&
+    relative(outputBase, realpathSync(outputBase)) !== ""
+  )
     throw Error("Linked test output directory.");
   mkdirSync(outputBase, { recursive: true });
   const output = mkdtempSync(join(outputBase, "run-"));
-  const temp = mkdtempSync("/private/tmp/aota-headless-");
+  const temp = newRunDirectory(source);
+  console.log("Test directory: " + temp);
   console.log("Evidence: " + output);
   try {
-    const game = join(temp, "game"),
-      home = join(temp, "home");
-    mkdirSync(game);
-    mkdirSync(join(home, "Library/Application Support"), { recursive: true });
-    mkdirSync(join(home, "tmp"));
-    copyGame(source, game);
-    const contents = join(game, "astrals_game.app/Contents");
-    const runtime = "astrals_game.app/Contents/MacOS/GDPatch";
-    const mods = join(game, runtime, "mods");
+    const game = join(temp, "game");
+    copyTestGame(source, game, platform);
+    const modsPath = config.modInstall.path[platform];
+    const mods = join(game, modsPath);
     mkdirSync(mods, { recursive: true });
     for (const dep of values["with-mod"]) {
       assertModId(dep);
-      const installed = join(source, runtime, "mods", dep);
+      const installed = join(source, modsPath, dep);
       if (
-        realpathSync(installed) !== installed ||
+        relative(installed, realpathSync(installed)) !== "" ||
         existsSync(join(installed, "gdpatch_disabled"))
       )
         throw Error("Expected an active dependency: " + dep);
@@ -216,87 +215,75 @@ function run() {
     }
     const id = stage(mod, mods);
     console.log("Test mods: " + [...values["with-mod"], id].join(", "));
-    const guard = join(temp, "quiet.dylib"),
-      isolate = join(temp, "isolate.dylib");
-    runCommand("/usr/bin/clang", [
-      "-O2",
-      "-dynamiclib",
-      join(here, "../../scripts/acceptance/quiet_crash.c"),
-      "-o",
-      guard,
-    ]);
-    runCommand("/usr/bin/clang", [
-      "-O2",
-      "-dynamiclib",
-      "-framework",
-      "Foundation",
-      join(here, "isolate.m"),
-      "-o",
-      isolate,
-    ]);
-    const bootstrap = join(temp, "bootstrap.gd");
-    copyFileSync(join(here, "bootstrap.gd"), bootstrap);
-    writeFileSync(
-      join(contents, "Resources/override.cfg"),
-      '[application]\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name="isolated-data"\n[autoload]\nModAcceptance="*' +
-        bootstrap +
-        '"\n',
-      { flag: "wx" },
-    );
-    const installedLoader = join(game, runtime, "libgdpatch_loader.dylib");
-    copyFileSync(loader, installedLoader);
+    const launch = prepareLaunch(temp, game, config, workspace, platform);
+    const loaderLog = join(dirname(mods), "output.log");
     let savedId;
     for (let i = 0; i < 1 + (cold ? repeats : 0); i++) {
       const phase = i ? "cold" : "initial",
         log = join(output, i + "-" + phase + ".log");
+      if (platform === "windows") requireWindowsSteamClosed();
+      if (existsSync(loaderLog)) unlinkSync(loaderLog);
+      const engineLog = join(output, i + "-" + phase + ".engine.log");
       const fd = openSync(log, "wx");
       let outcome;
       try {
         outcome = spawnSync(
-          "/bin/sh",
+          launch.command,
           [
-            "-c",
-            'ulimit -Sn 16384 || exit 125; export DYLD_INSERT_LIBRARIES="$AOTA_LIBRARIES"; exec "$@"',
-            "aota",
-            join(contents, "MacOS/Attack of the Astrals"),
+            ...launch.args,
             "--headless",
             "--disable-crash-handler",
             "--log-file",
-            join(temp, "engine-" + i + ".log"),
+            engineLog,
           ],
           {
             cwd: game,
+            windowsHide: true,
             stdio: ["ignore", fd, fd],
             timeout: 45000,
             killSignal: "SIGKILL",
             env: {
-              PATH: "/usr/bin:/bin",
-              HOME: home,
-              CFFIXED_USER_HOME: home,
-              TMPDIR: join(home, "tmp"),
-              LC_ALL: "en_US.UTF-8",
-              AOTA_TEST_HOME: home,
+              ...launch.env,
               AOTA_TEST_PHASE: phase,
-              AOTA_TEST_PROBE: i ? cold : probe,
-              AOTA_LIBRARIES: [guard, isolate, installedLoader].join(":"),
+              AOTA_TEST_PROBE: (i ? cold : probe).replaceAll("\\", "/"),
             },
           },
         );
       } finally {
         closeSync(fd);
       }
-      const text = readFileSync(log, "utf8");
-      console.log("Log: " + log);
+      const snapshot = join(output, i + "-" + phase + ".loader.log");
+      if (existsSync(loaderLog)) copyFileSync(loaderLog, snapshot);
+      // GUI exports may omit redirected stdout. Preserve ordering in the engine log.
+      const canonical =
+        platform === "windows" && existsSync(engineLog) ? engineLog : log;
+      console.log("Log: " + canonical);
+      const text = readFileSync(canonical, "utf8");
+      const secondaryText = canonical !== log ? readFileSync(log, "utf8") : "";
       for (const line of text
         .split(/\r?\n/)
         .filter((line) => /^(OBS |CHECK (RUN|PASS|FAIL))/.test(line)))
         console.log(line);
-      const runId = checkResult(text, outcome, phase, Boolean(cold), savedId);
+      const runId = checkResult(
+        text,
+        outcome,
+        phase,
+        Boolean(cold),
+        savedId,
+        platform,
+        secondaryText,
+      );
+      if (!existsSync(snapshot)) throw Error("Missing GDPatch startup log.");
+      const count = /Mods loaded! count=(\d+)/.exec(
+        readFileSync(snapshot, "utf8"),
+      )?.[1];
+      if (Number(count) !== values["with-mod"].length + 1)
+        throw Error("Unexpected GDPatch mod count. See " + snapshot);
       if (!i) savedId = runId;
     }
     console.log("PASS: Headless assertions completed.");
   } finally {
-    rmSync(temp, { recursive: true, force: true });
+    rmSync(temp, { recursive: true, force: true, maxRetries: 3 });
   }
 }
 

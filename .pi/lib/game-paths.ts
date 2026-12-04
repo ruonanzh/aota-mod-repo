@@ -37,6 +37,13 @@ function isPathMap(value: unknown): value is Record<string, string> {
   );
 }
 
+export function scopedPath(root: string, name: string): string {
+  if (typeof name !== "string" || name.split("/").some((part) => !part || part === "." || part === ".." || /[:\\\x00-\x1f]/.test(part))) {
+    throw new Error("INVALID_RUNTIME_CONFIG: expected a relative path in mod-repo.json.");
+  }
+  return join(root, name);
+}
+
 export function readModRepoConfig(cwd: string): ModRepoConfig {
   const file = join(cwd, "mod-repo.json");
   let config: ModRepoConfig;

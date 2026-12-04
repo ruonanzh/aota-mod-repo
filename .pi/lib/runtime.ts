@@ -4,7 +4,7 @@ import {
   openSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, type Stats,
 } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { checkGameDir, platformKey, readModRepoConfig, readState } from "./game-paths";
+import { checkGameDir, platformKey, readModRepoConfig, readState, scopedPath } from "./game-paths";
 import { checkSteamLaunchOption, configureMissingSteamOption, launcherOption } from "./runtime-steam";
 
 interface PlatformRuntime {
@@ -51,13 +51,6 @@ interface Issue {
 type FileState = { stat: Stats } | Issue;
 type RequiredItem = "loader" | "launcher" | "mods";
 type Inspection = Partial<Record<RequiredItem, Issue>>;
-
-function scopedPath(root: string, name: string): string {
-  if (typeof name !== "string" || name.split("/").some((part) => !part || part === "." || part === ".." || /[:\\\x00-\x1f]/.test(part))) {
-    throw new Error("INVALID_RUNTIME_CONFIG: expected a relative path in mod-repo.json.");
-  }
-  return join(root, name);
-}
 
 // lstat each owned component before reading or writing. The Steam library
 // itself may be linked, so callers first resolve the recorded game directory.

@@ -38,7 +38,7 @@ For example, a player asks which Champion receives the Guard Scroll. Use the mat
 
 ## Test the mod headlessly
 
-1. On Apple Silicon macOS, use the [runner instructions and probe examples](../../../tools/headless-test/README.md) after validation. Write the probe under `.preview/` in the mod directory.
+1. After validation, use the [runner instructions and probe examples](../../../tools/headless-test/README.md) on Apple Silicon macOS or a Windows test machine with Steam closed. Write the probe under `.preview/` in the mod directory.
 2. Exercise the game action the player would use. Check loading, the changed behavior, and an unaffected case.
 3. Run the command from the workspace root. Supply required dependencies with `--with-mod <mod_id>`.
 
