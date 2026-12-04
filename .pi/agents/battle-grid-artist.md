@@ -30,6 +30,15 @@ For example, Architect uses a 96 × 96 px canvas in build `27106769`.
 Its first idle frame has a 31 × 31 px visible silhouette, 575 occupied pixels and a lowest visible row of 81.
 Measure the chosen template for each assignment.
 
+Across the 12 original champions in this build, idle silhouettes span 26–38 px in height and occupy 315–661 pixels.
+These figures include visible equipment. Use the chosen template’s idle frames as the target for an ordinary champion.
+For Architect, all four idle frames are 28–31 px wide and 31–32 px high. They occupy 542–575 pixels and end at row 81.
+
+Place the template and candidate on the same tile origin at 1×, using their actual offsets.
+Keep the whole frame in both views. Independent cropping, centring or fitting can conceal scale and foot placement errors.
+Mark each planted foot and the shared ground line. Record visible bounds, pixel count and foot coordinates for both characters.
+If the body is too large or the feet miss the ground, correct the key pose before drawing more frames.
+
 ## Submit the key poses
 
 1. Draw the idle and release key poses facing screen lower left, the game’s `FORWARD_LEFT` direction.

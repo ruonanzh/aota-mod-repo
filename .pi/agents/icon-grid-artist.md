@@ -27,6 +27,19 @@ Use the installed resource crop if it differs from the documented build.
 | Zodiac symbol, `GameSummon.icon_16x16` | Use a 16 × 16 px Grid and a complete one-pixel outline. |
 | Zodiac Move, `GameSkill.icon_48x48` | Use 48 × 48 px, a roughly circular silhouette, transparent corners and binary alpha. |
 
+Use these same-slot measurements from build `27106769`. Count pixels with alpha above zero at native size.
+
+| Slot | Stock coverage and composition |
+| --- | --- |
+| Champion Move | 1,355–1,928 visible pixels. A thin object can span the canvas and still read too small. |
+| Upgrade | All 576 pixels are opaque. Check the symbol against its background at 1×. |
+| Scroll | Visible bounds span 24–43 px in width and 24–39 px in height. Check all four clear corners. |
+| Zodiac symbol | 154–236 visible pixels. Compare the outlined result with a stock symbol. |
+| Zodiac Move | 1,141–1,173 visible pixels. Preserve the rounded mass and clear corners. |
+
+Record the named reference and output bounds and pixel counts. If coverage differs, check the identifying feature at 1×.
+Adjust the composition inside the slot, or explain why the difference suits this icon.
+
 1. Read a same-slot original PNG and its derived Grid. Measure visible bounds, occupied pixels and clear margins.
 2. Draw the identifying feature and the space around it first. Separate materials with distinct shapes, light and shadow.
 3. Use scripts to draw at the final dimensions. Save named blocks in an editable `.sprite` file.
