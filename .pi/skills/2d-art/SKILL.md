@@ -13,7 +13,7 @@ For a mod change, follow the proposal and confirmation steps in [mod-creator](..
 For a new champion or Zodiac, start with the concept image that the player supplies or approves.
 If the player provides the intended design, use that image. If the intended image is unclear, ask which image to use.
 If the player needs a concept image, use `generate_concept_art` after the player approves the mod proposal.
-Describe the subject, silhouette, facing direction, clothing and identifying objects in the prompt.
+Describe the subject, silhouette, clothing and identifying objects. For a champion concept, request a three-quarter view facing screen right.
 Show the generated concept image to the player. Wait for approval before choosing the palette or drawing production assets.
 If generation is unavailable, ask the player for a concept image.
 
@@ -37,7 +37,7 @@ Animation entries also list the frames in playback order and give their timing.
 
 ### Draw on a pixel grid
 
-Draw new icons and battle animation frames on a pixel grid. Use the approved palette for the character.
+Use Grid for Move, Upgrade, Scroll and Zodiac icons and for champion battle frames. Use the approved palette for the character.
 Use finished player artwork directly when it already fits the requested field.
 
 One character represents one pixel. Declare the palette and draw a named block at the final dimensions.
@@ -50,7 +50,8 @@ node tools/art-grid/render.mjs <source.sprite> <block-name> <output.png>
 
 ### Make the large champion portrait
 
-Use the approved concept image as the source for a large champion portrait.
+The portrait artist checks the approved concept first. If the champion faces screen left, make a mirrored working copy.
+Keep the supplied image for provenance. Use the right-facing view for the portrait, face crop and small champion icon.
 Prepare a transparent crop with the same aspect ratio as the 172 × 212 px portrait.
 For loose workspace files, run the portrait converter from the workspace root.
 Pass the palette as a text file with one hex colour per line.
@@ -61,18 +62,41 @@ node tools/art-portrait/convert.mjs <portrait-crop.png> <palette.txt> <portrait.
 
 The converter uses `unfake` to reduce the image to the portrait canvas and apply the palette.
 Check the silhouette, edges and identifying features at native size. Correct the source crop if the framing hides a feature.
-Crop the face icon from the finished portrait. Draw the separate 16 × 16 px symbol on its own grid.
+Crop a 48 × 48 px face from the finished portrait. Record the crop coordinates and preserve the two identifying features.
+Use the face crop to make the small champion icon. Select an outline colour from the approved palette.
+
+```sh
+node tools/art-portrait/make-symbol.mjs <face.png> <palette.txt> "#RRGGBB" <symbol.png>
+```
+
+The tool reduces the face crop with `unfake`. Both small champion and Zodiac symbols require a complete one-pixel outline.
+Cover diagonal neighbours. Where a coloured pixel touches the canvas edge, use the outline colour on that pixel.
+If the outline joins two features or disappears against an edge, revise the upstream crop and render again.
 A finished portrait at the target size can use the same palette check without a reduction.
 
 ### Coordinate the artists
 
-For champion production, the lead agent prepares the portrait and reviews the key pose.
-When subagents are available, use the [Grid artist briefs](GRID-ARTISTS.md) for icons and battle animation.
-Give each artist the design record, facing direction, reference paths and the files to deliver.
+The lead agent owns the design record and reviews the key pose.
+When subagents are available, use the [artist briefs](GRID-ARTISTS.md) for the portrait, gameplay icons and battle animation.
+Give each artist the design record, facing for that asset, reference paths and deliverables.
 Include each asset's field, dimensions and transparency requirements.
 For animation, also supply the template champion, foot position, frame durations and release frame.
-Each Grid artist returns editable grid blocks and rendered images. The lead agent records the portrait, face crop and crop coordinates.
-Compare the portrait, small symbol and battle idle pose together before producing the remaining animation frames.
+The portrait artist returns the three derived images and their crop and outline settings.
+Grid artists return editable blocks and rendered images. The icon artist checks matching original PNGs and their derived grids.
+
+Render the small Zodiac icon from its Grid source with the same final outline pass.
+
+```sh
+node tools/art-portrait/make-symbol.mjs --zodiac <source.sprite> <block-name> <palette.txt> "#RRGGBB" <symbol.png>
+```
+
+Check both 16 × 16 px icons on light and dark backgrounds. Inspect each silhouette at the canvas boundary.
+For a binary-alpha reference without a grid, run the reference converter. Transparent cells preserve alpha and omit invisible RGB.
+
+```sh
+node tools/art-grid/from-png.mjs <sample.png> <sample.sprite>
+```
+Compare the right-facing static images and the lower-left battle pose before producing the remaining frames.
 Check the shared silhouette, feature colours and equipment position. For revisions, return the previous art and specific feedback to the same artist.
 
 For example, a shield-breaking Scroll could show one shield split by a visible gap.
@@ -84,7 +108,7 @@ These sizes come from Steam build `27106769`. If the installed resource differs,
 
 | Asset | Production and binding |
 | --- | --- |
-| Champion portrait and icons | Use a 172 × 212 px portrait for `portrait_large`. Crop the face for `icon_48x48`. Draw a separate 16 × 16 px symbol for `icon_16x16`. |
+| Champion portrait and icons | Use a 172 × 212 px portrait for `portrait_large`. Crop the face for `icon_48x48`. Reduce and outline the face crop for `icon_16x16`. |
 | Base Move | Bind a 48 × 48 px icon to `GameSkill.icon_48x48`. A replacement Move can reuse it. |
 | Upgrade | Original Upgrades use opaque 24 × 24 px squares in `icon_16x16`. Use the crop dimensions when drawing. |
 | Scroll | Bind a 48 × 48 px icon to `GameSpell.icon_48x48`. Original icons have transparent corners and use alpha values 0 and 255. |
@@ -96,6 +120,9 @@ See [champions](../../../docs/champions.md#portraits-and-icons), [Scrolls](../..
 
 ## Animate a champion
 
+Use an original isometric pose for perspective. In this game, `FORWARD_LEFT` maps to the lower-left side of a tile.
+Draw each base pose facing screen lower left. Preserve depth through the pose changes.
+Show foreshortening, visible top planes and overlapping limbs. A horizontal flip alone cannot produce this perspective.
 Choose an original champion with similar release timing. Use that champion’s frame dimensions, foot position, frame durations, offsets and loop settings as the starting point.
 Use one pose as the drawing reference for the costume, weapon hand and proportions across frames.
 
@@ -113,7 +140,7 @@ For a new champion, cover the seven clips that all original champions use.
 
 Set `release_register_frame` to the frame index where the champion visibly releases the Move. Frame indices start at zero. The Move script controls damage timing.
 For each additional clip, identify the event or script that plays it.
-The original champion scenes mirror their single-sided art. Check the weapon hand and offset in both directions.
+The original champion scenes use `FORWARD_LEFT` as the authored direction. The game mirrors the single-sided frames during right-facing playback. Check the weapon hand and offset in both directions.
 Build the runtime clips as Godot `SpriteFrames`. Use APNG samples to inspect the poses and timing.
 See [animation counts and triggers](../../../docs/champions.md#animation-inventory).
 

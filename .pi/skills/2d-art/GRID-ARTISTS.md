@@ -1,33 +1,47 @@
-# Dispatch Grid artwork
+# Dispatch champion artwork
 
-The lead agent makes the large champion portrait with the approved concept and palette.
-Use the following briefs when delegating Grid artwork. Replace each bracketed value with the current design decision or path.
+Give all three artists the approved concept, locked palette and identifying features.
+Replace each bracketed value with a decision or path from the design record.
+
+## Portrait artist
+
+> Open [approved concept]. Check facing from the face and equipment. Use a right-facing copy if the concept faces screen left.
+> Frame the head, shoulders and [identifying equipment] on a transparent 172:212 canvas.
+> Use [locked palette] and the portrait converter to produce the 172 × 212 px portrait.
+> Select a 48 × 48 px face crop from that portrait. Record its upper-left coordinates.
+> Use the symbol converter on the actual face crop. It reduces the face to 16 × 16 with unfake.
+> Use [palette outline colour] for the full one-pixel outline, including diagonal contacts and pixels at the canvas edge. Compare the symbol before and after outlining.
+> If [two priority features] merge, adjust the face crop or portrait framing. Rebuild the symbol from the revised face.
+> Return the concept orientation decision, portrait, face crop, outlined symbol, coordinates and conversion settings.
 
 ## Icon artist
 
-> Draw [requested icons] from [approved concept path]. Read [design record] and use only [palette path] plus transparency.
-> Use [reference paths] to check each slot's canvas and alpha.
-> For the smallest symbol, preserve [first identifying feature] and [second identifying feature].
-> Draw the small symbol first. Show the rendered PNG at native size and at integer zoom.
-> For each other icon, communicate [gameplay effect] with a distinct silhouette.
-> Render each named block from the editable Grid source.
-> Return the source, PNGs and a list of fields, pixel sizes and alpha checks.
+> Draw [base Move, Upgrade, Scroll or Zodiac icons] using [concept], [allowed colours] and [gameplay meaning].
+> For each slot, open a similar original PNG and its matching character grid.
+> Read the silhouette, outline width, material boundaries and highlight clusters at native size.
+> Use the PNG dimensions and alpha rules for that slot. Choose a different silhouette for each gameplay meaning.
+> Draw original Grid blocks. Compare your render beside the reference at native size and integer zoom.
+> Identify one detail that makes the subject recognisable. Explain any missing or merged detail and revise if needed.
+> For a small Zodiac symbol, run the full outline pass on the named Grid block before delivery.
+> Return the editable blocks, finished PNGs, reference paths and comparison. The portrait artist supplies the small champion icon.
 
-## Animation artist
+## Battle animation artist
 
-> Use [approved concept path], [design record] and [palette path]. Face [direction] and carry [equipment] on [side].
-> Use [template champion] for frame dimensions, foot position, offsets and timing.
-> Draw the idle key pose first. Return its editable Grid block and PNG for comparison with the portrait and small symbol.
-> Wait for the lead agent's comparison before drawing the remaining frames.
-> After approval, draw [clip names]. Keep the feet and equipment aligned through each pose.
-> Set the release frame to [visible action cue]. Check the clip at native size and check both facing directions.
-> Return the Grid source, sprite sheet, clip layout and playback preview.
-> Report the release frame index, time from clip start and any remaining visual differences.
+> Open [approved concept] and [original battle poses]. Use [palette] and [template champion].
+> Draw all seven base clips in the game's isometric view, facing screen lower left.
+> Show the top and two side planes where the form permits. Overlap the near and far limbs.
+> Place the far foot higher on the projected ground plane. Preserve the contact point on planted frames.
+> Return the idle key pose before drawing the other clips. Wait for the lead agent's review.
+> After approval, carry the same perspective through movement, casting, release, damage, mitigation and death.
+> Trace the near hand and [equipment] through the frames. Check depth, loop seams and unexplained jumps.
+> Set the release frame where [visible action cue] first appears. Check the mirrored playback direction.
+> Return the Grid source, sheet, clip layout, playback preview and a contact sheet for continuity review.
 
 ## Lead review
 
-1. View the portrait, small symbol and idle key pose together on the same background.
-2. Check the two priority features, palette roles, silhouette, equipment position and facing direction.
-3. If a feature is unclear, send the previous grid and one specific correction to its artist.
-4. After the key pose passes review, release the animation artist to complete the clips.
-5. Check the delivered pixels, atlas rectangles and frame timing. Test the intended game controls and an unaffected original.
+1. Compare the right-facing concept, portrait, face and outlined symbol with the lower-left battle key pose.
+2. Check the priority features at native size. Check the near and far planes in the battle pose.
+3. If a feature fails, give the previous version and a specific correction to its artist.
+4. Approve the key pose before commissioning the rest of the frames.
+5. Check each icon against its same-slot sample. Check movement continuity and the release cue in playback.
+6. Check the final resource bindings in the game and one unaffected original.
