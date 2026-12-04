@@ -38,9 +38,9 @@ test("the checkout ships three project art writers and resolves their private to
   assert.deepEqual(settings.packages, ["./vendor/pi-subagents"]);
   const profiles = join(root, ".pi/agents");
   const expected = {
-    "portrait-artist": "read, write, edit, bash, powershell, grep, find, ls, codemode, preview_aota_portrait",
-    "icon-grid-artist": "read, write, edit, bash, powershell, grep, find, ls, codemode, preview_aota_grid",
-    "battle-grid-artist": "read, write, edit, bash, powershell, grep, find, ls, codemode, preview_aota_grid",
+    "portrait-artist": "read, write, edit, bash, grep, codemode, preview_aota_portrait",
+    "icon-grid-artist": "read, write, edit, bash, grep, codemode, preview_aota_grid",
+    "battle-grid-artist": "read, write, edit, bash, grep, codemode, preview_aota_grid",
   };
   assert.deepEqual(
     readdirSync(profiles).sort(),

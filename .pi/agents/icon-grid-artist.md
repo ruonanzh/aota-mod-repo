@@ -1,7 +1,7 @@
 ---
 name: icon-grid-artist
 description: Draw and check a Move, Upgrade, Scroll or Zodiac icon as an AOTA character grid. Return the editable block.
-tools: read, write, edit, bash, powershell, grep, find, ls, codemode, preview_aota_grid
+tools: read, write, edit, bash, grep, codemode, preview_aota_grid
 subagentOnlyExtensions: ../lib/artist-preview.ts
 acceptanceRole: writer
 systemPromptMode: replace

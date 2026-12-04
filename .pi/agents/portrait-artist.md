@@ -1,7 +1,7 @@
 ---
 name: portrait-artist
 description: Choose and check a champion portrait crop, face crop and outlined symbol. Return the recipe for the caller to render.
-tools: read, write, edit, bash, powershell, grep, find, ls, codemode, preview_aota_portrait
+tools: read, write, edit, bash, grep, codemode, preview_aota_portrait
 subagentOnlyExtensions: ../lib/artist-preview.ts
 acceptanceRole: writer
 systemPromptMode: replace

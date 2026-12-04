@@ -105,15 +105,17 @@ function modelReply(body) {
   );
   assert(name, "Child did not receive its project profile");
   const tool = name === "portrait-artist" ? "preview_aota_portrait" : "preview_aota_grid";
-  assert(tools.includes("codemode"), "Artist lacks codemode: " + tools.join(", "));
+  const required = ["read", "write", "edit", "bash", "grep", tool];
+  assert.deepEqual(tools.toSorted(), [...required, "codemode"].sort(), "Unexpected direct tools for " + name);
   if (!history) {
-    const required = ["read", "write", "edit", "bash", "powershell", "grep", "find", "ls", tool];
     const path = `your_mods/sample/.preview/${name}.cjs`;
     const content = `console.log("ART_BUILT_${name}");`;
     const code = [
       "const names = ALL_TOOLS.map(t => t.name);",
       `const missing = ${JSON.stringify(required)}.filter(n => !names.includes(n));`,
       "if (missing.length) throw Error('Missing artist tools: ' + missing);",
+      "const removed = names.filter(n => ['powershell', 'find', 'ls'].includes(n));",
+      "if (removed.length) throw Error('Unexpected artist tools: ' + removed);",
       `await tools.write(${JSON.stringify({ path, content })});`,
       `text(await tools.bash(${JSON.stringify({ command: "node " + path })}));`,
     ].join("\n");
