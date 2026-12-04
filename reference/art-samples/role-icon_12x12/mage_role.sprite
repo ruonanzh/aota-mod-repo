@@ -1,0 +1,22 @@
+# mage_role: 12x12, reference crop.
+# Each key is a visible colour from the source PNG. Transparent RGB is omitted.
+palette mage_role
+  . = transparent
+  A = #000000
+  B = #b47b31
+  C = #884e06
+  D = #d0a867
+sprite mage_role 12x12
+  ..AAAAAA....
+  .ACBBBBCAAA.
+  ACBAAAAAADDA
+  AAABBBBBADDA
+  .ABBCAACBABA
+  .ACAAAAAAACA
+  AAACAAAACACA
+  ABBBBCCBBBCA
+  ABBABBBBABCA
+  .AADBBBBDACA
+  ..ACDDDDCACA
+  ...AAAAAA.AA
+end

@@ -6,17 +6,11 @@ import { promisify } from "node:util";
 import { decodePng, readPngSize } from "../../.pi/lib/art-png.ts";
 import { checkDimensions } from "../art-grid/grid.ts";
 
+import { executable, readPalette } from "./native.mjs";
+
 const run = promisify(execFile);
 const width = 172;
 const height = 212;
-
-function executable() {
-  const base = resolve(import.meta.dirname, "../../vendor/unfake");
-  if (process.env.UNFAKE_BIN) return resolve(process.env.UNFAKE_BIN);
-  if (process.platform === "darwin" && process.arch === "arm64") return join(base, "macos-arm64/unfake");
-  if (process.platform === "win32" && process.arch === "x64") return join(base, "windows-x64/unfake.exe");
-  throw new Error("Set UNFAKE_BIN to a native unfake executable for this platform.");
-}
 
 async function convert(args) {
   if (args.length !== 3) throw new Error("Usage: node tools/art-portrait/convert.mjs <portrait-crop.png> <palette.txt> <portrait.png>");
@@ -26,8 +20,7 @@ async function convert(args) {
   if (w < width || w * height !== h * width) {
     throw new Error(`Frame a transparent crop at the 172:212 aspect ratio, at least 172 x 212 px. Input is ${w} x ${h} px.`);
   }
-  const colors = (await readFile(palette, "utf8")).split(/\r?\n/).map((v) => v.trim().toLowerCase()).filter(Boolean);
-  if (!colors.length || colors.some((v) => !/^#[0-9a-f]{6}$/.test(v))) throw new Error("Use one #RRGGBB colour per line in the palette.");
+  const colors = await readPalette(palette);
   const allowed = new Set(colors);
   const binary = executable();
   const work = await mkdtemp(join(dirname(output), ".unfake-"));

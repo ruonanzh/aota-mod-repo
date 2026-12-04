@@ -1,0 +1,28 @@
+# summon_greed: 16x16, reference crop.
+# Each key is a visible colour from the source PNG. Transparent RGB is omitted.
+palette summon_greed
+  . = transparent
+  A = #000000
+  B = #afafbb
+  C = #5a0221
+  D = #db2424
+  E = #636374
+  F = #9a1919
+sprite summon_greed 16x16
+  .......AAAAAAAAA
+  .....AABBEADDBA.
+  ....AABDDBBDBA..
+  ...AABDCCDBABA..
+  ..ABABDCCDBCCCA.
+  ..ABDBBDDBAAACCA
+  .ABDDAEBBAA..ACA
+  AAAAAACAA..AAACA
+  ....ACA...ABABDA
+  ...ACA...ABBCDFA
+  ..ACA....AAAAAA.
+  ..ACA...........
+  ..ACCAAA.A......
+  ...ACCDBABA.....
+  ....AAFDCBBA....
+  ......AAAAAA....
+end

@@ -37,3 +37,23 @@ test("native portrait conversion preserves the approved palette, canvas and tran
   writeFileSync(source, encodeGridPng({width: 172, height: 212, rgba: Buffer.alloc(172*212*4, 255)}));
   assert.match(convert(source, join(work,"opaque.png")).stderr, /transparent background/);
 });
+
+test("the face crop produces a 16px symbol with exactly one exterior four-neighbour ring", { skip: !hostSupported }, (t) => {
+  const work = mkdtempSync(join(tmpdir(), "aota-symbol-"));
+  t.after(() => rmSync(work, { recursive: true, force: true }));
+  const face = join(work, "face.png"), palette = join(work, "palette.txt"), out = join(work, "small.png");
+  const rgba = Buffer.alloc(48 * 48 * 4);
+  for (let y=15; y<24; y++) for (let x=15; x<24; x++) rgba.set([240,184,82,255], 4*(y*48+x));
+  writeFileSync(face, encodeGridPng({width:48, height:48, rgba}));
+  writeFileSync(palette, "#111412\n#f0b852\n");
+  const run = () => spawnSync(process.execPath, [resolve(import.meta.dirname, "../tools/art-portrait/make-symbol.mjs"), face, palette, "#111412", out], {encoding:"utf8"});
+  const success = run(); assert.equal(success.status, 0, success.stderr);
+  const bytes = readFileSync(out), img = decodePng(bytes);
+  assert.deepEqual([img.width,img.height],[16,16]);
+  const at = (x,y) => [...img.rgba.subarray((16*y+x)*4,(16*y+x)*4+4)];
+  assert.deepEqual(at(5,5), [240,184,82,255]);
+  assert.deepEqual(at(4,5), [17,20,18,255]);
+  assert.deepEqual(at(4,4), [0,0,0,0]);
+  assert.match(success.stdout, /12 exterior outline pixels/);
+  assert.notEqual(run().status, 0);assert.deepEqual(readFileSync(out), bytes);
+});

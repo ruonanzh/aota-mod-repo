@@ -1,0 +1,33 @@
+# bastion_job: 16x16, reference crop.
+# Each key is a visible colour from the source PNG. Transparent RGB is omitted.
+palette bastion_job
+  . = transparent
+  A = #000000
+  B = #271707
+  C = #fddcaa
+  D = #dc8118
+  E = #a85910
+  F = #fbaa28
+  G = #fede86
+  H = #592d17
+  I = #149fb8
+  J = #fcf1e4
+  K = #34ceea
+sprite bastion_job 16x16
+  ....AAAAAAAAAA..
+  ..AAEEDFFGGGFA..
+  ..ADEDFFFGGGFEA.
+  ..ADEDFFFGIKFFA.
+  .ADDEDFAAAIIAAA.
+  .ADEDDEDJAEGJAA.
+  .ADECCEDDDEGEEFA
+  .ADCCDDDHBBBHEFA
+  AECCCEDHBBBBBHBA
+  ADCCCHEBBBEEBBBA
+  AFCCCBHBBHBBHBBA
+  ACCCCBBBBBBBBBBA
+  ACCCCDBBBBBBBBBA
+  ACCCCFBBBBBBBBBA
+  ACCCCCBBBBBBBBBA
+  AAAAAAAAAAAAAAA.
+end

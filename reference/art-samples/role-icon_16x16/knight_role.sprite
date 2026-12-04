@@ -1,0 +1,26 @@
+# knight_role: 16x16, reference crop.
+# Each key is a visible colour from the source PNG. Transparent RGB is omitted.
+palette knight_role
+  . = transparent
+  A = #000000
+  B = #b47b31
+  C = #d0a867
+  D = #884e06
+sprite knight_role 16x16
+  ......AAAA......
+  .....ABBBBA...AA
+  ....ABBCCBBA.ACA
+  ....ABBCCBBA.ACA
+  ....ABAAAABA.ACA
+  ....ABDAADBAABCA
+  ....AABAABAAACBA
+  AAAAADAAAAADACA.
+  ACCCCADDDDAADCA.
+  ACBBCCABBBDBADA.
+  ACBBCCABBBADBADA
+  ACCCCADBBBBAAAAA
+  .ACCADBDDBBDA...
+  ..AADBBAABBBA...
+  ...ABBDAADBBA...
+  ....AAA..AAA....
+end

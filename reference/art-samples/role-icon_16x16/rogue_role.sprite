@@ -1,0 +1,26 @@
+# rogue_role: 15x16, reference crop.
+# Each key is a visible colour from the source PNG. Transparent RGB is omitted.
+palette rogue_role
+  . = transparent
+  A = #000000
+  B = #b47b31
+  C = #884e06
+  D = #d0a867
+sprite rogue_role 15x16
+  .....AAA...AA..
+  ....ACBBAAADA..
+  ....ABBBADDA...
+  ...ACBBCDDACA..
+  ..AABBBBBBCAAAA
+  .ABBBBBAAAAAADA
+  .AAAAAAACAAADA.
+  ...AAACCAAADA..
+  ...ABBAAAADAA..
+  ..ACBBBABDACCA.
+  .ACBBBBBABACCA.
+  ABBBBBBBAACAA..
+  ACBBBBBACCCA...
+  AACBBCACACA....
+  ..AAAACCAA.....
+  ......AA.......
+end

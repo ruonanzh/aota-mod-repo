@@ -3,6 +3,10 @@
 These 153 samples come from the macOS game pack for version 1.0.11, Steam build `27106769`, pack index `89f19763c51f619e`.
 The tables group the samples by use. Categories contain up to three examples from this build.
 
+The 48 champion, role, Upgrade, Scroll, level and Zodiac icon samples have matching `.sprite` files beside their PNGs.
+For example, compare the [Earthquake PNG](scroll-champion/spell_earthquake.png) with its [pixel grid](scroll-champion/spell_earthquake.sprite).
+Each grid preserves the source's visible RGB values and alpha mask. A transparent grid cell omits the source PNG's invisible RGB.
+
 See the [champion guide](../../docs/champions.md), [Scroll guide](../../docs/scrolls.md), and [Zodiac guide](../../docs/zodiacs.md) for bindings and production sizes.
 The [source manifest](sources.json) lists the original resource, texture, crop, pixel dimensions and SHA-256 for each sample.
 Crop coordinates start at the upper-left corner and list x, y, width and height.
