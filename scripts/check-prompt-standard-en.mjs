@@ -56,7 +56,7 @@ const collect = () => {
     }
   };
 
-  for (const dir of ["docs", ".pi/skills", ".pi/prompts", "reference"]) {
+  for (const dir of ["docs", ".pi/agents", ".pi/skills", ".pi/prompts", "reference"]) {
     const path = join(root, dir);
     if (existsSync(path)) walk(path);
   }

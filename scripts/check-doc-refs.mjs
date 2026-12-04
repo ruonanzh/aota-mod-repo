@@ -14,6 +14,8 @@ const REPO_TOP_DIRS = ["docs", "scripts", "reference", "editors", ".pi", "vendor
 const problems = [];
 const files = [];
 (function walk(dir) {
+  // The donor package documents its own project-root paths.
+  if (dir === join(root, ".pi", "vendor", "pi-subagents")) return;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory()) {
       if (SKIP_DIRS.has(entry.name)) continue;

@@ -27,3 +27,13 @@ A pass requires a zero process exit, the handler startup marker, and each exact 
 The process-local handler records a caught fatal signal and exits with status 128 plus the signal number. On macOS SIGSEGV produces 139. This path preserves the log without producing a native crash backtrace. Use a separate diagnostic run when a backtrace is required. The handler covers the registered signals after it loads. Startup dialogs from Steam, macOS authorization, and vendor dialogs require separate checks. Run a visible acceptance test for layout and real input.
 
 The acceptance runner checks the supplied probe markers and child exit code. Use separate probes for installation, save recovery, and visible input.
+
+## Project art subagents
+
+Run `node scripts/acceptance/art-subagents.mjs` from the workspace root. The default host is the sibling Pi Desktop checkout's installed Pi SDK.
+Pass the SDK package directory as the first argument to use another compatible host.
+
+The check copies the project configuration into a temporary workspace and uses an empty agent directory.
+It starts a model fixture on a loopback port. Pi loads the project package and dispatches all three profiles in a single foreground batch.
+The check exercises each private preview tool, checks the child tool lists and reads the ordered receipt in the parent.
+It also checks the model-only boundary for direct dispatch while codemode is enabled.

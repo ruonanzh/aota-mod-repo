@@ -77,7 +77,9 @@ A finished portrait at the target size can use the same palette check without a 
 ### Coordinate the artists
 
 The lead agent owns the design record and reviews the key pose.
-When subagents are available, use the [artist briefs](GRID-ARTISTS.md) for the portrait, gameplay icons and battle animation.
+For new or revised art, call `subagent` with the named profile in the [dispatch guide](GRID-ARTISTS.md).
+The artists return their work in foreground receipts. The parent saves files, runs the production tools and checks the results.
+If dispatch fails, report the reason. Retry after resolving the cause.
 Give each artist the design record, facing for that asset, reference paths and deliverables.
 Include each asset's field, dimensions and transparency requirements.
 For animation, also supply the template champion, foot position, frame durations and release frame.
