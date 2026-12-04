@@ -22,29 +22,28 @@ List each palette colour in hex and name its use. Identify the features that mus
 Give every artist the same concept image, palette and feature list.
 For an individual asset that uses an existing approved design, reuse that design record.
 
-## Dispatch new or revised art
+## Dispatch AOTA artists
 
 After design approval, the lead agent must call the project `subagent` tool directly for each applicable art task.
 Artists follow their assigned profiles. They preview art and return their results in foreground receipts.
 The lead agent writes the files and checks the results.
 
-| When the request needs | Dispatch | Ask the artist to return |
-| --- | --- | --- |
-| A champion portrait, face crop or small champion symbol | `portrait-artist` | The right-facing portrait crop, face crop coordinates, palette and outline colour. |
-| A Move, Upgrade, Scroll or Zodiac icon | `icon-grid-artist` | The named Grid block, original reference path and findings from the native-size preview. |
-| A champion battle pose or clip | `battle-grid-artist` | The lower-left isometric frame grids, frame durations and release cue where applicable. |
+| Asset | Profile | Include in the task | Expected receipt |
+| --- | --- | --- | --- |
+| Champion portrait, face crop or small champion symbol | [portrait-artist](../../agents/portrait-artist.md) | Concept and palette paths, facing direction and the two priority features. | Right-facing portrait crop, face coordinates, palette and outline colour. |
+| Move, Upgrade, Scroll or Zodiac icon | [icon-grid-artist](../../agents/icon-grid-artist.md) | Resource field, gameplay meaning, matching reference PNG and grid, and output block name. | Complete named Grid block, reference path and native-size preview findings. |
+| Champion battle pose or clip | [battle-grid-artist](../../agents/battle-grid-artist.md) | Template champion, equipment hand, foot position, offsets, frame timing and requested frames. | Lower-left isometric frame grids, frame durations, loop settings and the release cue where applicable. |
 
-1. Supply the design record, reference paths, resource field, dimensions, alpha requirements and facing direction.
-2. For battle art, also supply the template champion, foot position, frame timing and release cue.
-3. For one assignment, call `subagent` with `agent` and `task`. Independent assignments can share one `tasks` call.
-4. For a new champion, request only the idle key pose from `battle-grid-artist` in the first batch.
-5. Render the returned portrait recipe and Grid blocks.
-6. Compare the four right-facing static images with the lower-left idle pose. Check the priority features, colours, silhouette and equipment hand.
-7. After the key pose passes review, dispatch the remaining clips to `battle-grid-artist` in manageable frame blocks.
+1. Give each artist the approved design record, reference paths, resource field, dimensions and alpha requirements.
+2. For one assignment, call `subagent` with `agent` and `task`.
+3. For a new champion, batch the independent portrait, gameplay icon and idle key pose requests with `tasks`.
+4. Save the portrait recipe. Render the static images and returned grids at native size.
+5. Compare the four right-facing static images with the lower-left idle pose. Check the priority features, colours, silhouette and equipment hand.
+6. After the key pose passes review, dispatch the remaining clips to `battle-grid-artist`. Request long clips in bounded frame blocks.
+7. Assemble the returned frames into the sprite sheet. Check the sheet and release timing in the game.
 
 For a revision, send the previous work and specific feedback to the same profile.
 If dispatch fails, report the reason. Retry after resolving the cause.
-See the [artist profiles and handoff details](GRID-ARTISTS.md).
 
 ## Choose a reference
 
