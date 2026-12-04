@@ -64,7 +64,7 @@ Animation entries also list the frames in playback order and give their timing.
 Use Grid for Move, Upgrade, Scroll and Zodiac icons and for champion battle frames. Use the approved palette for the character.
 Use finished player artwork directly when it already fits the requested field.
 
-One character represents one pixel. Declare the palette and draw a named block at the final dimensions.
+Before drawing or revising a Grid asset, read the [AOTA Grid format](GRID.md). Draw the named block at the final dimensions.
 Keep the editable `.sprite` file in the bound mod directory's `.preview/` directory.
 Render each block from the workspace root. Use an existing output directory.
 
