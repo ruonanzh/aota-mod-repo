@@ -17,6 +17,21 @@ Use this skill for a new champion's portrait set or a revision to that set. For 
 
 See the [champion art measurements](../../../docs/champions.md#portraits-and-icons) and [original samples](../../../reference/art-samples/README.md).
 
+## Fill in the examples
+
+Replace every value in angle brackets before calling a tool. Use workspace-relative paths for files in the bound mod directory.
+
+| Placeholder | Value |
+| --- | --- |
+| `your_mods/<mod_directory_name>` | The bound mod directory |
+| `<player_reference_png>` | The path to the player's reference PNG |
+| `<approved_concept_png>` | The path returned for the approved concept, or the path to the approved player PNG |
+| `<concept_preview_name>`, `<portrait_preview_name>`, `<face_preview_name>`, `<symbol_preview_name>` | A new preview name for each output |
+| `<original_portrait_id>`, `<reference_canvas>`, `<pixel_block_size>` | The ID, canvas dimensions and block size reported by `action=refs` |
+| `<portrait_png>`, `<face_icon_png>` | The PNG paths returned by the portrait and face calls |
+
+Replace the example subject text with the player's subject. Copy the fixed concept prompt text as written.
+
 ## Establish the concept
 
 If the player supplies an approved concept, use it as the concept. For a new concept, use the player's description, reference image, or both. Record the champion's silhouette, face, clothing, equipment and two features that must survive at icon size.
@@ -59,9 +74,9 @@ The following examples show the subject text. Append the fixed text to each subj
 {
   "action": "generate",
   "type": "concept",
-  "modDir": "your_mods/silhouette_tailor",
-  "name": "tailor-from-guide",
-  "playerRef": "your_mods/silhouette_tailor/.preview/coat-and-mask.png",
+  "modDir": "your_mods/<mod_directory_name>",
+  "name": "<concept_preview_name>",
+  "playerRef": "<player_reference_png>",
   "prompt": "Keep the short dark hair, ivory half-mask and high-collared coat from image 1. Add silver shears and one teal thread. Draw one champion in a 2D cartoon style with simple shapes, a clear silhouette and flat colors. Frame the champion from the waist up in three-quarter view. Turn the face and torso toward the right edge of the image. Center the champion within the middle 75% of the canvas width and the middle 80% of its height. Keep the whole head and both shoulders visible. Show enough torso below the shoulders for a portrait crop. Keep equipment close to the body. The background must be fully transparent, including all empty space around the champion and equipment."
 }
 ```
@@ -73,7 +88,18 @@ The following examples show the subject text. Append the fixed text to each subj
 3. Record the palette in `.preview/palette.txt` with one `#RRGGBB` value per line.
 4. Use that palette for the portrait and both icons. Reserve `#000000` for the symbol's required outer stroke.
 
-For the tailor example, navy carries the coat, ivory identifies the mask, silver separates the shears, brass marks the spool, and teal accents the thread. Use the values in the portrait example below.
+For the tailor example, navy carries the coat, ivory identifies the mask, silver separates the shears, brass marks the spool, and teal accents the thread. This example palette is for the tailor. Record the chosen champion palette in the file used by the calls below.
+
+```text
+#0F141C
+#2A3142
+#3D4A63
+#8A97A8
+#D8E3EA
+#E9E2D6
+#C9A26B
+#7FD6C8
+```
 
 ## Generate the in-game portrait
 
@@ -99,13 +125,13 @@ The same prompt structure applies to a generated concept and a player-supplied c
 {
   "action": "generate",
   "type": "champion_portrait",
-  "modDir": "your_mods/silhouette_tailor",
-  "name": "portrait",
-  "reference": "BASTION_JOB",
-  "playerRef": "your_mods/silhouette_tailor/.preview/concept.png",
-  "palette": ["#0F141C", "#2A3142", "#3D4A63", "#8A97A8", "#D8E3EA", "#E9E2D6", "#C9A26B", "#7FD6C8"],
+  "modDir": "your_mods/<mod_directory_name>",
+  "name": "<portrait_preview_name>",
+  "reference": "<original_portrait_id>",
+  "playerRef": "<approved_concept_png>",
+  "palette": "your_mods/<mod_directory_name>/.preview/palette.txt",
   "chromaKey": "#FF00FF",
-  "prompt": "Draw the masked tailor from image 3 for Attack of the Astrals. Keep the ivory half-mask and silver shears. Match the game pixel grain and framing in image 1. Use only the colors in image 2. Use the 1152x1536 canvas with flat 6x6 pixel blocks. Face screen right in three-quarter view. Keep the head clear and bring the coat to the bottom of the portrait area. Use #FF00FF for the empty background."
+  "prompt": "Draw the masked tailor from image 3 for Attack of the Astrals. Keep the ivory half-mask and silver shears. Match the game pixel grain and framing in image 1. Use only the colors in image 2. Use the <reference_canvas> canvas with flat <pixel_block_size> pixel blocks. Face screen right in three-quarter view. Keep the head clear and bring the coat to the bottom of the portrait area. Use #FF00FF for the empty background."
 }
 ```
 
@@ -128,11 +154,11 @@ For example, if the chosen face starts at `(42, 43)`, use the following calls. R
 {
   "action": "process",
   "type": "champion_face",
-  "modDir": "your_mods/silhouette_tailor",
-  "name": "face",
-  "source": "your_mods/silhouette_tailor/.preview/static-art-portrait/asset.png",
+  "modDir": "your_mods/<mod_directory_name>",
+  "name": "<face_preview_name>",
+  "source": "<portrait_png>",
   "crop": [42, 43, 48, 48],
-  "palette": "your_mods/silhouette_tailor/.preview/palette.txt"
+  "palette": "your_mods/<mod_directory_name>/.preview/palette.txt"
 }
 ```
 
@@ -140,10 +166,10 @@ For example, if the chosen face starts at `(42, 43)`, use the following calls. R
 {
   "action": "process",
   "type": "champion_symbol",
-  "modDir": "your_mods/silhouette_tailor",
-  "name": "symbol",
-  "source": "your_mods/silhouette_tailor/.preview/static-art-face/asset.png",
-  "palette": "your_mods/silhouette_tailor/.preview/palette.txt"
+  "modDir": "your_mods/<mod_directory_name>",
+  "name": "<symbol_preview_name>",
+  "source": "<face_icon_png>",
+  "palette": "your_mods/<mod_directory_name>/.preview/palette.txt"
 }
 ```
 
