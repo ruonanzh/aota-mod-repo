@@ -21,7 +21,7 @@ See the [champion art measurements](../../../docs/champions.md#portraits-and-ico
 
 If the player supplies an approved concept, use it as the concept. For a new concept, use the player's description, reference image, or both. Record the champion's silhouette, face, clothing, equipment and two features that must survive at icon size.
 
-Call `generate_2d_asset` with `action=generate` and `type=concept`. When the player supplies a reference PNG, pass it as `identity`. Show the full-size concept PNG for approval. Use the approved PNG as the identity reference for the in-game portrait.
+Call `generate_2d_asset` with `action=generate` and `type=concept`. When the player supplies a reference PNG, pass it as `playerRef`. Show the full-size concept PNG for approval. Use the approved concept as the reference for the in-game portrait.
 
 ### Build the concept prompt
 
@@ -61,7 +61,7 @@ The following examples show the subject text. Append the fixed text to each subj
   "type": "concept",
   "modDir": "your_mods/silhouette_tailor",
   "name": "tailor-from-guide",
-  "identity": "your_mods/silhouette_tailor/.preview/coat-and-mask.png",
+  "playerRef": "your_mods/silhouette_tailor/.preview/coat-and-mask.png",
   "prompt": "Keep the short dark hair, ivory half-mask and high-collared coat from image 1. Add silver shears and one teal thread. Draw one champion in a 2D cartoon style with simple shapes, a clear silhouette and flat colors. Frame the champion from the waist up in three-quarter view. Turn the face and torso toward the right edge of the image. Center the champion within the middle 75% of the canvas width and the middle 80% of its height. Keep the whole head and both shoulders visible. Show enough torso below the shoulders for a portrait crop. Keep equipment close to the body. The background must be fully transparent, including all empty space around the champion and equipment."
 }
 ```
@@ -79,7 +79,7 @@ For the tailor example, navy carries the coat, ivory identifies the mask, silver
 
 1. Call `generate_2d_asset` with `action=refs` and `type=champion_portrait` to choose a comparable original portrait.
 2. Use the chosen original for framing, pixel grain and light and shadow clusters.
-3. Call `action=generate` with the approved concept as `identity` and the champion palette as `palette`.
+3. Call `action=generate` with the approved concept as `playerRef` and the champion palette as `palette`.
 4. If the player supplies an approved portrait, use `action=check` or `action=process` on that PNG.
 5. Inspect the 172 × 212 portrait at native size. Keep the face clear, the background transparent and the silhouette reaching the bottom edge.
 
@@ -102,7 +102,7 @@ The same prompt structure applies to a generated concept and a player-supplied c
   "modDir": "your_mods/silhouette_tailor",
   "name": "portrait",
   "reference": "BASTION_JOB",
-  "identity": "your_mods/silhouette_tailor/.preview/concept.png",
+  "playerRef": "your_mods/silhouette_tailor/.preview/concept.png",
   "palette": ["#0F141C", "#2A3142", "#3D4A63", "#8A97A8", "#D8E3EA", "#E9E2D6", "#C9A26B", "#7FD6C8"],
   "chromaKey": "#FF00FF",
   "prompt": "Draw the masked tailor from image 3 for Attack of the Astrals. Keep the ivory half-mask and silver shears. Match the game pixel grain and framing in image 1. Use only the colors in image 2. Use the 1152x1536 canvas with flat 6x6 pixel blocks. Face screen right in three-quarter view. Keep the head clear and bring the coat to the bottom of the portrait area. Use #FF00FF for the empty background."

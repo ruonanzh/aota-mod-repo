@@ -30,7 +30,7 @@ export type BattleArtParams = {
   prompt?: string;
   palette?: string | readonly string[];
   chromaKey?: string;
-  identity?: string;
+  playerRef?: string;
   source?: string;
   sources?: readonly string[];
   clips?: readonly string[];
@@ -210,8 +210,8 @@ async function prepareGeneration(workspace: string, mod: string, params: BattleA
   if (!params.prompt?.trim() || Buffer.byteLength(params.prompt) > MAX_METADATA_BYTES / 2) throw new Error("INVALID_PROMPT");
   const page = await pageOf(catalog, params.template, params.page);
   const recipe = getRecipe(workspace, mod, params, page);
-  const identity = params.identity === undefined ? undefined
-    : prepareImage(readRequired(workspace, modFile(workspace, mod, params.identity, ".png"), MAX_REFERENCE_BYTES));
+  const identity = params.playerRef === undefined ? undefined
+    : prepareImage(readRequired(workspace, modFile(workspace, mod, params.playerRef, ".png"), MAX_REFERENCE_BYTES));
   const files = [
     { name: "template.png", bytes: page.png },
     { name: "palette.txt", bytes: Buffer.from(recipe.palette.join("\n") + "\n") },
@@ -264,7 +264,7 @@ function generate(
   const { taskId } = params;
   if (taskId !== undefined && !validMeshyTaskId(taskId)) throw new Error("INVALID_TASK_ID");
   if (params.source !== undefined) throw new Error("INVALID_GENERATE_SOURCE");
-  if (taskId && [params.prompt, params.palette, params.chromaKey, params.identity].some(value => value !== undefined)) {
+  if (taskId && [params.prompt, params.palette, params.chromaKey, params.playerRef].some(value => value !== undefined)) {
     throw new Error("INVALID_RESUME_OPTIONS");
   }
   return runPaidArtJob({
@@ -457,7 +457,7 @@ export async function runBattleArtTool(
   if (params.type !== "battle") throw new Error("INVALID_TYPE");
   if ((params.action !== "assemble" && params.sources !== undefined) ||
     (params.action !== "assemble" && params.action !== "refs" && params.clips !== undefined) ||
-    (params.action !== "generate" && [params.taskId, params.prompt, params.identity].some(value => value !== undefined)) ||
+    (params.action !== "generate" && [params.taskId, params.prompt, params.playerRef].some(value => value !== undefined)) ||
     (params.action === "assemble" && [params.source, params.page, params.palette, params.chromaKey].some(value => value !== undefined)) ||
     (params.action === "check" && [params.palette, params.chromaKey].some(value => value !== undefined))) {
     throw new Error("INVALID_BATTLE_OPTIONS");

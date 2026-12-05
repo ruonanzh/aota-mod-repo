@@ -26,7 +26,7 @@ export type StaticArtParams = Options & {
   prompt?: string;
   palette?: string | readonly string[];
   source?: string;
-  identity?: string;
+  playerRef?: string;
   reference?: string;
   taskId?: string;
 };
@@ -109,7 +109,8 @@ async function prepareGeneration(workspace: string, mod: string, params: StaticA
   if (spec.needsStyleReference && !recipe.palette) throw new Error("PALETTE_REQUIRED");
   const grid = style && prepareStaticReference(style, spec.canvas);
   const swatch = recipe.palette && createPaletteSwatch(recipe.palette);
-  const identity = params.identity && prepareImage(readRequired(workspace, modFile(workspace, mod, params.identity, ".png"), MAX_REFERENCE_BYTES));
+  const identity = params.playerRef === undefined ? undefined
+    : prepareImage(readRequired(workspace, modFile(workspace, mod, params.playerRef, ".png"), MAX_REFERENCE_BYTES));
   const uploads = [grid?.png, swatch, identity].filter((bytes): bytes is Buffer => Buffer.isBuffer(bytes)).map(imageUri);
   const geometry = grid && recipe.crop === undefined && recipe.scale === undefined &&
     grid.geometry.size.every((value, index) => value === spec.size[index]) ? grid.geometry : undefined;
@@ -182,7 +183,7 @@ async function generate(
   const { taskId, type } = params;
   if (taskId !== undefined && !validMeshyTaskId(taskId)) throw new Error("INVALID_TASK_ID");
   if (taskId && [params.prompt, params.palette, params.size, params.crop, params.scale, params.outline,
-    params.chromaKey, params.identity, params.reference].some((value) => value !== undefined)) throw new Error("INVALID_RESUME_OPTIONS");
+    params.chromaKey, params.playerRef, params.reference].some((value) => value !== undefined)) throw new Error("INVALID_RESUME_OPTIONS");
   if (params.source !== undefined) throw new Error("INVALID_GENERATE_SOURCE");
   return runPaidArtJob({
     pi, ctx, workspace, job, taskId, signal, dialog,

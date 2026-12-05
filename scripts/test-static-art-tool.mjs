@@ -136,7 +136,7 @@ test("same-slot reference and independent palette enter Meshy in order, then per
   events.onConfirm = () => writeFileSync(join(root, modDir, "palette.txt"), "#123456\n");
   events.raw = opaqueSquare;
   const prompt = "Match grain in image 1 and colors in image 2. Show the character in image 3.";
-  const done = await call({ action: "generate", name: "chivalry", type: "upgrade", reference: reference.id, palette: `${modDir}/palette.txt`, identity: `${modDir}/identity.png`, prompt });
+  const done = await call({ action: "generate", name: "chivalry", type: "upgrade", reference: reference.id, palette: `${modDir}/palette.txt`, playerRef: `${modDir}/identity.png`, prompt });
   assert.equal(done.ok, true);
   const [post] = events.posts;
   assert.equal(post.url, "https://api.meshy.cn/openapi/v2/image-to-image");
@@ -171,8 +171,8 @@ test("helper, wrong bindings, traversal, symbolic links and declined credits pro
   mkdirSync(join(root, "your_mods/other"));
   await assert.rejects(call({ ...params, modDir: "your_mods/other" }), /WRONG_MOD/);
   await assert.rejects(call({ ...params, name: "../escape" }), /INVALID_NAME/);
-  await assert.rejects(call({ ...params, identity: `${modDir}/../../outside/source.png` }), /INVALID_PATH/);
-  await assert.rejects(call({ ...params, identity: join(outside, "source.png") }), /INVALID_PATH/);
+  await assert.rejects(call({ ...params, playerRef: `${modDir}/../../outside/source.png` }), /INVALID_PATH/);
+  await assert.rejects(call({ ...params, playerRef: join(outside, "source.png") }), /INVALID_PATH/);
   symlinkSync(outside, join(root, modDir, ".preview"), "junction");
   await assert.rejects(call(params), /INVALID_PATH/);
   await assert.rejects(call({ action: "check", source: `${modDir}/.preview/source.png` }), /INVALID_PATH/);

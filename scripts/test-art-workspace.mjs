@@ -26,7 +26,11 @@ test("the trusted workspace exposes direct art tools without loading project art
     const names = session.getActiveToolNames();
     assert(names.includes("generate_2d_asset"));
     assert(names.includes("generate_concept_art"));
-    const registered = session.getAllTools().map(tool => tool.name);
+    const definitions = session.getAllTools();
+    const referenceParams = definitions.find(tool => tool.name === "generate_2d_asset").parameters.properties;
+    assert.equal(referenceParams.playerRef.type, "string");
+    assert.equal(Object.hasOwn(referenceParams, "identity"), false);
+    const registered = definitions.map(tool => tool.name);
     assert.equal(registered.includes("subagent"), false);
     assert.deepEqual(registered.filter(name => name.startsWith("preview_aota_")), []);
     const art = session.agent.state.tools.find(tool => tool.name === "generate_2d_asset");

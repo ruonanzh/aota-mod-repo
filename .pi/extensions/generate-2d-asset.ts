@@ -128,7 +128,7 @@ export default function artTool(pi: ExtensionAPI) {
       prompt: Type.Optional(Type.String()),
       palette: Type.Optional(Type.Union([Type.String(), Type.Array(Type.String())])),
       source: Type.Optional(Type.String()),
-      identity: Type.Optional(Type.String()),
+      playerRef: Type.Optional(Type.String()),
       reference: Type.Optional(Type.String()),
       taskId: Type.Optional(Type.String()),
       size: Type.Optional(Type.Array(Type.Integer({ minimum: 1 }), { minItems: 2, maxItems: 2 })),
@@ -137,7 +137,14 @@ export default function artTool(pi: ExtensionAPI) {
       outline: Type.Optional(Type.String()),
       chromaKey: Type.Optional(Type.String()),
     }),
-    async execute(_callId, params, signal, _update, ctx) {
+    async execute(_callId, input, signal, _update, ctx) {
+      // Pi preserves extra arguments from older callers. Keep the old key out of the published schema.
+      const { identity, ...fields } = input as typeof input & { identity?: unknown };
+      if (identity !== undefined && (typeof identity !== "string" ||
+        (fields.playerRef !== undefined && fields.playerRef !== identity))) {
+        throw new Error("INVALID_PLAYER_REF");
+      }
+      const params = { ...fields, playerRef: fields.playerRef ?? identity };
       if (params.type === "concept") {
         const unsupported = [params.template, params.page, params.sources, params.clips, params.source,
           params.reference, params.palette, params.size, params.crop, params.scale, params.outline, params.chromaKey];

@@ -92,14 +92,14 @@ test("a battle reference directory cannot redirect the uploaded template through
   await assert.rejects(loadBattlePage(root, "gladiator", 0), /INVALID_PATH/);
 });
 
-test("paid generation sends the template before identity and resumes by receipt without another POST", async (t) => {
+test("paid generation sends the template before the player reference and resumes by receipt without another POST", async (t) => {
   const { call, root, events, settings } = await fixture(t);
   const { reference } = await call({ action: "refs", template: "gladiator", page: 0 });
   const catalog = await loadBattleCatalog(repository);
   events.raw = makeRaw(catalog, "gladiator", 0);
-  const identity = `${modDir}/identity.png`;
+  const playerRef = `${modDir}/identity.png`;
   const identityBytes = encodePng({ width: 48, height: 48, rgba: Buffer.alloc(48 * 48 * 4, 255) });
-  writeFileSync(join(root, identity), identityBytes);
+  writeFileSync(join(root, playerRef), identityBytes);
   const cancel = new AbortController();
   events.onStatus = () => cancel.abort();
   const requestPrompt = [
@@ -107,7 +107,7 @@ test("paid generation sends the template before identity and resumes by receipt 
     "Match all six poses, their size and foot placement.",
     "Use flat clusters of these colors: #102030, #D0E0F0. Use #FF00FF for the background.",
   ].join("\n\n");
-  const params = { action: "generate", name: "tailor", template: "gladiator", page: 0, identity, palette, prompt: requestPrompt };
+  const params = { action: "generate", name: "tailor", template: "gladiator", page: 0, playerRef, palette, prompt: requestPrompt };
   const confirmed = Promise.withResolvers();
   const released = Promise.withResolvers();
   events.onConfirm = () => { confirmed.resolve(); return released.promise; };
@@ -210,7 +210,7 @@ test("bound paths, helper access, declined credits and unknown submission protec
   mkdirSync(outside);
   mkdirSync(join(root, "your_mods/other"));
   await assert.rejects(call({ ...params, modDir: "your_mods/other" }), /WRONG_MOD/);
-  await assert.rejects(call({ ...params, identity: `${modDir}/../../outside/key.png` }), /INVALID_PATH/);
+  await assert.rejects(call({ ...params, playerRef: `${modDir}/../../outside/key.png` }), /INVALID_PATH/);
   symlinkSync(outside, join(root, modDir, ".preview"), "junction");
   await assert.rejects(call(params), /INVALID_PATH/);
   rmSync(join(root, modDir, ".preview"));

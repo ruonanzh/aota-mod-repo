@@ -11,7 +11,7 @@ interface ConceptArtParams {
   modDir?: string;
   name?: string;
   prompt?: string;
-  identity?: string;
+  playerRef?: string;
   taskId?: string;
 }
 
@@ -24,9 +24,9 @@ type ConceptResult = { action: "generate"; type: "concept" } & (
 export async function runConceptArtTool(
   pi: ArtSettingsSource, ctx: ArtToolContext, params: ConceptArtParams, signal: AbortSignal | undefined, dialog: ConsentDialog,
 ): Promise<ConceptResult> {
-  const { taskId, prompt, identity } = params;
+  const { taskId, prompt, playerRef } = params;
   if (!params.modDir) throw new Error("INVALID_MOD_DIR");
-  if (taskId !== undefined && (prompt !== undefined || identity !== undefined)) throw new Error("INVALID_RESUME_OPTIONS");
+  if (taskId !== undefined && (prompt !== undefined || playerRef !== undefined)) throw new Error("INVALID_RESUME_OPTIONS");
 
   const workspace = realpathSync(ctx.cwd);
   const mod = findBoundMod(ctx, workspace, params);
@@ -35,8 +35,8 @@ export async function runConceptArtTool(
     pi, ctx, workspace, job, taskId, signal, dialog,
     prepare: async () => {
       if (!prompt?.trim() || Buffer.byteLength(prompt) > MAX_METADATA_BYTES / 2) throw new Error("INVALID_PROMPT");
-      const guide = identity === undefined ? undefined
-        : prepareImage(readRequired(workspace, modFile(workspace, mod, identity, ".png"), MAX_REFERENCE_BYTES));
+      const guide = playerRef === undefined ? undefined
+        : prepareImage(readRequired(workspace, modFile(workspace, mod, playerRef, ".png"), MAX_REFERENCE_BYTES));
       return {
         uploads: guide ? [imageUri(guide)] : [],
         files: guide ? [{ name: "identity.png", bytes: guide }] : [],

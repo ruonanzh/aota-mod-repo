@@ -116,7 +116,7 @@ test("a concept uploads the bound guide and resumes a cancelled Meshy task witho
   const { call, cwd, guide, guidePng, rawPng, events } = conceptFixture(t);
   const prompt = "Keep the ivory mask in image 1. Add silver shears.";
   events.abort = new AbortController();
-  const cancelled = await call({ prompt, identity: guide }, events.abort.signal);
+  const cancelled = await call({ prompt, playerRef: guide }, events.abort.signal);
   assert.equal(cancelled.details.code, "CANCELLED");
   assert.match(cancelled.content[0].text, /taskId: concept-fixture/);
   delete events.abort;
@@ -135,8 +135,19 @@ test("concept rejects processing parameters, out-of-mod inputs and options that 
   const { call, modDir, guide, events } = conceptFixture(t);
   await assert.rejects(call({ action: "process", source: guide }), /INVALID_CONCEPT_OPTIONS/);
   await assert.rejects(call({ prompt: "Draw", palette: ["#000000"] }), /INVALID_CONCEPT_OPTIONS/);
-  await assert.rejects(call({ prompt: "Draw", identity: modDir + "/../guide.png" }), /INVALID_PATH/);
-  await assert.rejects(call({ identity: guide, taskId: "concept-fixture" }), /INVALID_RESUME_OPTIONS/);
+  await assert.rejects(call({ prompt: "Draw", playerRef: modDir + "/../guide.png" }), /INVALID_PATH/);
+  await assert.rejects(call({ playerRef: guide, taskId: "concept-fixture" }), /INVALID_RESUME_OPTIONS/);
   assert.equal(events.confirmations, 0);
   assert.equal(events.posts.length, 0);
+});
+
+
+test("the previous reference key still uploads its PNG and conflicting keys fail before submission", async t => {
+  const { call, guide, guidePng, events } = conceptFixture(t);
+  const prompt = "Use the guide.";
+  await assert.rejects(call({ prompt, identity: guide, playerRef: "your_mods/sample/other.png" }), /INVALID_PLAYER_REF/);
+  assert.equal(events.posts.length, 0);
+  const result = await call({ prompt, identity: guide });
+  assert.equal(result.details.ok, true);
+  assert.deepEqual(events.posts[0].body.reference_image_urls, ["data:image/png;base64," + guidePng.toString("base64")]);
 });
