@@ -3,8 +3,7 @@ import { execFile } from "node:child_process";
 import { link, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
-import { decodePng } from "../../.pi/lib/art-png.ts";
-import { encodeGridPng, parseSpriteSheet, renderSprite } from "../art-grid/grid.ts";
+import { decodePng, encodePng } from "../../.pi/lib/art-png.ts";
 import { executable, readPalette } from "./native.mjs";
 import { addOutline } from "./outline.ts";
 
@@ -18,18 +17,10 @@ async function fromFace(source, work) {
   return decodePng(await readFile(small));
 }
 
-async function fromGrid(source, blockName) {
-  const sheet = parseSpriteSheet(await readFile(source, "utf8"), source);
-  const block = sheet.sprites.find((item) => item.name === blockName);
-  if (!block) throw new Error(`No sprite named "${blockName}" in ${source}`);
-  if (block.width !== 16 || block.height !== 16) throw new Error("Use a 16 x 16 px Zodiac symbol grid.");
-  return renderSprite(block, block.palette);
-}
-
 async function makeSymbol(args) {
   const zodiac = args[0] === "--zodiac";
-  if (args.length !== (zodiac ? 6 : 4)) {
-    throw new Error("Usage: node tools/art-portrait/make-symbol.mjs <face.png | --zodiac source.sprite block-name> <palette.txt> <outline-hex> <symbol.png>");
+  if (args.length !== (zodiac ? 5 : 4)) {
+    throw new Error("Usage: node tools/art-portrait/make-symbol.mjs <face.png | --zodiac source.png> <palette.txt> <outline-hex> <symbol.png>");
   }
   const [palette, outline, output] = args.slice(-3);
   const colors = new Set(await readPalette(palette));
@@ -38,7 +29,7 @@ async function makeSymbol(args) {
   const rgb = Buffer.from(hex.slice(1), "hex");
   const work = await mkdtemp(join(dirname(resolve(output)), ".symbol-"));
   try {
-    const image = zodiac ? await fromGrid(args[1], args[2]) : await fromFace(args[0], work);
+    const image = zodiac ? decodePng(await readFile(args[1])) : await fromFace(args[0], work);
     if (image.width !== 16 || image.height !== 16) throw new Error("Expected a 16 x 16 px symbol.");
     let visible = 0;
     for (let i = 0; i < image.rgba.length; i += 4) {
@@ -52,7 +43,7 @@ async function makeSymbol(args) {
     if (!visible) throw new Error("The symbol is empty.");
     const { image: result, added, recoloured } = addOutline(image, [rgb[0], rgb[1], rgb[2]]);
     const target = join(work, "outlined.png");
-    await writeFile(target, encodeGridPng(result));
+    await writeFile(target, encodePng(result));
     await link(target, resolve(output));
     console.log(`Wrote ${output} (16 x 16 px, ${added} outline pixels added, ${recoloured} canvas-edge pixels recoloured).`);
   } finally {

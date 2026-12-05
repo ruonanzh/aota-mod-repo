@@ -2,7 +2,7 @@
 
 Start from the concept image the player approved. Select the character view intended for the portrait.
 Frame that view on a transparent canvas with the 172:212 aspect ratio. Keep the top of the head and the identifying features visible.
-Save the fixed palette as one `#RRGGBB` colour per line. The same palette supplies the colours for the Grid artists.
+Save the fixed palette as one `#RRGGBB` colour per line.
 
 Run from the workspace root. The output directory must exist. Use a new output filename.
 
@@ -34,10 +34,10 @@ node tools/art-portrait/make-symbol.mjs <face.png> <palette.txt> "#RRGGBB" <symb
 
 ## Make the small Zodiac symbol
 
-Start with its named 16 × 16 px Grid block. This command renders the block and applies the full outline.
+Use a 16 × 16 px PNG. The command applies the full outline.
 
 ```sh
-node tools/art-portrait/make-symbol.mjs --zodiac <source.sprite> <block-name> <palette.txt> "#RRGGBB" <symbol.png>
+node tools/art-portrait/make-symbol.mjs --zodiac <source.png> <palette.txt> "#RRGGBB" <symbol.png>
 ```
 
 Use an existing output directory and a new output name. Check both finished symbols at native size.

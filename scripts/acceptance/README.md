@@ -28,12 +28,6 @@ The process-local handler records a caught fatal signal and exits with status 12
 
 The acceptance runner checks the supplied probe markers and child exit code. Use separate probes for installation, save recovery, and visible input.
 
-## Project art subagents
+## Art tool discovery
 
-Run `node scripts/acceptance/art-subagents.mjs` from the workspace root. The default host is the sibling Pi Desktop checkout's installed Pi SDK.
-Pass the SDK package directory as the first argument to use another compatible host.
-
-The check copies the project configuration into a temporary workspace and uses an empty agent directory.
-It starts a model fixture on a loopback port. Pi loads the project package and dispatches all three profiles in a single foreground batch.
-The check exercises each private preview tool, checks the child tool lists and reads the ordered receipt in the parent.
-It also checks the model-only boundary for direct dispatch while codemode is enabled.
+Run `node --test scripts/test-art-workspace.mjs` to check the project's art tool in the Pi SDK.

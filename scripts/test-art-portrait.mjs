@@ -4,8 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
-import { decodePng } from "../.pi/lib/art-png.ts";
-import { encodeGridPng } from "../tools/art-grid/grid.ts";
+import { decodePng, encodePng } from "../.pi/lib/art-png.ts";
 
 const hostSupported = (process.platform === "darwin" && process.arch === "arm64") || (process.platform === "win32" && process.arch === "x64");
 test("native portrait conversion preserves the approved palette, canvas and transparency", { skip: !hostSupported }, (t) => {
@@ -18,7 +17,7 @@ test("native portrait conversion preserves the approved palette, canvas and tran
   for (let y = 64; y < 320; y++) for (let x = 64; x < 256; x++) {
     rgba.set([221, 148, 77, 255], (y * w + x) * 4);
   }
-  writeFileSync(source, encodeGridPng({ width: w, height: h, rgba }));
+  writeFileSync(source, encodePng({ width: w, height: h, rgba }));
   writeFileSync(palette, "#172333\n#e0904e\n");
   const result = convert(source, target);
   assert.equal(result.status, 0, result.stderr);
@@ -32,9 +31,9 @@ test("native portrait conversion preserves the approved palette, canvas and tran
   const sameSize = join(work, "same-size.png");
   assert.equal(convert(target, sameSize).status, 0);
   assert.deepEqual(decodePng(readFileSync(sameSize)).rgba, img.rgba);
-  writeFileSync(source, encodeGridPng({ width: 4, height: 4, rgba: Buffer.alloc(64) }));
+  writeFileSync(source, encodePng({ width: 4, height: 4, rgba: Buffer.alloc(64) }));
   assert.match(convert(source, target).stderr, /172:212/);
-  writeFileSync(source, encodeGridPng({width: 172, height: 212, rgba: Buffer.alloc(172*212*4, 255)}));
+  writeFileSync(source, encodePng({width: 172, height: 212, rgba: Buffer.alloc(172*212*4, 255)}));
   assert.match(convert(source, join(work,"opaque.png")).stderr, /transparent background/);
 });
 
@@ -44,7 +43,7 @@ test("the face crop produces a 16px symbol with one complete eight-neighbour rin
   const face = join(work, "face.png"), palette = join(work, "palette.txt"), out = join(work, "small.png");
   const rgba = Buffer.alloc(48 * 48 * 4);
   for (let y=15; y<24; y++) for (let x=15; x<24; x++) rgba.set([240,184,82,255], 4*(y*48+x));
-  writeFileSync(face, encodeGridPng({width:48, height:48, rgba}));
+  writeFileSync(face, encodePng({width:48, height:48, rgba}));
   writeFileSync(palette, "#111412\n#f0b852\n");
   const run = () => spawnSync(process.execPath, [resolve(import.meta.dirname, "../tools/art-portrait/make-symbol.mjs"), face, palette, "#111412", out], {encoding:"utf8"});
   const success = run(); assert.equal(success.status, 0, success.stderr);
@@ -62,30 +61,32 @@ test("the face crop produces a 16px symbol with one complete eight-neighbour rin
 test("Zodiac symbols close diagonal gaps and canvas edges without thickening an existing outline", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "aota-zodiac-outline-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const file = join(dir, "symbols.sprite");
+  const file = join(dir, "zodiac.png");
   const palette = join(dir, "palette.txt");
   writeFileSync(palette, "#111412\n#f0b852\n");
-  const rows = Array.from({ length: 16 }, () => Array(16).fill("."));
-  for (const [x, y] of [[0, 0], [15, 0], [0, 15], [15, 15], [0, 8], [15, 8], [8, 0], [8, 15], [8, 8]]) rows[y][x] = "g";
-  rows[8][9] = "k"; // Existing ink needs no second ring.
-  function render(sourceRows, output) {
-    writeFileSync(file, ["palette amber", "  k = #111412", "  g = #f0b852", "sprite moth 16x16", ...sourceRows.map((r) => "  " + r.join("")), "end"].join("\n"));
-    const run = spawnSync(process.execPath, [resolve(import.meta.dirname, "../tools/art-portrait/make-symbol.mjs"), "--zodiac", file, "moth", palette, "#111412", output], { encoding: "utf8" });
-    assert.equal(run.status, 0, run.stderr);
-    return decodePng(readFileSync(output));
+  const rgba = Buffer.alloc(16 * 16 * 4);
+  const gold = [240, 184, 82, 255], ink = [17, 20, 18, 255];
+  for (const [x, y] of [[0, 0], [15, 0], [0, 15], [15, 15], [0, 8], [15, 8], [8, 0], [8, 15], [8, 8]]) {
+    rgba.set(gold, (16 * y + x) * 4);
   }
-  const symbol = render(rows, join(dir, "first.png"));
-  const after = rows.map((r, y) => r.map((_, x) => {
-    const offset = (y * 16 + x) * 4;
-    if (!symbol.rgba[offset + 3]) return ".";
-    return symbol.rgba[offset] === 17 ? "k" : "g";
-  }));
-  for (let i = 0; i < 16; i++) {
-    assert(![after[0][i], after[15][i], after[i][0], after[i][15]].includes("g"));
-  }
-  assert.equal(after[8][8], "g");
-  assert.equal(after[7][7], "k"); // Diagonal joins are covered.
-  assert.equal(after[8][10], "."); // No growth beyond the existing ink.
-  assert.equal(after[0][4], "."); // No unrelated square frame.
-  assert.deepEqual(render(after, join(dir, "again.png")).rgba, symbol.rgba);
+  rgba.set(ink, (16 * 8 + 9) * 4);
+  const script = resolve(import.meta.dirname, "../tools/art-portrait/make-symbol.mjs");
+  const run = (source, out) => spawnSync(process.execPath, [script, "--zodiac", source, palette, "#111412", out], {encoding:"utf8"});
+  const output = join(dir, "first.png");
+  writeFileSync(file, encodePng({width: 16, height: 16, rgba}));
+  const first = run(file, output);
+  assert.equal(first.status, 0, first.stderr);
+  const symbol = decodePng(readFileSync(output));
+  const pixel = (x, y) => [...symbol.rgba.subarray(4 * (16*y+x), 4 * (16*y+x+1))];
+  for (const [x,y] of [[0,0],[15,0],[0,15],[15,15],[0,8],[15,8],[8,0],[8,15],[7,7]]) assert.deepEqual(pixel(x,y), ink);
+  assert.deepEqual(pixel(8,8), gold);
+  assert.equal(pixel(10,8)[3], 0);
+  assert.equal(pixel(4,0)[3], 0);
+  const again = join(dir, "again.png");
+  assert.equal(run(output, again).status, 0);
+  assert.deepEqual(decodePng(readFileSync(again)).rgba, symbol.rgba);
+  writeFileSync(file, encodePng({width: 8, height: 8, rgba: Buffer.alloc(8*8*4)}));
+  const wrong = run(file, join(dir, "wrong.png"));
+  assert.notEqual(wrong.status, 0);
+  assert.match(wrong.stderr, /16 x 16/);
 });

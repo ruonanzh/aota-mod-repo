@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import test from "node:test";
 import register from "../.pi/extensions/generate-concept-art.ts";
 
-const png = readFileSync(resolve(import.meta.dirname, "../reference/lantern-courier-grid/portrait.png"));
+const png = readFileSync(resolve(import.meta.dirname, "../reference/lantern-courier/portrait.png"));
 function fixture(t, approve = true) {
   const root = mkdtempSync(join(tmpdir(), "aota-concept-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));

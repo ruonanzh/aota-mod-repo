@@ -11,8 +11,8 @@ pre-commit:
       run: node scripts/check-prompt-standard-en.mjs
     mod-page:
       run: node scripts/test-mod-page.mjs
-    art-grid:
-      run: node --test scripts/test-art-grid.mjs scripts/test-art-portrait.mjs scripts/test-concept-art.mjs scripts/test-art-agents.mjs
+    art-workspace:
+      run: node --test scripts/test-art-workspace.mjs scripts/test-art-portrait.mjs scripts/test-concept-art.mjs
     static-art:
       run: node --test scripts/test-meshy-image.mjs scripts/test-static-art.mjs scripts/test-static-art-tool.mjs scripts/test-static-art-extension.mjs
     battle-art:
