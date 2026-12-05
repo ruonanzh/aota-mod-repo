@@ -151,3 +151,32 @@ test("the previous reference key still uploads its PNG and conflicting keys fail
   assert.equal(result.details.ok, true);
   assert.deepEqual(events.posts[0].body.reference_image_urls, ["data:image/png;base64," + guidePng.toString("base64")]);
 });
+
+test("the tool sends the selected original style first and the optional player design second", async t => {
+  const { call, guide, guidePng, events } = conceptFixture(t);
+  for (const [id, playerRef] of [["bastion", undefined], ["oracle", guide]]) {
+    const result = await call({ name: id, prompt: "Draw the champion.", styleRef: id, playerRef });
+    assert.equal(result.details.ok, true);
+    const { endpoint, body } = events.posts.at(-1);
+    assert.equal(endpoint, "/image-to-image");
+    assert.equal(body.background, "transparent");
+    const style = readFileSync(resolve(import.meta.dirname, "../reference/champion-portrait-style", id + ".png"));
+    const expected = playerRef ? [style, guidePng] : [style];
+    assert.deepEqual(body.reference_image_urls, expected.map(png => "data:image/png;base64," + png.toString("base64")));
+    assert.equal((await call({ name: id, taskId: result.details.taskId })).details.path, result.details.path);
+  }
+  assert.equal(events.posts.length, 2);
+  assert.equal(events.confirmations, 2);
+});
+
+test("style IDs apply only to new champion concepts and must identify a bundled portrait", async t => {
+  const { call, events } = conceptFixture(t);
+  for (const styleRef of ["../oracle", "unknown", "oracle.png"]) {
+    await assert.rejects(call({ prompt: "Draw", styleRef }), /INVALID_REFERENCE/);
+  }
+  await assert.rejects(call({ taskId: "concept-fixture", styleRef: "oracle" }), /INVALID_RESUME_OPTIONS/);
+  await assert.rejects(call({ type: "battle", action: "refs", styleRef: "oracle" }), /INVALID_BATTLE_OPTIONS/);
+  await assert.rejects(call({ type: "upgrade", action: "refs", styleRef: "oracle" }), /INVALID_STATIC_OPTIONS/);
+  assert.equal(events.posts.length, 0);
+  assert.equal(events.confirmations, 0);
+});

@@ -115,7 +115,7 @@ export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Generate concepts, static artwork and battle pages. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
+    description: "Generate concepts, static artwork and battle pages. For a champion concept, styleRef selects an original portrait for pixel scale and shading. Optional playerRef supplies the character design. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
       type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("concept")]),
@@ -128,6 +128,7 @@ export default function artTool(pi: ExtensionAPI) {
       prompt: Type.Optional(Type.String()),
       palette: Type.Optional(Type.Union([Type.String(), Type.Array(Type.String())])),
       source: Type.Optional(Type.String()),
+      styleRef: Type.Optional(Type.String({ description: "For type=concept, the original champion ID selected from the portrait style index in 2d-champion-portrait." })),
       playerRef: Type.Optional(Type.String()),
       reference: Type.Optional(Type.String()),
       taskId: Type.Optional(Type.String()),
@@ -155,13 +156,13 @@ export default function artTool(pi: ExtensionAPI) {
         return { content: [{ type: "text", text: render(result) }], details: result };
       }
       if (params.type === "battle") {
-        if ([params.crop, params.size, params.scale, params.outline, params.reference].some(value => value !== undefined)) {
+        if ([params.crop, params.size, params.scale, params.outline, params.reference, params.styleRef].some(value => value !== undefined)) {
           throw new Error("INVALID_BATTLE_OPTIONS");
         }
         const result = await runBattleArtTool(pi, ctx, { ...params, type: params.type }, signal, consentDialog);
         return { content: [{ type: "text", text: renderBattle(result) }], details: result };
       }
-      if (params.action === "assemble" || [params.template, params.page, params.sources, params.clips].some(value => value !== undefined)) {
+      if (params.action === "assemble" || [params.template, params.page, params.sources, params.clips, params.styleRef].some(value => value !== undefined)) {
         throw new Error("INVALID_STATIC_OPTIONS");
       }
       const result = await runStaticArtTool(pi, ctx, {

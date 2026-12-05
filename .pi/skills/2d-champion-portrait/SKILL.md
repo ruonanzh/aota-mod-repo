@@ -24,6 +24,7 @@ Replace every value in angle brackets before calling a tool. Use workspace-relat
 | Placeholder | Value |
 | --- | --- |
 | `your_mods/<mod_directory_name>` | The bound mod directory |
+| `<selected_champion_id>` | The style ID selected from the original portrait index below |
 | `<player_reference_png>` | The path to the player's reference PNG |
 | `<approved_concept_png>` | The path returned for the approved concept, or the path to the approved player PNG |
 | `<concept_preview_name>`, `<portrait_preview_name>`, `<face_preview_name>`, `<symbol_preview_name>` | A new preview name for each output |
@@ -34,41 +35,38 @@ Replace the example subject text with the player's subject. Copy the fixed conce
 
 ## 1. Establish the concept
 
-If the player supplies an approved concept, use it as the concept. For a new concept, use the player's description, reference image, or both. Record the champion's silhouette, face, clothing, equipment and two features that must survive at icon size.
+If the player supplies an approved concept, use that PNG directly. For a new concept, record the player's appearance, equipment, colors and identifying features. Select one original portrait below whose pixel clusters and shading suit the subject. Open the PNG to check the match. Choose by material, silhouette or lighting across the full roster. The color descriptions below identify the original artwork and illustrate its light and shadow. Use the player's description and player reference to choose the new champion's colors, appearance and equipment.
 
-Call `generate_2d_asset` with `action=generate` and `type=concept`. When the player supplies a reference PNG, pass it as `playerRef`. Show the full-size concept PNG for approval. Use the approved concept PNG as the source for the portrait crop.
+### Original champion portrait style index
+
+Each link opens the actual Meshy style reference for that champion in game build 27106769. Each original 172 × 212 portrait uses 6× nearest-neighbor enlargement to reach 1032 × 1272. The enlarged portrait starts at (60, 132) on a transparent 1152 × 1536 canvas. Pass the linked champion ID as `styleRef`. The tool sends that PNG as image 1. If the player supplies a reference, pass its path as `playerRef`. The tool sends it as image 2.
+
+| Style ID and enlarged PNG | Original colors, pixel clusters and shading |
+| --- | --- |
+| [acolyte](../../../reference/champion-portrait-style/acolyte.png) | Deep crimson hood and robes frame a rose-pink profile. Near-black red folds contrast with the pink light around the raised hand. |
+| [architect](../../../reference/champion-portrait-style/architect.png) | Orange cap and rust-brown puffed sleeves use broad cloth shadows. A teal-edged orange ribbon curves around the raised hand and waist. |
+| [bastion](../../../reference/champion-portrait-style/bastion.png) | Ochre-gold helmet and plate against a dark brown beard and shadows. Pale yellow highlights and a bright cyan arc separate the forward arm from the chest. |
+| [bombard](../../../reference/champion-portrait-style/bombard.png) | Copper-orange armor, a charcoal plume and a dark blue-gray metal ball. Deep brown shadows separate the chain, hands and overlapping plates. |
+| [butcher](../../../reference/champion-portrait-style/butcher.png) | A pale lavender raised arm arches above a blue-black face. Violet energy and a dark pole contrast with broad pale muscle groups. |
+| [druid](../../../reference/champion-portrait-style/druid.png) | Olive and yellow-green leaves cross pale blond hair. Dark olive robe folds frame the small brown bird near the chest. |
+| [gladiator](../../../reference/champion-portrait-style/gladiator.png) | Dark brown antlers rise above ochre hair and a bronze-brown helmet. Brown arm armor stands out against a deep green tunic. |
+| [hunter](../../../reference/champion-portrait-style/hunter.png) | Bright cyan-blue fur rims a deep teal coat. A reddish-brown bow and fine warm-colored string frame the open side of the pose. |
+| [oracle](../../../reference/champion-portrait-style/oracle.png) | Pale pink and lilac curls frame a dark brown face. Deep teal sleeves and blue hands enclose a bright cyan-and-white swirling orb. |
+| [sorcerer](../../../reference/champion-portrait-style/sorcerer.png) | Warm brown skin and ochre cloth contrast with blue-black hair. Thin cyan lightning breaks across the dark torso shadows and leads to the open hand. |
+| [templar](../../../reference/champion-portrait-style/templar.png) | Pale pink plate catches light above plum shadows. A crimson plume curves behind the helmet and a dark red weapon crosses the shoulder. |
+| [tyrant](../../../reference/champion-portrait-style/tyrant.png) | Indigo and near-black violet armor form pointed shoulders around a bright magenta orb. Dark claws overlap the orb and pale pink accents mark the weapon. |
 
 ### Build the concept prompt
 
-Join the subject text and the fixed style and framing text in this order.
+Write the subject in English, then append the fixed text below verbatim. For text alone, describe the player's character and colors. For a player image alone, use `Use the character design, equipment and colors from image 2.` For both, identify the features to keep from image 2 and apply the player's requested changes.
 
 ```text
-<subject from the player's input> <fixed cartoon style and framing>
+Draw a waist-up game pixel-art portrait. Match the pixel scale of image 1. Group light and shadow into a few broad, connected shapes. Use small highlights sparingly. Use the character design and colors described above. Turn the face and torso three-quarters toward screen right. Keep the head and signature equipment inside the portrait area. Paint the champion’s solid forms with opaque colors, including their shadows.
 ```
 
-| Player input | How to write the subject |
-| --- | --- |
-| Description only | Name the features and equipment the player describes. |
-| Reference image only | Use one sentence that takes the champion's appearance and equipment from image 1. |
-| Description and reference image | State which features to keep from image 1. Apply the player's requested changes to those features. |
+The tool sends `aspect_ratio: "3:4"` and `background: "transparent"`. Inspect the returned dimensions, transparent space and right-facing three-quarter pose. Use the light and dark background check below before showing the full-size concept for player approval.
 
-Append this text as written for all three cases.
-
-```text
-Draw one champion in a 2D cartoon style with simple shapes, a clear silhouette and flat colors. Frame the champion from the waist up in three-quarter view. Turn the face and torso toward the right edge of the image. Center the champion within the middle 75% of the canvas width and the middle 80% of its height. Keep the whole head and both shoulders visible. Show enough torso below the shoulders for a portrait crop. Keep equipment close to the body. The background must be fully transparent, including all empty space around the champion and equipment.
-```
-
-The concept tool requests a 3:4 canvas with a transparent background. The central area leaves room to crop the portrait. Check the returned PNG for transparent space around the champion. Check that the face and torso both point toward screen right.
-
-### Worked examples
-
-The following examples show the subject text. Append the fixed text to each subject when building the final prompt.
-
-- **Description only.** `A short-haired tailor with an ivory half-mask, a midnight coat, silver shears and one teal thread.`
-- **Reference image only.** `Use the champion's appearance and equipment from image 1.`
-- **Description and reference image.** `Keep the short dark hair, ivory half-mask and high-collared coat from image 1. Add silver shears and one teal thread.`
-
-**Complete call with a description and a reference image**
+**Description only, with Bastion selected for the knight's plate armor**
 
 ```json
 {
@@ -76,10 +74,28 @@ The following examples show the subject text. Append the fixed text to each subj
   "type": "concept",
   "modDir": "your_mods/<mod_directory_name>",
   "name": "<concept_preview_name>",
-  "playerRef": "<player_reference_png>",
-  "prompt": "Keep the short dark hair, ivory half-mask and high-collared coat from image 1. Add silver shears and one teal thread. Draw one champion in a 2D cartoon style with simple shapes, a clear silhouette and flat colors. Frame the champion from the waist up in three-quarter view. Turn the face and torso toward the right edge of the image. Center the champion within the middle 75% of the canvas width and the middle 80% of its height. Keep the whole head and both shoulders visible. Show enough torso below the shoulders for a portrait crop. Keep equipment close to the body. The background must be fully transparent, including all empty space around the champion and equipment."
+  "styleRef": "bastion",
+  "prompt": "A young harbor knight with short chestnut hair, light gray steel armor, a sea-blue cloak, a brass lighthouse badge and a small square shield. Draw a waist-up game pixel-art portrait. Match the pixel scale of image 1. Group light and shadow into a few broad, connected shapes. Use small highlights sparingly. Use the character design and colors described above. Turn the face and torso three-quarters toward screen right. Keep the head and signature equipment inside the portrait area. Paint the champion’s solid forms with opaque colors, including their shadows."
 }
 ```
+
+**Description and player reference**
+
+```json
+{
+  "action": "generate",
+  "type": "concept",
+  "modDir": "your_mods/<mod_directory_name>",
+  "name": "<concept_preview_name>",
+  "styleRef": "<selected_champion_id>",
+  "playerRef": "<player_reference_png>",
+  "prompt": "Keep the short dark hair, ivory half-mask and midnight coat from image 2. Add silver shears and one teal thread. Draw a waist-up game pixel-art portrait. Match the pixel scale of image 1. Group light and shadow into a few broad, connected shapes. Use small highlights sparingly. Use the character design and colors described above. Turn the face and torso three-quarters toward screen right. Keep the head and signature equipment inside the portrait area. Paint the champion’s solid forms with opaque colors, including their shadows."
+}
+```
+
+### Check for unintended transparency
+
+Composite the same PNG over a light background (#EBE5D9) and a dark background (#253542). Place both previews side by side. Keep the transparent PNG as the deliverable. Check the concept before approval and the 172 × 212 portrait at native size after unfake. Look inside the silhouette, especially in shadowed materials and overlapping forms. If a solid area takes on the background color, identify the location and correct the concept before accepting the portrait. Respect deliberate openings and any translucency in the player's design. Repeat both previews after a correction.
 
 ## 2. Crop the portrait and record its palette
 
@@ -88,7 +104,7 @@ The following examples show the subject text. Append the fixed text to each subj
 3. Call `generate_2d_asset` with `action=process`, `type=champion_portrait`, the approved concept as `source` and the chosen `crop`.
 4. If the player supplies a GIMP Palette, pass its path as `palette`.
 5. Otherwise, leave `palette` out. The tool uses unfake to shrink the crop and derive colors from visible pixels.
-6. Check the 172 × 212 PNG at native size. Check for transparency and a recognizable face.
+6. Check the 172 × 212 PNG at native size. Compare the portrait on the two backgrounds in [Check for unintended transparency](#check-for-unintended-transparency). Check that the face remains recognizable.
 7. Keep both output paths. Use the PNG at `path` and the exported `palette.gpl` at `palettePath`.
 8. Run the [portrait check](#check-each-game-image) before using the portrait to make the icons.
 

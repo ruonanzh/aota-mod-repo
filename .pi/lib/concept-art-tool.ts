@@ -1,6 +1,7 @@
 import { realpathSync } from "node:fs";
+import { join } from "node:path";
 import {
-  findBoundMod, imageUri, jobPath, MAX_METADATA_BYTES, MAX_REFERENCE_BYTES, modFile, prepareImage, readRequired,
+  ART_REPOSITORY, findBoundMod, imageUri, jobPath, MAX_METADATA_BYTES, MAX_REFERENCE_BYTES, modFile, prepareImage, readChecked, readRequired,
   type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
 import {
@@ -12,10 +13,11 @@ interface ConceptArtParams {
   name?: string;
   prompt?: string;
   playerRef?: string;
+  styleRef?: string;
   taskId?: string;
 }
 
-type ConceptReceipt = GenerationReceipt & { type: "concept" };
+type ConceptReceipt = GenerationReceipt & { type: "concept"; styleRef?: string };
 type ConceptResult = { action: "generate"; type: "concept" } & (
   | { ok: true; path: string; taskId?: string }
   | ({ ok: false } & ArtJobFailure)
@@ -24,9 +26,9 @@ type ConceptResult = { action: "generate"; type: "concept" } & (
 export async function runConceptArtTool(
   pi: ArtSettingsSource, ctx: ArtToolContext, params: ConceptArtParams, signal: AbortSignal | undefined, dialog: ConsentDialog,
 ): Promise<ConceptResult> {
-  const { taskId, prompt, playerRef } = params;
+  const { taskId, prompt, playerRef, styleRef } = params;
   if (!params.modDir) throw new Error("INVALID_MOD_DIR");
-  if (taskId !== undefined && (prompt !== undefined || playerRef !== undefined)) throw new Error("INVALID_RESUME_OPTIONS");
+  if (taskId !== undefined && (prompt !== undefined || playerRef !== undefined || styleRef !== undefined)) throw new Error("INVALID_RESUME_OPTIONS");
 
   const workspace = realpathSync(ctx.cwd);
   const mod = findBoundMod(ctx, workspace, params);
@@ -35,12 +37,21 @@ export async function runConceptArtTool(
     pi, ctx, workspace, job, taskId, signal, dialog,
     prepare: async () => {
       if (!prompt?.trim() || Buffer.byteLength(prompt) > MAX_METADATA_BYTES / 2) throw new Error("INVALID_PROMPT");
+      const files: Array<{ name: string; bytes: Buffer }> = [];
+      if (styleRef !== undefined) {
+        if (typeof styleRef !== "string" || !/^[a-z]+$/.test(styleRef)) throw new Error("INVALID_REFERENCE");
+        const path = join(ART_REPOSITORY, "reference", "champion-portrait-style", styleRef + ".png");
+        const style = readChecked(ART_REPOSITORY, path, MAX_REFERENCE_BYTES);
+        if (!style) throw new Error("INVALID_REFERENCE");
+        files.push({ name: "style.png", bytes: style });
+      }
       const guide = playerRef === undefined ? undefined
         : prepareImage(readRequired(workspace, modFile(workspace, mod, playerRef, ".png"), MAX_REFERENCE_BYTES));
+      if (guide) files.push({ name: "identity.png", bytes: guide });
       return {
-        uploads: guide ? [imageUri(guide)] : [],
-        files: guide ? [{ name: "identity.png", bytes: guide }] : [],
-        receipt: region => ({ type: "concept", version: 1, region, prompt, aspectRatio: "3:4", background: "transparent" }),
+        uploads: files.map(file => imageUri(file.bytes)),
+        files,
+        receipt: region => ({ type: "concept", version: 1, region, prompt, styleRef, aspectRatio: "3:4", background: "transparent" }),
       };
     },
     restore: () => {
