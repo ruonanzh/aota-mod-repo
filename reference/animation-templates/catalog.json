@@ -1,0 +1,8741 @@
+{
+  "steam_build": "27106769",
+  "pack_index": "89f19763c51f619e",
+  "layout": {
+    "sheet": [
+      768,
+      512
+    ],
+    "columns": 3,
+    "rows": 2,
+    "cell": [
+      256,
+      256
+    ],
+    "order": "row-major"
+  },
+  "templates": {
+    "gladiator": {
+      "name_zh": "角斗士",
+      "scene": "res://content/champions/gladiator/gladiator_sprite.tscn",
+      "source": "res://content/champions/gladiator/gladiator_sheet.png",
+      "frame_size": [
+        80,
+        56
+      ],
+      "sprite_offset": [
+        2,
+        -10
+      ],
+      "ground_origin": [
+        38,
+        38
+      ],
+      "release_register_frame": 1,
+      "facing": "FORWARD_LEFT",
+      "scale": 3,
+      "pages": [
+        "gladiator/page-01.png",
+        "gladiator/page-02.png",
+        "gladiator/page-03.png",
+        "gladiator/page-04.png"
+      ],
+      "slots": [
+        {
+          "page": 0,
+          "cell": 0,
+          "source_region": [
+            400,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            8,
+            44,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 1,
+          "source_region": [
+            1680,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            264,
+            44,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 2,
+          "source_region": [
+            1840,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            520,
+            44,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 3,
+          "source_region": [
+            1920,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            8,
+            300,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 4,
+          "source_region": [
+            2000,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            264,
+            300,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 5,
+          "source_region": [
+            2080,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            520,
+            300,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 0,
+          "source_region": [
+            720,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            8,
+            44,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 1,
+          "source_region": [
+            800,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            264,
+            44,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 2,
+          "source_region": [
+            880,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            520,
+            44,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 3,
+          "source_region": [
+            960,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            8,
+            300,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 4,
+          "source_region": [
+            640,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            264,
+            300,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 5,
+          "source_region": [
+            480,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            520,
+            300,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 0,
+          "source_region": [
+            1200,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            8,
+            44,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 1,
+          "source_region": [
+            560,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            264,
+            44,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 2,
+          "source_region": [
+            0,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            520,
+            44,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 3,
+          "source_region": [
+            80,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            8,
+            300,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 4,
+          "source_region": [
+            160,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            264,
+            300,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 5,
+          "source_region": [
+            240,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            520,
+            300,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 0,
+          "source_region": [
+            320,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            8,
+            44,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 1,
+          "source_region": [
+            2160,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            264,
+            44,
+            240,
+            168
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 2,
+          "source_region": [
+            2240,
+            0,
+            80,
+            56
+          ],
+          "reference_crop": [
+            520,
+            44,
+            240,
+            168
+          ]
+        }
+      ],
+      "clips": {
+        "cast_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 6,
+              "weight": 12
+            },
+            {
+              "slot": 7,
+              "weight": 12
+            },
+            {
+              "slot": 8,
+              "weight": 12
+            },
+            {
+              "slot": 9,
+              "weight": 12
+            }
+          ]
+        },
+        "castcancel_forward": {
+          "fps": 10,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 10,
+              "weight": 1
+            }
+          ]
+        },
+        "caststart_forward": {
+          "fps": 10,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 10,
+              "weight": 1
+            }
+          ]
+        },
+        "damage_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 11,
+              "weight": 1
+            }
+          ]
+        },
+        "dash_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 12,
+              "weight": 0.5
+            }
+          ]
+        },
+        "dead_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 13,
+              "weight": 1
+            }
+          ]
+        },
+        "idle_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 0,
+              "weight": 6
+            },
+            {
+              "slot": 14,
+              "weight": 12
+            },
+            {
+              "slot": 15,
+              "weight": 12
+            },
+            {
+              "slot": 16,
+              "weight": 6
+            },
+            {
+              "slot": 17,
+              "weight": 12
+            },
+            {
+              "slot": 18,
+              "weight": 12
+            }
+          ]
+        },
+        "mitigate_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 19,
+              "weight": 1
+            }
+          ]
+        },
+        "release_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 1,
+              "weight": 3
+            },
+            {
+              "slot": 2,
+              "weight": 12
+            },
+            {
+              "slot": 3,
+              "weight": 18
+            },
+            {
+              "slot": 4,
+              "weight": 18
+            },
+            {
+              "slot": 5,
+              "weight": 12
+            }
+          ]
+        },
+        "victory_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 20,
+              "weight": 1
+            }
+          ]
+        }
+      },
+      "selection_tags_zh": [
+        "贴身短击",
+        "前踏合剪",
+        "猛击"
+      ]
+    },
+    "templar": {
+      "name_zh": "圣殿骑士",
+      "scene": "res://content/champions/templar/templar_sprite.tscn",
+      "source": "res://content/champions/templar/templar_sheet.png",
+      "frame_size": [
+        120,
+        100
+      ],
+      "sprite_offset": [
+        0,
+        -11
+      ],
+      "ground_origin": [
+        60,
+        61
+      ],
+      "release_register_frame": 1,
+      "facing": "FORWARD_LEFT",
+      "scale": 2,
+      "pages": [
+        "templar/page-01.png",
+        "templar/page-02.png",
+        "templar/page-03.png",
+        "templar/page-04.png",
+        "templar/page-05.png"
+      ],
+      "slots": [
+        {
+          "page": 0,
+          "cell": 0,
+          "source_region": [
+            120,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            8,
+            28,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 1,
+          "source_region": [
+            1440,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            264,
+            28,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 2,
+          "source_region": [
+            1560,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            520,
+            28,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 3,
+          "source_region": [
+            1680,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            8,
+            284,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 4,
+          "source_region": [
+            1800,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            264,
+            284,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 5,
+          "source_region": [
+            1920,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            520,
+            284,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 0,
+          "source_region": [
+            2040,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            8,
+            28,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 1,
+          "source_region": [
+            2160,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            264,
+            28,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 2,
+          "source_region": [
+            2280,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            520,
+            28,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 3,
+          "source_region": [
+            2400,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            8,
+            284,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 4,
+          "source_region": [
+            2520,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            264,
+            284,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 5,
+          "source_region": [
+            2640,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            520,
+            284,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 0,
+          "source_region": [
+            2760,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            8,
+            28,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 1,
+          "source_region": [
+            2880,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            264,
+            28,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 2,
+          "source_region": [
+            3000,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            520,
+            28,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 3,
+          "source_region": [
+            3120,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            8,
+            284,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 4,
+          "source_region": [
+            600,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            264,
+            284,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 5,
+          "source_region": [
+            720,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            520,
+            284,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 0,
+          "source_region": [
+            840,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            8,
+            28,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 1,
+          "source_region": [
+            960,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            264,
+            28,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 2,
+          "source_region": [
+            1080,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            520,
+            28,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 3,
+          "source_region": [
+            1200,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            8,
+            284,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 4,
+          "source_region": [
+            3480,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            264,
+            284,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 5,
+          "source_region": [
+            1320,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            520,
+            284,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 0,
+          "source_region": [
+            3600,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            8,
+            28,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 1,
+          "source_region": [
+            240,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            264,
+            28,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 2,
+          "source_region": [
+            360,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            520,
+            28,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 3,
+          "source_region": [
+            480,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            8,
+            284,
+            240,
+            200
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 4,
+          "source_region": [
+            3360,
+            0,
+            120,
+            100
+          ],
+          "reference_crop": [
+            264,
+            284,
+            240,
+            200
+          ]
+        }
+      ],
+      "clips": {
+        "cast_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 16,
+              "weight": 12
+            },
+            {
+              "slot": 17,
+              "weight": 12
+            },
+            {
+              "slot": 18,
+              "weight": 12
+            },
+            {
+              "slot": 19,
+              "weight": 12
+            },
+            {
+              "slot": 20,
+              "weight": 12
+            },
+            {
+              "slot": 21,
+              "weight": 12
+            }
+          ]
+        },
+        "castcancel_forward": {
+          "fps": 10,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 21,
+              "weight": 1
+            }
+          ]
+        },
+        "caststart_forward": {
+          "fps": 10,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 16,
+              "weight": 1
+            }
+          ]
+        },
+        "damage_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 22,
+              "weight": 1
+            }
+          ]
+        },
+        "dash_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 23,
+              "weight": 1
+            }
+          ]
+        },
+        "dead_forward": {
+          "fps": 5,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 24,
+              "weight": 1
+            }
+          ]
+        },
+        "idle_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 0,
+              "weight": 18
+            },
+            {
+              "slot": 25,
+              "weight": 18
+            },
+            {
+              "slot": 26,
+              "weight": 18
+            },
+            {
+              "slot": 27,
+              "weight": 18
+            }
+          ]
+        },
+        "mitigate_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 28,
+              "weight": 1
+            }
+          ]
+        },
+        "release_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 1,
+              "weight": 3
+            },
+            {
+              "slot": 2,
+              "weight": 3
+            },
+            {
+              "slot": 3,
+              "weight": 3
+            },
+            {
+              "slot": 4,
+              "weight": 3
+            },
+            {
+              "slot": 5,
+              "weight": 3
+            },
+            {
+              "slot": 6,
+              "weight": 3
+            },
+            {
+              "slot": 7,
+              "weight": 3
+            },
+            {
+              "slot": 8,
+              "weight": 6
+            },
+            {
+              "slot": 9,
+              "weight": 6
+            },
+            {
+              "slot": 10,
+              "weight": 6
+            },
+            {
+              "slot": 11,
+              "weight": 6
+            },
+            {
+              "slot": 12,
+              "weight": 6
+            },
+            {
+              "slot": 13,
+              "weight": 3
+            },
+            {
+              "slot": 14,
+              "weight": 3
+            },
+            {
+              "slot": 15,
+              "weight": 6
+            }
+          ]
+        }
+      },
+      "selection_tags_zh": [
+        "剑舞",
+        "长剑横挥"
+      ]
+    },
+    "butcher": {
+      "name_zh": "屠户",
+      "scene": "res://content/champions/butcher/butcher_sprite.tscn",
+      "source": "res://content/champions/butcher/butcher_sheet.png",
+      "frame_size": [
+        96,
+        104
+      ],
+      "sprite_offset": [
+        0,
+        -20
+      ],
+      "ground_origin": [
+        48,
+        72
+      ],
+      "release_register_frame": 1,
+      "facing": "FORWARD_LEFT",
+      "scale": 2,
+      "pages": [
+        "butcher/page-01.png",
+        "butcher/page-02.png",
+        "butcher/page-03.png",
+        "butcher/page-04.png",
+        "butcher/page-05.png",
+        "butcher/page-06.png"
+      ],
+      "slots": [
+        {
+          "page": 0,
+          "cell": 0,
+          "source_region": [
+            288,
+            0,
+            96,
+            104
+          ],
+          "reference_crop": [
+            32,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 1,
+          "source_region": [
+            288,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            288,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 2,
+          "source_region": [
+            384,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            544,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 3,
+          "source_region": [
+            480,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            32,
+            280,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 4,
+          "source_region": [
+            576,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            288,
+            280,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 5,
+          "source_region": [
+            672,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            544,
+            280,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 0,
+          "source_region": [
+            768,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            32,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 1,
+          "source_region": [
+            864,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            288,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 2,
+          "source_region": [
+            960,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            544,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 3,
+          "source_region": [
+            1056,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            32,
+            280,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 4,
+          "source_region": [
+            1152,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            288,
+            280,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 5,
+          "source_region": [
+            1248,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            544,
+            280,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 0,
+          "source_region": [
+            1344,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            32,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 1,
+          "source_region": [
+            1440,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            288,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 2,
+          "source_region": [
+            1536,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            544,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 3,
+          "source_region": [
+            1632,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            32,
+            280,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 4,
+          "source_region": [
+            1728,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            288,
+            280,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 5,
+          "source_region": [
+            1824,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            544,
+            280,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 0,
+          "source_region": [
+            1920,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            32,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 1,
+          "source_region": [
+            0,
+            208,
+            96,
+            104
+          ],
+          "reference_crop": [
+            288,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 2,
+          "source_region": [
+            192,
+            208,
+            96,
+            104
+          ],
+          "reference_crop": [
+            544,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 3,
+          "source_region": [
+            288,
+            208,
+            96,
+            104
+          ],
+          "reference_crop": [
+            32,
+            280,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 4,
+          "source_region": [
+            384,
+            208,
+            96,
+            104
+          ],
+          "reference_crop": [
+            288,
+            280,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 5,
+          "source_region": [
+            480,
+            208,
+            96,
+            104
+          ],
+          "reference_crop": [
+            544,
+            280,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 0,
+          "source_region": [
+            864,
+            0,
+            96,
+            104
+          ],
+          "reference_crop": [
+            32,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 1,
+          "source_region": [
+            0,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            288,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 2,
+          "source_region": [
+            192,
+            312,
+            96,
+            104
+          ],
+          "reference_crop": [
+            544,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 3,
+          "source_region": [
+            960,
+            0,
+            96,
+            104
+          ],
+          "reference_crop": [
+            32,
+            280,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 4,
+          "source_region": [
+            0,
+            0,
+            96,
+            104
+          ],
+          "reference_crop": [
+            288,
+            280,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 5,
+          "source_region": [
+            96,
+            0,
+            96,
+            104
+          ],
+          "reference_crop": [
+            544,
+            280,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 0,
+          "source_region": [
+            192,
+            0,
+            96,
+            104
+          ],
+          "reference_crop": [
+            32,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 1,
+          "source_region": [
+            1056,
+            0,
+            96,
+            104
+          ],
+          "reference_crop": [
+            288,
+            24,
+            192,
+            208
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 2,
+          "source_region": [
+            1152,
+            0,
+            96,
+            104
+          ],
+          "reference_crop": [
+            544,
+            24,
+            192,
+            208
+          ]
+        }
+      ],
+      "clips": {
+        "cast_cancel_forward": {
+          "fps": 10,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 19,
+              "weight": 1
+            }
+          ]
+        },
+        "cast_forward": {
+          "fps": 10,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 20,
+              "weight": 1
+            },
+            {
+              "slot": 21,
+              "weight": 1
+            },
+            {
+              "slot": 22,
+              "weight": 1
+            },
+            {
+              "slot": 23,
+              "weight": 1
+            }
+          ]
+        },
+        "cast_start_forward": {
+          "fps": 10,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 19,
+              "weight": 1
+            }
+          ]
+        },
+        "complete_forward": {
+          "fps": 10,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 7,
+              "weight": 1
+            },
+            {
+              "slot": 8,
+              "weight": 0.5
+            },
+            {
+              "slot": 9,
+              "weight": 0.5
+            },
+            {
+              "slot": 10,
+              "weight": 0.5
+            },
+            {
+              "slot": 11,
+              "weight": 2
+            },
+            {
+              "slot": 12,
+              "weight": 2
+            },
+            {
+              "slot": 13,
+              "weight": 1
+            },
+            {
+              "slot": 14,
+              "weight": 0.5
+            },
+            {
+              "slot": 15,
+              "weight": 1
+            },
+            {
+              "slot": 16,
+              "weight": 1
+            },
+            {
+              "slot": 17,
+              "weight": 5
+            },
+            {
+              "slot": 18,
+              "weight": 2
+            }
+          ]
+        },
+        "damage_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 24,
+              "weight": 1
+            }
+          ]
+        },
+        "dash_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 25,
+              "weight": 18
+            },
+            {
+              "slot": 26,
+              "weight": 6
+            }
+          ]
+        },
+        "dead_forward": {
+          "fps": 5,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 27,
+              "weight": 1
+            }
+          ]
+        },
+        "idle_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 0,
+              "weight": 18
+            },
+            {
+              "slot": 28,
+              "weight": 18
+            },
+            {
+              "slot": 29,
+              "weight": 18
+            },
+            {
+              "slot": 30,
+              "weight": 18
+            }
+          ]
+        },
+        "mitigate_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 31,
+              "weight": 1
+            }
+          ]
+        },
+        "release_forward": {
+          "fps": 10,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 1,
+              "weight": 0.5
+            },
+            {
+              "slot": 2,
+              "weight": 0.5
+            },
+            {
+              "slot": 3,
+              "weight": 0.5
+            },
+            {
+              "slot": 4,
+              "weight": 0.5
+            },
+            {
+              "slot": 5,
+              "weight": 1
+            },
+            {
+              "slot": 6,
+              "weight": 2
+            },
+            {
+              "slot": 7,
+              "weight": 1
+            },
+            {
+              "slot": 7,
+              "weight": 1
+            },
+            {
+              "slot": 8,
+              "weight": 0.5
+            },
+            {
+              "slot": 9,
+              "weight": 0.5
+            },
+            {
+              "slot": 10,
+              "weight": 0.5
+            },
+            {
+              "slot": 11,
+              "weight": 2
+            },
+            {
+              "slot": 12,
+              "weight": 2
+            },
+            {
+              "slot": 13,
+              "weight": 1
+            },
+            {
+              "slot": 14,
+              "weight": 0.5
+            },
+            {
+              "slot": 15,
+              "weight": 1
+            },
+            {
+              "slot": 16,
+              "weight": 1
+            },
+            {
+              "slot": 17,
+              "weight": 5
+            },
+            {
+              "slot": 18,
+              "weight": 2
+            }
+          ]
+        },
+        "victory_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 32,
+              "weight": 1
+            }
+          ]
+        }
+      },
+      "selection_tags_zh": [
+        "长柄刃",
+        "回旋斩",
+        "大范围刀光"
+      ]
+    },
+    "bastion": {
+      "name_zh": "铁壁",
+      "scene": "res://content/champions/bastion/bastion_sprite.tscn",
+      "source": "res://content/champions/bastion/bastion_forward_sheet.png",
+      "frame_size": [
+        56,
+        48
+      ],
+      "sprite_offset": [
+        0,
+        -12
+      ],
+      "ground_origin": [
+        28,
+        36
+      ],
+      "release_register_frame": 1,
+      "facing": "FORWARD_LEFT",
+      "scale": 4,
+      "pages": [
+        "bastion/page-01.png",
+        "bastion/page-02.png",
+        "bastion/page-03.png",
+        "bastion/page-04.png"
+      ],
+      "slots": [
+        {
+          "page": 0,
+          "cell": 0,
+          "source_region": [
+            168,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            16,
+            32,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 1,
+          "source_region": [
+            560,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            272,
+            32,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 2,
+          "source_region": [
+            616,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            528,
+            32,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 3,
+          "source_region": [
+            672,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            16,
+            288,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 4,
+          "source_region": [
+            728,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            272,
+            288,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 5,
+          "source_region": [
+            784,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            528,
+            288,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 0,
+          "source_region": [
+            840,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            16,
+            32,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 1,
+          "source_region": [
+            392,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            272,
+            32,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 2,
+          "source_region": [
+            224,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            528,
+            32,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 3,
+          "source_region": [
+            280,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            16,
+            288,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 4,
+          "source_region": [
+            336,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            272,
+            288,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 5,
+          "source_region": [
+            448,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            528,
+            288,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 0,
+          "source_region": [
+            504,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            16,
+            32,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 1,
+          "source_region": [
+            1008,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            272,
+            32,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 2,
+          "source_region": [
+            952,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            528,
+            32,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 3,
+          "source_region": [
+            1120,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            16,
+            288,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 4,
+          "source_region": [
+            0,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            272,
+            288,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 5,
+          "source_region": [
+            56,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            528,
+            288,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 0,
+          "source_region": [
+            112,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            16,
+            32,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 1,
+          "source_region": [
+            1064,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            272,
+            32,
+            224,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 2,
+          "source_region": [
+            1176,
+            0,
+            56,
+            48
+          ],
+          "reference_crop": [
+            528,
+            32,
+            224,
+            192
+          ]
+        }
+      ],
+      "clips": {
+        "aim_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 7,
+              "weight": 1
+            }
+          ]
+        },
+        "aimcancel_forward": {
+          "fps": 10,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 8,
+              "weight": 1
+            }
+          ]
+        },
+        "aimstart_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 8,
+              "weight": 6
+            },
+            {
+              "slot": 9,
+              "weight": 6
+            }
+          ]
+        },
+        "cast_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 10,
+              "weight": 12
+            },
+            {
+              "slot": 7,
+              "weight": 12
+            },
+            {
+              "slot": 11,
+              "weight": 12
+            },
+            {
+              "slot": 12,
+              "weight": 12
+            }
+          ]
+        },
+        "castcancel_forward": {
+          "fps": 10,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 8,
+              "weight": 1
+            }
+          ]
+        },
+        "caststart_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 8,
+              "weight": 6
+            },
+            {
+              "slot": 9,
+              "weight": 6
+            }
+          ]
+        },
+        "damage_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 13,
+              "weight": 1
+            }
+          ]
+        },
+        "dash_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 14,
+              "weight": 1
+            }
+          ]
+        },
+        "dead_forward": {
+          "fps": 5,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 15,
+              "weight": 1
+            }
+          ]
+        },
+        "idle_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 0,
+              "weight": 18
+            },
+            {
+              "slot": 16,
+              "weight": 18
+            },
+            {
+              "slot": 17,
+              "weight": 18
+            },
+            {
+              "slot": 18,
+              "weight": 18
+            }
+          ]
+        },
+        "mitigate_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 19,
+              "weight": 1
+            }
+          ]
+        },
+        "release_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 1,
+              "weight": 3
+            },
+            {
+              "slot": 2,
+              "weight": 3
+            },
+            {
+              "slot": 3,
+              "weight": 15
+            },
+            {
+              "slot": 4,
+              "weight": 12
+            },
+            {
+              "slot": 5,
+              "weight": 6
+            },
+            {
+              "slot": 6,
+              "weight": 6
+            }
+          ]
+        },
+        "victory_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 20,
+              "weight": 1
+            }
+          ]
+        }
+      },
+      "selection_tags_zh": [
+        "持盾",
+        "架盾",
+        "盾击"
+      ]
+    },
+    "hunter": {
+      "name_zh": "猎手",
+      "scene": "res://content/champions/hunter/hunter_sprite.tscn",
+      "source": "res://content/champions/hunter/hunter_sheet.png",
+      "frame_size": [
+        96,
+        64
+      ],
+      "sprite_offset": [
+        0,
+        -6
+      ],
+      "ground_origin": [
+        48,
+        38
+      ],
+      "release_register_frame": 1,
+      "facing": "FORWARD_LEFT",
+      "scale": 2,
+      "pages": [
+        "hunter/page-01.png",
+        "hunter/page-02.png",
+        "hunter/page-03.png",
+        "hunter/page-04.png",
+        "hunter/page-05.png"
+      ],
+      "slots": [
+        {
+          "page": 0,
+          "cell": 0,
+          "source_region": [
+            96,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            32,
+            64,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 1,
+          "source_region": [
+            1152,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            288,
+            64,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 2,
+          "source_region": [
+            1248,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            544,
+            64,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 3,
+          "source_region": [
+            1344,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            32,
+            320,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 4,
+          "source_region": [
+            1440,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            288,
+            320,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 5,
+          "source_region": [
+            1536,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            544,
+            320,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 0,
+          "source_region": [
+            1632,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            32,
+            64,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 1,
+          "source_region": [
+            1728,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            288,
+            64,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 2,
+          "source_region": [
+            1824,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            544,
+            64,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 3,
+          "source_region": [
+            1920,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            32,
+            320,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 4,
+          "source_region": [
+            2016,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            288,
+            320,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 5,
+          "source_region": [
+            2112,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            544,
+            320,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 0,
+          "source_region": [
+            2208,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            32,
+            64,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 1,
+          "source_region": [
+            480,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            288,
+            64,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 2,
+          "source_region": [
+            576,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            544,
+            64,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 3,
+          "source_region": [
+            672,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            32,
+            320,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 4,
+          "source_region": [
+            768,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            288,
+            320,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 5,
+          "source_region": [
+            864,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            544,
+            320,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 0,
+          "source_region": [
+            960,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            32,
+            64,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 1,
+          "source_region": [
+            2304,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            288,
+            64,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 2,
+          "source_region": [
+            1056,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            544,
+            64,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 3,
+          "source_region": [
+            2400,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            32,
+            320,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 4,
+          "source_region": [
+            192,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            288,
+            320,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 5,
+          "source_region": [
+            288,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            544,
+            320,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 0,
+          "source_region": [
+            384,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            32,
+            64,
+            192,
+            128
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 1,
+          "source_region": [
+            2496,
+            0,
+            96,
+            64
+          ],
+          "reference_crop": [
+            288,
+            64,
+            192,
+            128
+          ]
+        }
+      ],
+      "clips": {
+        "cast_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 13,
+              "weight": 6
+            },
+            {
+              "slot": 14,
+              "weight": 6
+            },
+            {
+              "slot": 15,
+              "weight": 6
+            },
+            {
+              "slot": 16,
+              "weight": 6
+            },
+            {
+              "slot": 17,
+              "weight": 6
+            },
+            {
+              "slot": 18,
+              "weight": 6
+            }
+          ]
+        },
+        "damage_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 19,
+              "weight": 1
+            }
+          ]
+        },
+        "dash_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 20,
+              "weight": 1
+            }
+          ]
+        },
+        "dead_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 21,
+              "weight": 1
+            }
+          ]
+        },
+        "idle_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 0,
+              "weight": 18
+            },
+            {
+              "slot": 22,
+              "weight": 18
+            },
+            {
+              "slot": 23,
+              "weight": 18
+            },
+            {
+              "slot": 24,
+              "weight": 18
+            }
+          ]
+        },
+        "mitigate_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 25,
+              "weight": 1
+            }
+          ]
+        },
+        "release_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 1,
+              "weight": 3
+            },
+            {
+              "slot": 2,
+              "weight": 3
+            },
+            {
+              "slot": 3,
+              "weight": 3
+            },
+            {
+              "slot": 4,
+              "weight": 3
+            },
+            {
+              "slot": 5,
+              "weight": 6
+            },
+            {
+              "slot": 6,
+              "weight": 6
+            },
+            {
+              "slot": 7,
+              "weight": 6
+            },
+            {
+              "slot": 8,
+              "weight": 6
+            },
+            {
+              "slot": 7,
+              "weight": 6
+            },
+            {
+              "slot": 8,
+              "weight": 6
+            },
+            {
+              "slot": 9,
+              "weight": 6
+            },
+            {
+              "slot": 10,
+              "weight": 3
+            },
+            {
+              "slot": 11,
+              "weight": 3
+            },
+            {
+              "slot": 12,
+              "weight": 6
+            }
+          ]
+        }
+      },
+      "selection_tags_zh": [
+        "弓箭",
+        "拉弓",
+        "物理远射"
+      ]
+    },
+    "bombard": {
+      "name_zh": "炮手",
+      "scene": "res://content/champions/bombard/bombard_sprite.tscn",
+      "source": "res://content/champions/bombard/bombard_forward_sheet.png",
+      "frame_size": [
+        96,
+        96
+      ],
+      "sprite_offset": [
+        0,
+        -26
+      ],
+      "ground_origin": [
+        48,
+        74
+      ],
+      "release_register_frame": 2,
+      "facing": "FORWARD_LEFT",
+      "scale": 2,
+      "pages": [
+        "bombard/page-01.png",
+        "bombard/page-02.png",
+        "bombard/page-03.png",
+        "bombard/page-04.png",
+        "bombard/page-05.png",
+        "bombard/page-06.png"
+      ],
+      "slots": [
+        {
+          "page": 0,
+          "cell": 0,
+          "source_region": [
+            0,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 1,
+          "source_region": [
+            1440,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 2,
+          "source_region": [
+            1536,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 3,
+          "source_region": [
+            1632,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 4,
+          "source_region": [
+            1728,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 5,
+          "source_region": [
+            1824,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 0,
+          "source_region": [
+            1920,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 1,
+          "source_region": [
+            2016,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 2,
+          "source_region": [
+            2112,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 3,
+          "source_region": [
+            2208,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 4,
+          "source_region": [
+            2304,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 5,
+          "source_region": [
+            2400,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 0,
+          "source_region": [
+            2496,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 1,
+          "source_region": [
+            2592,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 2,
+          "source_region": [
+            2688,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 3,
+          "source_region": [
+            576,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 4,
+          "source_region": [
+            672,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 5,
+          "source_region": [
+            768,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 0,
+          "source_region": [
+            864,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 1,
+          "source_region": [
+            960,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 2,
+          "source_region": [
+            1056,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 3,
+          "source_region": [
+            1152,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 4,
+          "source_region": [
+            1248,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 5,
+          "source_region": [
+            2784,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 0,
+          "source_region": [
+            1344,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 1,
+          "source_region": [
+            2880,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 2,
+          "source_region": [
+            96,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 3,
+          "source_region": [
+            192,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 4,
+          "source_region": [
+            288,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 5,
+          "source_region": [
+            384,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 0,
+          "source_region": [
+            480,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 1,
+          "source_region": [
+            2976,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        }
+      ],
+      "clips": {
+        "cast_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 15,
+              "weight": 6
+            },
+            {
+              "slot": 16,
+              "weight": 6
+            },
+            {
+              "slot": 17,
+              "weight": 6
+            },
+            {
+              "slot": 18,
+              "weight": 6
+            },
+            {
+              "slot": 19,
+              "weight": 6
+            },
+            {
+              "slot": 20,
+              "weight": 6
+            },
+            {
+              "slot": 21,
+              "weight": 6
+            },
+            {
+              "slot": 22,
+              "weight": 6
+            }
+          ]
+        },
+        "damage_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 23,
+              "weight": 1
+            }
+          ]
+        },
+        "dash_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 24,
+              "weight": 1
+            }
+          ]
+        },
+        "dead_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 25,
+              "weight": 1
+            }
+          ]
+        },
+        "idle_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 0,
+              "weight": 9
+            },
+            {
+              "slot": 26,
+              "weight": 9
+            },
+            {
+              "slot": 27,
+              "weight": 12
+            },
+            {
+              "slot": 28,
+              "weight": 9
+            },
+            {
+              "slot": 29,
+              "weight": 9
+            },
+            {
+              "slot": 30,
+              "weight": 12
+            }
+          ]
+        },
+        "mitigate_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 31,
+              "weight": 1
+            }
+          ]
+        },
+        "passiverelease_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 11,
+              "weight": 3
+            },
+            {
+              "slot": 12,
+              "weight": 3
+            },
+            {
+              "slot": 13,
+              "weight": 6
+            },
+            {
+              "slot": 14,
+              "weight": 9
+            }
+          ]
+        },
+        "release1_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 1,
+              "weight": 6
+            },
+            {
+              "slot": 2,
+              "weight": 3
+            },
+            {
+              "slot": 3,
+              "weight": 6
+            },
+            {
+              "slot": 4,
+              "weight": 6
+            },
+            {
+              "slot": 5,
+              "weight": 6
+            },
+            {
+              "slot": 6,
+              "weight": 6
+            },
+            {
+              "slot": 7,
+              "weight": 6
+            },
+            {
+              "slot": 8,
+              "weight": 6
+            },
+            {
+              "slot": 9,
+              "weight": 6
+            },
+            {
+              "slot": 10,
+              "weight": 6
+            },
+            {
+              "slot": 11,
+              "weight": 6
+            },
+            {
+              "slot": 12,
+              "weight": 6
+            },
+            {
+              "slot": 13,
+              "weight": 6
+            },
+            {
+              "slot": 14,
+              "weight": 6
+            }
+          ]
+        },
+        "release2_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 10,
+              "weight": 6
+            },
+            {
+              "slot": 11,
+              "weight": 3
+            },
+            {
+              "slot": 12,
+              "weight": 3
+            },
+            {
+              "slot": 13,
+              "weight": 6
+            },
+            {
+              "slot": 14,
+              "weight": 9
+            }
+          ]
+        },
+        "release_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 1,
+              "weight": 6
+            },
+            {
+              "slot": 2,
+              "weight": 3
+            },
+            {
+              "slot": 3,
+              "weight": 6
+            },
+            {
+              "slot": 4,
+              "weight": 6
+            },
+            {
+              "slot": 5,
+              "weight": 6
+            },
+            {
+              "slot": 6,
+              "weight": 6
+            },
+            {
+              "slot": 7,
+              "weight": 6
+            },
+            {
+              "slot": 8,
+              "weight": 9
+            },
+            {
+              "slot": 9,
+              "weight": 12
+            },
+            {
+              "slot": 10,
+              "weight": 6
+            },
+            {
+              "slot": 11,
+              "weight": 3
+            },
+            {
+              "slot": 12,
+              "weight": 3
+            },
+            {
+              "slot": 13,
+              "weight": 6
+            },
+            {
+              "slot": 14,
+              "weight": 9
+            }
+          ]
+        }
+      },
+      "selection_tags_zh": [
+        "连枷",
+        "抛出武器",
+        "多段释放"
+      ]
+    },
+    "architect": {
+      "name_zh": "建筑师",
+      "scene": "res://content/champions/architect/architect_sprite.tscn",
+      "source": "res://content/champions/architect/architect_sheet.png",
+      "frame_size": [
+        96,
+        96
+      ],
+      "sprite_offset": [
+        0,
+        -32
+      ],
+      "ground_origin": [
+        48,
+        80
+      ],
+      "release_register_frame": 3,
+      "facing": "FORWARD_LEFT",
+      "scale": 2,
+      "pages": [
+        "architect/page-01.png",
+        "architect/page-02.png",
+        "architect/page-03.png",
+        "architect/page-04.png",
+        "architect/page-05.png",
+        "architect/page-06.png",
+        "architect/page-07.png",
+        "architect/page-08.png"
+      ],
+      "slots": [
+        {
+          "page": 0,
+          "cell": 0,
+          "source_region": [
+            0,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 1,
+          "source_region": [
+            2208,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 2,
+          "source_region": [
+            2304,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 3,
+          "source_region": [
+            2400,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 4,
+          "source_region": [
+            2496,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 5,
+          "source_region": [
+            2592,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 0,
+          "source_region": [
+            2688,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 1,
+          "source_region": [
+            2784,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 2,
+          "source_region": [
+            2880,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 3,
+          "source_region": [
+            2976,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 4,
+          "source_region": [
+            3072,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 5,
+          "source_region": [
+            3168,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 0,
+          "source_region": [
+            3264,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 1,
+          "source_region": [
+            3360,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 2,
+          "source_region": [
+            3456,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 3,
+          "source_region": [
+            3552,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 4,
+          "source_region": [
+            3648,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 5,
+          "source_region": [
+            3744,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 0,
+          "source_region": [
+            3840,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 1,
+          "source_region": [
+            3936,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 2,
+          "source_region": [
+            4032,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 3,
+          "source_region": [
+            4128,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 4,
+          "source_region": [
+            864,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 5,
+          "source_region": [
+            960,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 0,
+          "source_region": [
+            1056,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 1,
+          "source_region": [
+            1152,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 2,
+          "source_region": [
+            1248,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 3,
+          "source_region": [
+            1344,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 4,
+          "source_region": [
+            1440,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 5,
+          "source_region": [
+            1536,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 0,
+          "source_region": [
+            1632,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 1,
+          "source_region": [
+            1728,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 2,
+          "source_region": [
+            1824,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 3,
+          "source_region": [
+            1920,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 4,
+          "source_region": [
+            2016,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 5,
+          "source_region": [
+            2112,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 6,
+          "cell": 0,
+          "source_region": [
+            768,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 6,
+          "cell": 1,
+          "source_region": [
+            672,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 6,
+          "cell": 2,
+          "source_region": [
+            576,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 6,
+          "cell": 3,
+          "source_region": [
+            4416,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 6,
+          "cell": 4,
+          "source_region": [
+            384,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 6,
+          "cell": 5,
+          "source_region": [
+            4320,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 7,
+          "cell": 0,
+          "source_region": [
+            96,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 7,
+          "cell": 1,
+          "source_region": [
+            192,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 7,
+          "cell": 2,
+          "source_region": [
+            288,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 7,
+          "cell": 3,
+          "source_region": [
+            4224,
+            0,
+            96,
+            96
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        }
+      ],
+      "clips": {
+        "cast_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 22,
+              "weight": 9
+            },
+            {
+              "slot": 23,
+              "weight": 9
+            },
+            {
+              "slot": 24,
+              "weight": 9
+            },
+            {
+              "slot": 25,
+              "weight": 9
+            },
+            {
+              "slot": 26,
+              "weight": 9
+            },
+            {
+              "slot": 27,
+              "weight": 9
+            },
+            {
+              "slot": 28,
+              "weight": 9
+            },
+            {
+              "slot": 29,
+              "weight": 9
+            },
+            {
+              "slot": 30,
+              "weight": 9
+            },
+            {
+              "slot": 31,
+              "weight": 9
+            },
+            {
+              "slot": 32,
+              "weight": 9
+            },
+            {
+              "slot": 33,
+              "weight": 9
+            },
+            {
+              "slot": 34,
+              "weight": 9
+            },
+            {
+              "slot": 35,
+              "weight": 9
+            }
+          ]
+        },
+        "castcancel_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 36,
+              "weight": 3
+            },
+            {
+              "slot": 37,
+              "weight": 6
+            },
+            {
+              "slot": 38,
+              "weight": 6
+            }
+          ]
+        },
+        "caststart_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 38,
+              "weight": 6
+            },
+            {
+              "slot": 37,
+              "weight": 6
+            },
+            {
+              "slot": 36,
+              "weight": 3
+            }
+          ]
+        },
+        "damage_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 39,
+              "weight": 1
+            }
+          ]
+        },
+        "dash_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 40,
+              "weight": 1
+            }
+          ]
+        },
+        "dead_forward": {
+          "fps": 5,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 41,
+              "weight": 1
+            }
+          ]
+        },
+        "idle_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 0,
+              "weight": 18
+            },
+            {
+              "slot": 42,
+              "weight": 18
+            },
+            {
+              "slot": 43,
+              "weight": 18
+            },
+            {
+              "slot": 44,
+              "weight": 18
+            }
+          ]
+        },
+        "mitigate_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 45,
+              "weight": 1
+            }
+          ]
+        },
+        "release_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 1,
+              "weight": 3
+            },
+            {
+              "slot": 2,
+              "weight": 3
+            },
+            {
+              "slot": 3,
+              "weight": 3
+            },
+            {
+              "slot": 4,
+              "weight": 3
+            },
+            {
+              "slot": 5,
+              "weight": 3
+            },
+            {
+              "slot": 6,
+              "weight": 6
+            },
+            {
+              "slot": 7,
+              "weight": 6
+            },
+            {
+              "slot": 8,
+              "weight": 6
+            },
+            {
+              "slot": 9,
+              "weight": 3
+            },
+            {
+              "slot": 10,
+              "weight": 3
+            },
+            {
+              "slot": 11,
+              "weight": 3
+            },
+            {
+              "slot": 12,
+              "weight": 6
+            },
+            {
+              "slot": 13,
+              "weight": 6
+            },
+            {
+              "slot": 14,
+              "weight": 6
+            },
+            {
+              "slot": 15,
+              "weight": 9
+            },
+            {
+              "slot": 16,
+              "weight": 9
+            },
+            {
+              "slot": 17,
+              "weight": 6
+            },
+            {
+              "slot": 18,
+              "weight": 3
+            },
+            {
+              "slot": 19,
+              "weight": 3
+            },
+            {
+              "slot": 20,
+              "weight": 6
+            },
+            {
+              "slot": 21,
+              "weight": 6
+            }
+          ]
+        }
+      },
+      "selection_tags_zh": [
+        "机关",
+        "环形武器",
+        "配额"
+      ]
+    },
+    "oracle": {
+      "name_zh": "先知",
+      "scene": "res://content/champions/oracle/oracle_sprite.tscn",
+      "source": "res://content/champions/oracle/oracle_sheet.png",
+      "frame_size": [
+        48,
+        80
+      ],
+      "sprite_offset": [
+        1,
+        -32
+      ],
+      "ground_origin": [
+        23,
+        72
+      ],
+      "release_register_frame": 3,
+      "facing": "FORWARD_LEFT",
+      "scale": 2,
+      "pages": [
+        "oracle/page-01.png",
+        "oracle/page-02.png",
+        "oracle/page-03.png",
+        "oracle/page-04.png",
+        "oracle/page-05.png"
+      ],
+      "slots": [
+        {
+          "page": 0,
+          "cell": 0,
+          "source_region": [
+            0,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            80,
+            48,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 1,
+          "source_region": [
+            624,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            336,
+            48,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 2,
+          "source_region": [
+            672,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            592,
+            48,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 3,
+          "source_region": [
+            720,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            80,
+            304,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 4,
+          "source_region": [
+            768,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            336,
+            304,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 5,
+          "source_region": [
+            816,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            592,
+            304,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 0,
+          "source_region": [
+            864,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            80,
+            48,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 1,
+          "source_region": [
+            912,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            336,
+            48,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 2,
+          "source_region": [
+            960,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            592,
+            48,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 3,
+          "source_region": [
+            1008,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            80,
+            304,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 4,
+          "source_region": [
+            1056,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            336,
+            304,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 5,
+          "source_region": [
+            1104,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            592,
+            304,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 0,
+          "source_region": [
+            240,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            80,
+            48,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 1,
+          "source_region": [
+            288,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            336,
+            48,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 2,
+          "source_region": [
+            336,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            592,
+            48,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 3,
+          "source_region": [
+            384,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            80,
+            304,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 4,
+          "source_region": [
+            432,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            336,
+            304,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 5,
+          "source_region": [
+            480,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            592,
+            304,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 0,
+          "source_region": [
+            528,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            80,
+            48,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 1,
+          "source_region": [
+            576,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            336,
+            48,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 2,
+          "source_region": [
+            192,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            592,
+            48,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 3,
+          "source_region": [
+            1152,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            80,
+            304,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 4,
+          "source_region": [
+            1248,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            336,
+            304,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 5,
+          "source_region": [
+            48,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            592,
+            304,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 0,
+          "source_region": [
+            96,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            80,
+            48,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 1,
+          "source_region": [
+            144,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            336,
+            48,
+            96,
+            160
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 2,
+          "source_region": [
+            1200,
+            0,
+            48,
+            80
+          ],
+          "reference_crop": [
+            592,
+            48,
+            96,
+            160
+          ]
+        }
+      ],
+      "clips": {
+        "cast_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 12,
+              "weight": 9
+            },
+            {
+              "slot": 13,
+              "weight": 9
+            },
+            {
+              "slot": 14,
+              "weight": 9
+            },
+            {
+              "slot": 15,
+              "weight": 9
+            },
+            {
+              "slot": 16,
+              "weight": 9
+            },
+            {
+              "slot": 17,
+              "weight": 9
+            },
+            {
+              "slot": 18,
+              "weight": 9
+            },
+            {
+              "slot": 19,
+              "weight": 9
+            }
+          ]
+        },
+        "castcancel_forward": {
+          "fps": 10,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 20,
+              "weight": 1
+            }
+          ]
+        },
+        "caststart_forward": {
+          "fps": 10,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 20,
+              "weight": 1
+            }
+          ]
+        },
+        "damage_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 21,
+              "weight": 1
+            }
+          ]
+        },
+        "dash_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 20,
+              "weight": 1
+            }
+          ]
+        },
+        "dead_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 22,
+              "weight": 1
+            }
+          ]
+        },
+        "idle_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 0,
+              "weight": 18
+            },
+            {
+              "slot": 23,
+              "weight": 18
+            },
+            {
+              "slot": 24,
+              "weight": 18
+            },
+            {
+              "slot": 25,
+              "weight": 18
+            }
+          ]
+        },
+        "mitigate_forward": {
+          "fps": 5,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 26,
+              "weight": 1
+            }
+          ]
+        },
+        "release_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 1,
+              "weight": 3
+            },
+            {
+              "slot": 2,
+              "weight": 6
+            },
+            {
+              "slot": 3,
+              "weight": 6
+            },
+            {
+              "slot": 4,
+              "weight": 6
+            },
+            {
+              "slot": 5,
+              "weight": 6
+            },
+            {
+              "slot": 6,
+              "weight": 6
+            },
+            {
+              "slot": 7,
+              "weight": 6
+            },
+            {
+              "slot": 8,
+              "weight": 6
+            },
+            {
+              "slot": 9,
+              "weight": 6
+            },
+            {
+              "slot": 10,
+              "weight": 6
+            },
+            {
+              "slot": 11,
+              "weight": 6
+            }
+          ]
+        }
+      },
+      "selection_tags_zh": [
+        "吟咒",
+        "向上延展的法术特效"
+      ]
+    },
+    "sorcerer": {
+      "name_zh": "术士",
+      "scene": "res://content/champions/sorcerer/sorcerer_sprite.tscn",
+      "source": "res://content/champions/sorcerer/sorcerer_forward_sheet.png",
+      "frame_size": [
+        48,
+        48
+      ],
+      "sprite_offset": [
+        1,
+        -9
+      ],
+      "ground_origin": [
+        23,
+        33
+      ],
+      "release_register_frame": 1,
+      "facing": "FORWARD_LEFT",
+      "scale": 4,
+      "pages": [
+        "sorcerer/page-01.png",
+        "sorcerer/page-02.png",
+        "sorcerer/page-03.png",
+        "sorcerer/page-04.png",
+        "sorcerer/page-05.png"
+      ],
+      "slots": [
+        {
+          "page": 0,
+          "cell": 0,
+          "source_region": [
+            0,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 1,
+          "source_region": [
+            768,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 2,
+          "source_region": [
+            816,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 3,
+          "source_region": [
+            864,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 4,
+          "source_region": [
+            912,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            288,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 5,
+          "source_region": [
+            960,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            544,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 0,
+          "source_region": [
+            1008,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 1,
+          "source_region": [
+            1056,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 2,
+          "source_region": [
+            1104,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 3,
+          "source_region": [
+            480,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 4,
+          "source_region": [
+            528,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            288,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 5,
+          "source_region": [
+            576,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            544,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 0,
+          "source_region": [
+            624,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 1,
+          "source_region": [
+            672,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 2,
+          "source_region": [
+            720,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 3,
+          "source_region": [
+            432,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 4,
+          "source_region": [
+            1152,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            288,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 5,
+          "source_region": [
+            384,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            544,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 0,
+          "source_region": [
+            1200,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 1,
+          "source_region": [
+            48,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 2,
+          "source_region": [
+            96,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            544,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 3,
+          "source_region": [
+            192,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            32,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 4,
+          "source_region": [
+            240,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            288,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 5,
+          "source_region": [
+            288,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            544,
+            288,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 0,
+          "source_region": [
+            1248,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            32,
+            32,
+            192,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 1,
+          "source_region": [
+            1296,
+            0,
+            48,
+            48
+          ],
+          "reference_crop": [
+            288,
+            32,
+            192,
+            192
+          ]
+        }
+      ],
+      "clips": {
+        "cast_forward": {
+          "fps": 10,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 9,
+              "weight": 1
+            },
+            {
+              "slot": 10,
+              "weight": 1
+            },
+            {
+              "slot": 11,
+              "weight": 1
+            },
+            {
+              "slot": 12,
+              "weight": 1
+            },
+            {
+              "slot": 13,
+              "weight": 1
+            },
+            {
+              "slot": 14,
+              "weight": 1
+            }
+          ]
+        },
+        "castcancel_forward": {
+          "fps": 10,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 15,
+              "weight": 1
+            }
+          ]
+        },
+        "caststart_forward": {
+          "fps": 4,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 15,
+              "weight": 1
+            }
+          ]
+        },
+        "damage_forward": {
+          "fps": 5,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 16,
+              "weight": 1
+            }
+          ]
+        },
+        "dash_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 17,
+              "weight": 1
+            }
+          ]
+        },
+        "dead_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 18,
+              "weight": 1
+            }
+          ]
+        },
+        "idle_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 0,
+              "weight": 12
+            },
+            {
+              "slot": 19,
+              "weight": 12
+            },
+            {
+              "slot": 20,
+              "weight": 12
+            },
+            {
+              "slot": 21,
+              "weight": 12
+            },
+            {
+              "slot": 22,
+              "weight": 12
+            },
+            {
+              "slot": 23,
+              "weight": 12
+            }
+          ]
+        },
+        "mitigate_forward": {
+          "fps": 5,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 24,
+              "weight": 1
+            }
+          ]
+        },
+        "release_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 1,
+              "weight": 3
+            },
+            {
+              "slot": 2,
+              "weight": 3
+            },
+            {
+              "slot": 3,
+              "weight": 3
+            },
+            {
+              "slot": 4,
+              "weight": 3
+            },
+            {
+              "slot": 5,
+              "weight": 3
+            },
+            {
+              "slot": 6,
+              "weight": 3
+            },
+            {
+              "slot": 3,
+              "weight": 6
+            },
+            {
+              "slot": 4,
+              "weight": 6
+            },
+            {
+              "slot": 5,
+              "weight": 6
+            },
+            {
+              "slot": 6,
+              "weight": 6
+            },
+            {
+              "slot": 7,
+              "weight": 6
+            },
+            {
+              "slot": 8,
+              "weight": 6
+            }
+          ]
+        },
+        "victory_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 25,
+              "weight": 1
+            }
+          ]
+        }
+      },
+      "selection_tags_zh": [
+        "徒手施法",
+        "雷光",
+        "短促释放"
+      ]
+    },
+    "druid": {
+      "name_zh": "德鲁伊",
+      "scene": "res://content/champions/druid/druid_sprite.tscn",
+      "source": "res://content/champions/druid/druid_sheet.png",
+      "frame_size": [
+        56,
+        56
+      ],
+      "sprite_offset": [
+        1,
+        -22
+      ],
+      "ground_origin": [
+        27,
+        50
+      ],
+      "release_register_frame": 0,
+      "facing": "FORWARD_LEFT",
+      "scale": 3,
+      "pages": [
+        "druid/page-01.png",
+        "druid/page-02.png",
+        "druid/page-03.png",
+        "druid/page-04.png",
+        "druid/page-05.png",
+        "druid/page-06.png",
+        "druid/page-07.png"
+      ],
+      "slots": [
+        {
+          "page": 0,
+          "cell": 0,
+          "source_region": [
+            168,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            44,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 1,
+          "source_region": [
+            1120,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            300,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 2,
+          "source_region": [
+            1176,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            556,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 3,
+          "source_region": [
+            1232,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            44,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 4,
+          "source_region": [
+            1288,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            300,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 5,
+          "source_region": [
+            1344,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            556,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 0,
+          "source_region": [
+            1400,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            44,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 1,
+          "source_region": [
+            1456,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            300,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 2,
+          "source_region": [
+            1512,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            556,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 3,
+          "source_region": [
+            1568,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            44,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 4,
+          "source_region": [
+            1624,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            300,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 5,
+          "source_region": [
+            1680,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            556,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 0,
+          "source_region": [
+            1736,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            44,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 1,
+          "source_region": [
+            1792,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            300,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 2,
+          "source_region": [
+            280,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            556,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 3,
+          "source_region": [
+            336,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            44,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 4,
+          "source_region": [
+            392,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            300,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 5,
+          "source_region": [
+            448,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            556,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 0,
+          "source_region": [
+            504,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            44,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 1,
+          "source_region": [
+            560,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            300,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 2,
+          "source_region": [
+            616,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            556,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 3,
+          "source_region": [
+            672,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            44,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 4,
+          "source_region": [
+            728,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            300,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 5,
+          "source_region": [
+            784,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            556,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 0,
+          "source_region": [
+            840,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            44,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 1,
+          "source_region": [
+            896,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            300,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 2,
+          "source_region": [
+            952,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            556,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 3,
+          "source_region": [
+            1008,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            44,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 4,
+          "source_region": [
+            224,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            300,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 5,
+          "source_region": [
+            1904,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            556,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 0,
+          "source_region": [
+            1064,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            44,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 1,
+          "source_region": [
+            1960,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            300,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 2,
+          "source_region": [
+            112,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            556,
+            44,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 3,
+          "source_region": [
+            56,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            44,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 4,
+          "source_region": [
+            0,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            300,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 5,
+          "source_region": [
+            1848,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            556,
+            300,
+            168,
+            168
+          ]
+        },
+        {
+          "page": 6,
+          "cell": 0,
+          "source_region": [
+            2016,
+            0,
+            56,
+            56
+          ],
+          "reference_crop": [
+            44,
+            44,
+            168,
+            168
+          ]
+        }
+      ],
+      "clips": {
+        "cast_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 14,
+              "weight": 9
+            },
+            {
+              "slot": 15,
+              "weight": 9
+            },
+            {
+              "slot": 16,
+              "weight": 12
+            },
+            {
+              "slot": 17,
+              "weight": 12
+            },
+            {
+              "slot": 18,
+              "weight": 9
+            },
+            {
+              "slot": 19,
+              "weight": 9
+            },
+            {
+              "slot": 20,
+              "weight": 9
+            },
+            {
+              "slot": 21,
+              "weight": 9
+            },
+            {
+              "slot": 22,
+              "weight": 9
+            },
+            {
+              "slot": 23,
+              "weight": 12
+            },
+            {
+              "slot": 24,
+              "weight": 12
+            },
+            {
+              "slot": 25,
+              "weight": 9
+            },
+            {
+              "slot": 26,
+              "weight": 9
+            },
+            {
+              "slot": 27,
+              "weight": 9
+            }
+          ]
+        },
+        "castcancel_forward": {
+          "fps": 10,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 28,
+              "weight": 1
+            }
+          ]
+        },
+        "caststart_forward": {
+          "fps": 10,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 28,
+              "weight": 1
+            }
+          ]
+        },
+        "damage_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 29,
+              "weight": 1
+            }
+          ]
+        },
+        "dash_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 30,
+              "weight": 1
+            }
+          ]
+        },
+        "dead_forward": {
+          "fps": 5,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 31,
+              "weight": 1
+            }
+          ]
+        },
+        "idle_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 0,
+              "weight": 18
+            },
+            {
+              "slot": 32,
+              "weight": 18
+            },
+            {
+              "slot": 33,
+              "weight": 18
+            },
+            {
+              "slot": 34,
+              "weight": 18
+            }
+          ]
+        },
+        "mitigate_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 35,
+              "weight": 1
+            }
+          ]
+        },
+        "react_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 28,
+              "weight": 1
+            }
+          ]
+        },
+        "release_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 1,
+              "weight": 3
+            },
+            {
+              "slot": 2,
+              "weight": 3
+            },
+            {
+              "slot": 3,
+              "weight": 6
+            },
+            {
+              "slot": 4,
+              "weight": 6
+            },
+            {
+              "slot": 5,
+              "weight": 12
+            },
+            {
+              "slot": 6,
+              "weight": 12
+            },
+            {
+              "slot": 7,
+              "weight": 9
+            },
+            {
+              "slot": 8,
+              "weight": 9
+            },
+            {
+              "slot": 9,
+              "weight": 9
+            },
+            {
+              "slot": 10,
+              "weight": 6
+            },
+            {
+              "slot": 11,
+              "weight": 6
+            },
+            {
+              "slot": 12,
+              "weight": 6
+            },
+            {
+              "slot": 13,
+              "weight": 6
+            }
+          ]
+        },
+        "victory_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 36,
+              "weight": 1
+            }
+          ]
+        }
+      },
+      "selection_tags_zh": [
+        "自然法术",
+        "长蓄势",
+        "绽放"
+      ]
+    },
+    "acolyte": {
+      "name_zh": "侍祭",
+      "scene": "res://content/champions/acolyte/acolyte_sprite.tscn",
+      "source": "res://content/champions/acolyte/acolyte_forward_sheet.png",
+      "frame_size": [
+        72,
+        64
+      ],
+      "sprite_offset": [
+        0,
+        -13
+      ],
+      "ground_origin": [
+        36,
+        45
+      ],
+      "release_register_frame": 4,
+      "facing": "FORWARD_LEFT",
+      "scale": 3,
+      "pages": [
+        "acolyte/page-01.png",
+        "acolyte/page-02.png",
+        "acolyte/page-03.png",
+        "acolyte/page-04.png",
+        "acolyte/page-05.png",
+        "acolyte/page-06.png"
+      ],
+      "slots": [
+        {
+          "page": 0,
+          "cell": 0,
+          "source_region": [
+            0,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 1,
+          "source_region": [
+            1368,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 2,
+          "source_region": [
+            1440,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 3,
+          "source_region": [
+            1512,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 4,
+          "source_region": [
+            1584,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 5,
+          "source_region": [
+            1656,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 0,
+          "source_region": [
+            1728,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 1,
+          "source_region": [
+            1800,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 2,
+          "source_region": [
+            1872,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 3,
+          "source_region": [
+            1944,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 4,
+          "source_region": [
+            2016,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 5,
+          "source_region": [
+            2088,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 0,
+          "source_region": [
+            2160,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 1,
+          "source_region": [
+            648,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 2,
+          "source_region": [
+            720,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 3,
+          "source_region": [
+            792,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 4,
+          "source_region": [
+            864,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 5,
+          "source_region": [
+            936,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 0,
+          "source_region": [
+            1008,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 1,
+          "source_region": [
+            1080,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 2,
+          "source_region": [
+            1152,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 3,
+          "source_region": [
+            576,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 4,
+          "source_region": [
+            1224,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 5,
+          "source_region": [
+            2304,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 0,
+          "source_region": [
+            1296,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 1,
+          "source_region": [
+            2376,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 2,
+          "source_region": [
+            72,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 3,
+          "source_region": [
+            144,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 4,
+          "source_region": [
+            216,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 5,
+          "source_region": [
+            288,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 0,
+          "source_region": [
+            360,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 1,
+          "source_region": [
+            432,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 2,
+          "source_region": [
+            504,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 3,
+          "source_region": [
+            2232,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            288,
+            216,
+            192
+          ]
+        }
+      ],
+      "clips": {
+        "cast_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 13,
+              "weight": 6
+            },
+            {
+              "slot": 14,
+              "weight": 6
+            },
+            {
+              "slot": 15,
+              "weight": 6
+            },
+            {
+              "slot": 16,
+              "weight": 6
+            },
+            {
+              "slot": 17,
+              "weight": 6
+            },
+            {
+              "slot": 18,
+              "weight": 6
+            },
+            {
+              "slot": 19,
+              "weight": 6
+            },
+            {
+              "slot": 20,
+              "weight": 6
+            }
+          ]
+        },
+        "castcancel_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 21,
+              "weight": 6
+            }
+          ]
+        },
+        "castcomplete_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 22,
+              "weight": 6
+            }
+          ]
+        },
+        "caststart_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 21,
+              "weight": 12
+            }
+          ]
+        },
+        "damage_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 23,
+              "weight": 1
+            }
+          ]
+        },
+        "dash_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 24,
+              "weight": 1
+            }
+          ]
+        },
+        "dead_forward": {
+          "fps": 5,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 25,
+              "weight": 1
+            }
+          ]
+        },
+        "idle_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 0,
+              "weight": 12
+            },
+            {
+              "slot": 26,
+              "weight": 12
+            },
+            {
+              "slot": 27,
+              "weight": 12
+            },
+            {
+              "slot": 28,
+              "weight": 12
+            },
+            {
+              "slot": 29,
+              "weight": 12
+            },
+            {
+              "slot": 30,
+              "weight": 12
+            },
+            {
+              "slot": 31,
+              "weight": 12
+            },
+            {
+              "slot": 32,
+              "weight": 12
+            }
+          ]
+        },
+        "mitigate_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 33,
+              "weight": 1
+            }
+          ]
+        },
+        "release_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 1,
+              "weight": 3
+            },
+            {
+              "slot": 2,
+              "weight": 3
+            },
+            {
+              "slot": 3,
+              "weight": 18
+            },
+            {
+              "slot": 4,
+              "weight": 9
+            },
+            {
+              "slot": 4,
+              "weight": 3
+            },
+            {
+              "slot": 5,
+              "weight": 3
+            },
+            {
+              "slot": 6,
+              "weight": 3
+            },
+            {
+              "slot": 7,
+              "weight": 6
+            },
+            {
+              "slot": 8,
+              "weight": 12
+            },
+            {
+              "slot": 9,
+              "weight": 12
+            },
+            {
+              "slot": 10,
+              "weight": 6
+            },
+            {
+              "slot": 11,
+              "weight": 6
+            },
+            {
+              "slot": 12,
+              "weight": 6
+            }
+          ]
+        }
+      },
+      "selection_tags_zh": [
+        "举臂施法",
+        "痛苦分流"
+      ]
+    },
+    "tyrant": {
+      "name_zh": "暴君",
+      "scene": "res://content/champions/tyrant/tyrant_sprite.tscn",
+      "source": "res://content/champions/tyrant/tyrant_forward_sheet.png",
+      "frame_size": [
+        72,
+        64
+      ],
+      "sprite_offset": [
+        2,
+        -15
+      ],
+      "ground_origin": [
+        34,
+        47
+      ],
+      "release_register_frame": 1,
+      "facing": "FORWARD_LEFT",
+      "scale": 3,
+      "pages": [
+        "tyrant/page-01.png",
+        "tyrant/page-02.png",
+        "tyrant/page-03.png",
+        "tyrant/page-04.png",
+        "tyrant/page-05.png",
+        "tyrant/page-06.png"
+      ],
+      "slots": [
+        {
+          "page": 0,
+          "cell": 0,
+          "source_region": [
+            0,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 1,
+          "source_region": [
+            72,
+            192,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 2,
+          "source_region": [
+            216,
+            192,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 3,
+          "source_region": [
+            288,
+            192,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 4,
+          "source_region": [
+            360,
+            192,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 0,
+          "cell": 5,
+          "source_region": [
+            432,
+            192,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 0,
+          "source_region": [
+            504,
+            192,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 1,
+          "source_region": [
+            576,
+            192,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 2,
+          "source_region": [
+            720,
+            192,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 3,
+          "source_region": [
+            792,
+            192,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 4,
+          "source_region": [
+            864,
+            192,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 1,
+          "cell": 5,
+          "source_region": [
+            936,
+            192,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 0,
+          "source_region": [
+            1008,
+            192,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 1,
+          "source_region": [
+            1080,
+            192,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 2,
+          "source_region": [
+            144,
+            128,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 3,
+          "source_region": [
+            216,
+            128,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 4,
+          "source_region": [
+            288,
+            128,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 2,
+          "cell": 5,
+          "source_region": [
+            360,
+            128,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 0,
+          "source_region": [
+            432,
+            128,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 1,
+          "source_region": [
+            576,
+            128,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 2,
+          "source_region": [
+            648,
+            128,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 3,
+          "source_region": [
+            720,
+            128,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 4,
+          "source_region": [
+            792,
+            128,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 3,
+          "cell": 5,
+          "source_region": [
+            864,
+            128,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 0,
+          "source_region": [
+            0,
+            128,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 1,
+          "source_region": [
+            1008,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 2,
+          "source_region": [
+            936,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 3,
+          "source_region": [
+            72,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 4,
+          "source_region": [
+            144,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 4,
+          "cell": 5,
+          "source_region": [
+            216,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            532,
+            288,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 0,
+          "source_region": [
+            864,
+            0,
+            72,
+            64
+          ],
+          "reference_crop": [
+            20,
+            32,
+            216,
+            192
+          ]
+        },
+        {
+          "page": 5,
+          "cell": 1,
+          "source_region": [
+            1080,
+            64,
+            72,
+            64
+          ],
+          "reference_crop": [
+            276,
+            32,
+            216,
+            192
+          ]
+        }
+      ],
+      "clips": {
+        "cast_forward": {
+          "fps": 5,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 14,
+              "weight": 1
+            },
+            {
+              "slot": 15,
+              "weight": 1
+            },
+            {
+              "slot": 16,
+              "weight": 1
+            },
+            {
+              "slot": 17,
+              "weight": 1
+            },
+            {
+              "slot": 18,
+              "weight": 1
+            },
+            {
+              "slot": 15,
+              "weight": 1
+            },
+            {
+              "slot": 16,
+              "weight": 1
+            },
+            {
+              "slot": 17,
+              "weight": 1
+            },
+            {
+              "slot": 18,
+              "weight": 1
+            },
+            {
+              "slot": 19,
+              "weight": 1
+            },
+            {
+              "slot": 20,
+              "weight": 1
+            },
+            {
+              "slot": 21,
+              "weight": 1
+            },
+            {
+              "slot": 22,
+              "weight": 1
+            },
+            {
+              "slot": 23,
+              "weight": 1
+            },
+            {
+              "slot": 20,
+              "weight": 1
+            },
+            {
+              "slot": 21,
+              "weight": 1
+            },
+            {
+              "slot": 22,
+              "weight": 1
+            },
+            {
+              "slot": 23,
+              "weight": 1
+            }
+          ]
+        },
+        "castcancel_forward": {
+          "fps": 5,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 24,
+              "weight": 1
+            }
+          ]
+        },
+        "caststart_forward": {
+          "fps": 5,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 24,
+              "weight": 1
+            }
+          ]
+        },
+        "damage_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 25,
+              "weight": 1
+            }
+          ]
+        },
+        "dash_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 9,
+              "weight": 1
+            }
+          ]
+        },
+        "dead_forward": {
+          "fps": 5,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 26,
+              "weight": 1
+            }
+          ]
+        },
+        "idle_forward": {
+          "fps": 60,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 0,
+              "weight": 18
+            },
+            {
+              "slot": 27,
+              "weight": 18
+            },
+            {
+              "slot": 28,
+              "weight": 18
+            },
+            {
+              "slot": 29,
+              "weight": 18
+            }
+          ]
+        },
+        "mitigate_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 30,
+              "weight": 1
+            }
+          ]
+        },
+        "release_forward": {
+          "fps": 60,
+          "loop": false,
+          "frames": [
+            {
+              "slot": 1,
+              "weight": 3
+            },
+            {
+              "slot": 2,
+              "weight": 6
+            },
+            {
+              "slot": 3,
+              "weight": 3
+            },
+            {
+              "slot": 4,
+              "weight": 6
+            },
+            {
+              "slot": 5,
+              "weight": 6
+            },
+            {
+              "slot": 6,
+              "weight": 6
+            },
+            {
+              "slot": 7,
+              "weight": 6
+            },
+            {
+              "slot": 8,
+              "weight": 6
+            },
+            {
+              "slot": 9,
+              "weight": 12
+            },
+            {
+              "slot": 10,
+              "weight": 3
+            },
+            {
+              "slot": 11,
+              "weight": 12
+            },
+            {
+              "slot": 12,
+              "weight": 24
+            },
+            {
+              "slot": 13,
+              "weight": 6
+            }
+          ]
+        },
+        "victory_forward": {
+          "fps": 1,
+          "loop": true,
+          "frames": [
+            {
+              "slot": 31,
+              "weight": 1
+            }
+          ]
+        }
+      },
+      "selection_tags_zh": [
+        "暗影",
+        "张手施放",
+        "长蓄势"
+      ]
+    }
+  },
+  "default_by_motion": {
+    "melee": "gladiator",
+    "bow": "hunter",
+    "spellcasting": "sorcerer"
+  },
+  "mesh_generation_verified_pages": [
+    "gladiator/page-01.png"
+  ]
+}

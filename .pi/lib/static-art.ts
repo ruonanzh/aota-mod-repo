@@ -101,12 +101,12 @@ function compositeOver(image: PngImage, background: Rgb) {
   }
 }
 
-function newImage(width: number, height: number): PngImage {
+export function newImage(width: number, height: number): PngImage {
   checkDimensions(width, height);
   return { width, height, rgba: Buffer.alloc(4 * width * height) };
 }
 
-function blitNearest(target: PngImage, source: PngImage, x: number, y: number, scale: number) {
+export function blitNearest(target: PngImage, source: PngImage, x: number, y: number, scale: number) {
   const stride = 4 * target.width;
   const row = Buffer.alloc(4 * source.width * scale);
   for (let sy = 0; sy < source.height; sy++) {
@@ -283,7 +283,7 @@ export function checkStatic(source: Buffer, options: StaticCheckOptions): Static
   return measure(decodePng(source), options);
 }
 
-function validCrop([x, y, width, height]: ArtCrop, [canvasWidth, canvasHeight]: ArtSize) {
+export function validCrop([x, y, width, height]: ArtCrop, [canvasWidth, canvasHeight]: ArtSize) {
   return [x, y, width, height].every(Number.isSafeInteger) &&
     x >= 0 && y >= 0 && width >= 1 && height >= 1 && x + width <= canvasWidth && y + height <= canvasHeight;
 }
@@ -315,7 +315,7 @@ function centeredCrop([width, height]: ArtSize, [w, h]: ArtSize): ArtCrop {
   return [Math.floor((width - cropWidth) / 2), Math.floor((height - cropHeight) / 2), cropWidth, cropHeight];
 }
 
-function cropPixels(source: PngImage, [x, y, w, h]: ArtCrop): PngImage {
+export function cropPixels(source: PngImage, [x, y, w, h]: ArtCrop): PngImage {
   const image = newImage(w, h);
   for (let row = 0; row < h; row++) {
     const offset = 4 * ((y + row) * source.width + x);
@@ -367,29 +367,31 @@ export function selectStaticChromaKey(palette?: readonly string[]) {
   return best.key;
 }
 
+export function validateChromaKey(color: string, protectedPalette: readonly string[]) {
+  const chromaKey = normalizeColor(color);
+  const protectedColors = protectedPalette.map(rgb);
+  const key = rgb(chromaKey);
+  const distance = Math.min(...protectedColors.map((entry) => colorDistance(entry, key)));
+  if (distance === 0 || (chromaKey === "#ff00ff" && protectedColors.some(isMagentaBackground))) {
+    throw new Error("The background key overlaps the palette or outline color.");
+  }
+  const tolerance = Math.min(32, Math.floor((distance - 1) / 2));
+  const isBackground = chromaKey === "#ff00ff" ? isMagentaBackground : (entry: Rgb) => colorDistance(entry, key) <= tolerance;
+  return { chromaKey, isBackground };
+}
+
 export function validateStaticColors(options: StaticCheckOptions & { chromaKey?: string }) {
-  const { type } = options;
+  const { type, chromaKey } = options;
   const palette = options.palette && normalizePalette(options.palette);
   const outline = outlineFor(type, options.outline);
   if (type === "zodiac_symbol" && outline && palette && !palette.includes(outline)) {
     throw new Error("Select a zodiac outline color from the supplied palette.");
   }
-  const chromaKey = options.chromaKey && normalizeColor(options.chromaKey);
-  let isBackground: ((color: Rgb) => boolean) | undefined;
-  if (chromaKey) {
-    const protectedColors = [...(palette ?? []), ...(outline ? [outline] : [])].map(rgb);
-    const key = rgb(chromaKey);
-    const distance = Math.min(...protectedColors.map((color) => colorDistance(color, key)));
-    if (distance === 0 || (chromaKey === "#ff00ff" && protectedColors.some(isMagentaBackground))) {
-      throw new Error("The background key overlaps the palette or outline color.");
-    }
-    const tolerance = Math.min(32, Math.floor((distance - 1) / 2));
-    isBackground = chromaKey === "#ff00ff" ? isMagentaBackground : (color) => colorDistance(color, key) <= tolerance;
-  }
-  return { palette, outline, chromaKey, isBackground };
+  const key = chromaKey ? validateChromaKey(chromaKey, [...(palette ?? []), ...(outline ? [outline] : [])]) : undefined;
+  return { palette, outline, chromaKey: key?.chromaKey ?? chromaKey, isBackground: key?.isBackground };
 }
 
-function cleanAlpha(image: PngImage, binary: boolean, isBackground?: (color: Rgb) => boolean) {
+export function cleanAlpha(image: PngImage, binary: boolean, isBackground?: (color: Rgb) => boolean) {
   const { rgba } = image;
   for (let i = 0; i < rgba.length; i += 4) {
     const alpha = rgba[i + 3];

@@ -3,7 +3,13 @@ import { Type } from "typebox";
 import { STATIC_ART_TYPES } from "../lib/static-art.ts";
 import { runStaticArtTool, type StaticArtResult } from "../lib/static-art-tool.ts";
 
-const actions = ["refs", "generate", "process", "check"] as const;
+import { runBattleArtTool, type BattleArtResult } from "../lib/battle-art-tool.ts";
+
+const actions = ["refs", "generate", "process", "check", "assemble"] as const;
+const consentDialog = {
+  title: "Use Meshy API credits?",
+  message: "Generate this image with Meshy? This sends the prompt and reference images to the selected Meshy site and may use Meshy credits.",
+};
 
 function pair(value?: number[]): [number, number] | undefined {
   if (!value) return undefined;
@@ -70,14 +76,52 @@ function render(result: StaticArtResult): string {
   return lines.join("\n");
 }
 
-export default function staticArt(pi: ExtensionAPI) {
+function renderBattle(result: BattleArtResult): string {
+  const code = "code" in result ? result.code : undefined;
+  const lines = [result.ok ? `PASS: ${result.action}` : `FAIL: ${code ?? "CHECK_FAILED"}`];
+  if (result.action === "refs" && "templates" in result && result.templates) {
+    for (const t of result.templates) {
+      lines.push(`template: ${t.id} | ${t.frameSize.join("x")} | pages=${t.pageCount} | register=${t.releaseRegisterFrame}`);
+    }
+  }
+  if (result.action === "refs") {
+    lines.push(`defaultByMotion: ${JSON.stringify(result.defaultByMotion)}`);
+    for (const [name, clip] of Object.entries(result.clipDetails ?? {})) {
+      const seconds = clip.frames.reduce((sum, frame) => sum + frame.weight, 0) / clip.fps;
+      lines.push(`clip: ${name} | frames=${clip.frames.length} fps=${clip.fps} loop=${clip.loop} seconds=${Number(seconds.toFixed(6))}`);
+    }
+  }
+  const fields = [
+    "template", "page", "frameSize", "groundOrigin", "reference", "references", "requiredPages", "clips",
+    "clipDetails", "releaseRegisterFrame", "slots", "path", "metadata", "manifest", "loader", "raw", "preview",
+    "reason", "taskId", "missingPages", "check",
+  ] as const;
+  for (const field of fields) {
+    if (!(field in result)) continue;
+    const value = (result as Record<string, unknown>)[field];
+    if (value !== undefined) lines.push(`${field}: ${typeof value === "string" ? value : JSON.stringify(value)}`);
+  }
+  if (!result.ok) {
+    const instruction = "missingPages" in result && result.missingPages?.length
+      ? "Supply the required processed pages for the selected clips."
+      : next(code ?? "CHECK_FAILED", "taskId" in result ? result.taskId : undefined);
+    lines.push(`NEXT: ${instruction}`);
+  }
+  return lines.join("\n");
+}
+
+export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Generate static artwork with Meshy, resume a task, process a local PNG, check an asset, or list original references for an art slot.",
+    description: "Generate or process static artwork and battle animation pages. List original references, resume a Meshy task, check assets, or assemble game clips and playback previews.",
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
-      type: Type.Union(STATIC_ART_TYPES.map(value => Type.Literal(value))),
+      type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle")]),
+      template: Type.Optional(Type.String()),
+      page: Type.Optional(Type.Integer({ minimum: 0 })),
+      sources: Type.Optional(Type.Array(Type.String())),
+      clips: Type.Optional(Type.Array(Type.String())),
       modDir: Type.Optional(Type.String()),
       name: Type.Optional(Type.String()),
       prompt: Type.Optional(Type.String()),
@@ -93,10 +137,19 @@ export default function staticArt(pi: ExtensionAPI) {
       chromaKey: Type.Optional(Type.String()),
     }),
     async execute(_callId, params, signal, _update, ctx) {
-      const result = await runStaticArtTool(pi, ctx, { ...params, size: pair(params.size), crop: rectangle(params.crop) }, signal, {
-        title: "Use Meshy API credits?",
-        message: "Generate this image with Meshy? This sends the prompt and reference images to the selected Meshy site and may use Meshy credits.",
-      });
+      if (params.type === "battle") {
+        if ([params.crop, params.size, params.scale, params.outline, params.reference].some(value => value !== undefined)) {
+          throw new Error("INVALID_BATTLE_OPTIONS");
+        }
+        const result = await runBattleArtTool(pi, ctx, { ...params, type: params.type }, signal, consentDialog);
+        return { content: [{ type: "text", text: renderBattle(result) }], details: result };
+      }
+      if (params.action === "assemble" || [params.template, params.page, params.sources, params.clips].some(value => value !== undefined)) {
+        throw new Error("INVALID_STATIC_OPTIONS");
+      }
+      const result = await runStaticArtTool(pi, ctx, {
+        ...params, type: params.type, action: params.action, size: pair(params.size), crop: rectangle(params.crop),
+      }, signal, consentDialog);
       return { content: [{ type: "text", text: render(result) }], details: result };
     },
   });

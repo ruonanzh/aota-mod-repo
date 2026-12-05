@@ -15,6 +15,8 @@ pre-commit:
       run: node --test scripts/test-art-grid.mjs scripts/test-art-portrait.mjs scripts/test-concept-art.mjs scripts/test-art-agents.mjs
     static-art:
       run: node --test scripts/test-meshy-image.mjs scripts/test-static-art.mjs scripts/test-static-art-tool.mjs scripts/test-static-art-extension.mjs
+    battle-art:
+      run: node --test scripts/test-battle-art.mjs scripts/test-battle-export.mjs scripts/test-battle-art-tool.mjs scripts/test-battle-extension.mjs
     game-paths:
       run: node --test scripts/test-game-paths.mjs scripts/test-path-tools.mjs
     runtime:

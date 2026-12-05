@@ -1,0 +1,5 @@
+Draw the Silhouette Tailor in the reference game's pixel-art style: dark hair, ivory half-mask, midnight coat, brass spool, teal thread and silver shears.
+
+Match all six poses, their size and foot placement. In the isometric view, turn the head and shoulders toward each red arrow. Omit the grid and arrows from the output.
+
+Use flat clusters of these colors: #0F141C, #2A3142, #3D4A63, #8A97A8, #D8E3EA, #E9E2D6, #C9A26B, #7FD6C8. Use local object colors at the silhouette edge. No continuous dark outline. Use #FF00FF for the background.

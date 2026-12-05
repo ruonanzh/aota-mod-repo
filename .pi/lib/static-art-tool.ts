@@ -1,22 +1,20 @@
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { randomUUID } from "node:crypto";
-import { linkSync, mkdirSync, readFileSync, realpathSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, sep } from "node:path";
-import { fileURLToPath } from "node:url";
-import { MAX_IMAGE_PIXELS, decodePng, readPngSize } from "./art-png.ts";
-import { askMeshyPermission, getMeshyConfig, type MeshySettings } from "./meshy.ts";
-import { MeshyImageError, requestMeshyImage, validMeshyTaskId } from "./meshy-image.ts";
-import { pathStat, relativeWithin, resolveModDir } from "./mod-identity.ts";
+import { realpathSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { MAX_IMAGE_PIXELS, readPngSize } from "./art-png.ts";
 import {
-  STATIC_ART_TYPES, checkStatic, createPaletteSwatch, enlargePng, getStaticSpec, listStaticReferences,
+  ART_REPOSITORY, checkedPath, findBoundMod, getPalette, imageUri, jobPath, MAX_METADATA_BYTES, MAX_REFERENCE_BYTES,
+  modFile, pathParts, portablePath, prepareImage, publish, readChecked, readRequired, reserveJob,
+  type ArtSettingsSource, type ArtToolContext,
+} from "./art-tool-files.ts";
+import { validMeshyTaskId } from "./meshy-image.ts";
+import { failureCode, meshFailureReason, readGenerationReceipt, runPaidArtJob, type ConsentDialog, type GenerationReceipt, type PreparedArtJob } from "./paid-art-job.ts";
+import {
+  STATIC_ART_TYPES, checkStatic, createPaletteSwatch, getStaticSpec, listStaticReferences,
   normalizePalette, padComparison, prepareStaticReference, processStatic, referenceGeometry, selectStaticChromaKey, validateStaticColors,
   type ArtCrop, type ArtSize, type StaticArtType, type StaticCheck, type StaticGeometry,
 } from "./static-art.ts";
 
 type Action = "refs" | "generate" | "process" | "check";
-type Context = Pick<ExtensionContext, "cwd" | "hasUI" | "modelRegistry" | "sessionManager" | "ui">;
-type SettingsSource = Pick<ExtensionAPI, "getSettings">;
-type ConsentDialog = { title: string; message: string };
 type Options = { size?: ArtSize; outline?: string; chromaKey?: string; crop?: ArtCrop; scale?: number };
 type ArtFile = string;
 
@@ -40,13 +38,7 @@ type Recipe = Options & {
   reference?: string;
 };
 
-type GenerationRecipe = Recipe & {
-  version: 1;
-  region: MeshySettings["region"];
-  prompt: string;
-  aspectRatio: string;
-  background: "opaque" | "transparent";
-};
+type GenerationRecipe = Recipe & GenerationReceipt;
 type Processing = Awaited<ReturnType<typeof processStatic>>;
 type References = Awaited<ReturnType<typeof listStaticReferences>>;
 type ReferencesResult = {
@@ -78,134 +70,7 @@ type AssetResult = {
 type Failure = { action: "generate" | "process"; ok: false; type: StaticArtType; code: string; reason?: string; taskId?: string; raw?: ArtFile };
 export type StaticArtResult = ReferencesResult | CheckResult | AssetResult | Failure;
 
-const REPOSITORY = realpathSync(fileURLToPath(new URL("../../", import.meta.url)));
-const MAX_REFERENCE_BYTES = 20_000_000;
-const MAX_LOCAL_PNG_BYTES = 128 * 1024 * 1024;
-const MAX_METADATA_BYTES = 64 * 1024;
 const JOB_PREFIX = "static-art-";
-const NAME_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
-const activeJobs = new Set<string>();
-
-function invalidPath(): never {
-  throw new Error("INVALID_PATH");
-}
-
-function pathParts(input: string): string[] {
-  if (typeof input !== "string") invalidPath();
-  const parts = input.split(/[\\/]/);
-  if (parts.some((part) => !part || part === "." || part === ".." || /[<>:"|?*\x00-\x1f]|[. ]$/.test(part) ||
-    /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(part))) invalidPath();
-  return parts;
-}
-
-function portablePath(root: string, path: string): string {
-  const relative = relativeWithin(root, path);
-  if (!relative) invalidPath();
-  return relative.split(sep).join("/");
-}
-
-/** lstat every path component, including the leaf, before touching a file. */
-function checkedPath(root: string, path: string, kind: "file" | "directory") {
-  if (!pathStat(root)?.isDirectory()) invalidPath();
-  const parts = pathParts(portablePath(root, path));
-  let current = root;
-  let stat = null;
-  for (const [index, part] of parts.entries()) {
-    current = join(current, part);
-    stat = pathStat(current);
-    if (!stat) return null;
-    const last = index === parts.length - 1;
-    if (last && kind === "file" ? !stat.isFile() : !stat.isDirectory()) invalidPath();
-  }
-  return stat;
-}
-
-function readChecked(root: string, path: string, limit = MAX_LOCAL_PNG_BYTES): Buffer | undefined {
-  const stat = checkedPath(root, path, "file");
-  if (!stat) return undefined;
-  if (stat.size > limit) throw new Error("INPUT_TOO_LARGE");
-  return readFileSync(path);
-}
-
-function readRequired(root: string, path: string, limit?: number): Buffer {
-  const bytes = readChecked(root, path, limit);
-  if (!bytes) throw new Error("INPUT_NOT_FOUND");
-  return bytes;
-}
-
-/** Publish a complete file once. A retrieval may reuse a byte-identical artifact. */
-function publish(root: string, path: string, bytes: Buffer): void {
-  const previous = readChecked(root, path);
-  if (previous) {
-    if (!previous.equals(bytes)) throw new Error("OUTPUT_CONFLICT");
-    return;
-  }
-  const parent = dirname(path);
-  if (!checkedPath(root, parent, "directory")) invalidPath();
-  const temp = join(parent, `${randomUUID()}.tmp`);
-  writeFileSync(temp, bytes, { flag: "wx", flush: true });
-  try {
-    if (!checkedPath(root, parent, "directory")) invalidPath();
-    linkSync(temp, path);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-    if (!readChecked(root, path)?.equals(bytes)) throw new Error("OUTPUT_CONFLICT");
-  } finally {
-    if (checkedPath(root, temp, "file")) unlinkSync(temp);
-  }
-}
-
-function findBoundMod(ctx: Context, workspace: string, params: StaticArtParams): string {
-  const entries = ctx.sessionManager.getEntries();
-  if (entries.some((entry) => entry.type === "custom" && entry.customType === "game-helper")) {
-    throw new Error("HELPER_READ_ONLY");
-  }
-  const entry = entries.findLast((entry) => entry.type === "custom" && entry.customType === "mod");
-  const binding = entry?.type === "custom" ? (entry.data as { modPath?: string } | undefined)?.modPath : undefined;
-  if (!binding) throw new Error("NO_BOUND_MOD");
-  const bound = resolveModDir(ctx.cwd, binding, true);
-  if (params.modDir !== undefined) {
-    const requested = resolveModDir(workspace, join(...pathParts(params.modDir)), true);
-    if (requested !== bound) throw new Error("WRONG_MOD");
-  }
-  if (!checkedPath(workspace, bound, "directory")) invalidPath();
-  return bound;
-}
-
-function modFile(workspace: string, mod: string, input: string, extension?: string): string {
-  const path = join(workspace, ...pathParts(input));
-  if (!relativeWithin(mod, path) || (extension && !path.toLowerCase().endsWith(extension))) invalidPath();
-  return path;
-}
-
-function jobPath(workspace: string, mod: string, name: string | undefined): string {
-  if (!name || !NAME_PATTERN.test(name)) throw new Error("INVALID_NAME");
-  const job = join(mod, ".preview", JOB_PREFIX + name);
-  checkedPath(workspace, job, "directory");
-  return job;
-}
-
-function reserveJob(workspace: string, job: string): boolean {
-  const preview = dirname(job);
-  if (!checkedPath(workspace, preview, "directory")) mkdirSync(preview, { recursive: true });
-  if (!checkedPath(workspace, preview, "directory")) invalidPath();
-  try {
-    mkdirSync(job);
-    return true;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-    if (!checkedPath(workspace, job, "directory")) invalidPath();
-    return false;
-  }
-}
-
-function getPalette(workspace: string, mod: string, input: StaticArtParams["palette"]): string[] | undefined {
-  if (input === undefined) return undefined;
-  const palette = typeof input === "string"
-    ? readRequired(workspace, modFile(workspace, mod, input), MAX_METADATA_BYTES).toString("utf8").split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
-    : input;
-  return normalizePalette(palette);
-}
 
 function getRecipe(params: StaticArtParams, palette: string[] | undefined): Recipe {
   const { type, size, crop, scale, outline, chromaKey, reference } = params;
@@ -216,45 +81,25 @@ function getRecipe(params: StaticArtParams, palette: string[] | undefined): Reci
   return { type, size, crop, scale, outline, chromaKey, reference, palette };
 }
 
-function readTaskId(workspace: string, job: string): string | undefined {
-  const saved = readChecked(workspace, join(job, "task-id.txt"), 256)?.toString("utf8").trim();
-  if (saved !== undefined && !validMeshyTaskId(saved)) throw new Error("INVALID_TASK_RECEIPT");
-  return saved;
-}
-
 function readRecipe(workspace: string, job: string): GenerationRecipe | undefined {
-  const data = readChecked(workspace, join(job, "task.json"), MAX_METADATA_BYTES);
-  if (!data) return undefined;
-  const stored = JSON.parse(data.toString("utf8")) as GenerationRecipe | null;
-  if (!stored || stored.version !== 1 || !STATIC_ART_TYPES.includes(stored.type) || !["cn", "global"].includes(stored.region) || typeof stored.prompt !== "string") {
-    throw new Error("INVALID_TASK_RECEIPT");
-  }
+  const stored = readGenerationReceipt(workspace, job) as GenerationRecipe | undefined;
+  if (!stored) return undefined;
+  if (!STATIC_ART_TYPES.includes(stored.type)) throw new Error("INVALID_TASK_RECEIPT");
   getStaticSpec(stored.type, stored.size);
   const palette = stored.palette === undefined ? undefined : normalizePalette(stored.palette);
   const { version, region, prompt, geometry, aspectRatio, background } = stored;
   return { ...getRecipe({ ...stored, action: "generate" }, palette), version, region, prompt, geometry, aspectRatio, background };
 }
 
-function prepareImage(bytes: Buffer): Buffer {
-  const { width, height } = decodePng(bytes);
-  const scale = Math.ceil(32 / Math.min(width, height));
-  return scale > 1 ? enlargePng(bytes, scale) : bytes;
-}
-
-function imageUri(bytes: Buffer): string {
-  if (bytes.length > MAX_REFERENCE_BYTES) throw new Error("REFERENCE_TOO_LARGE");
-  return `data:image/png;base64,${bytes.toString("base64")}`;
-}
-
 async function getStyle(type: StaticArtType, reference: string | undefined) {
   if (reference === undefined) return undefined;
-  const available = await listStaticReferences(REPOSITORY, type);
+  const available = await listStaticReferences(ART_REPOSITORY, type);
   const selected = available.find((ref) => ref.id === reference || ref.path === reference);
   if (!selected) throw new Error("INVALID_REFERENCE");
-  return { bytes: readRequired(REPOSITORY, join(REPOSITORY, ...pathParts(selected.path)), MAX_REFERENCE_BYTES), size: selected.size };
+  return { bytes: readRequired(ART_REPOSITORY, join(ART_REPOSITORY, ...pathParts(selected.path)), MAX_REFERENCE_BYTES), size: selected.size };
 }
 
-async function prepareGeneration(workspace: string, mod: string, params: StaticArtParams, recipe: Recipe) {
+async function prepareGeneration(workspace: string, mod: string, params: StaticArtParams, recipe: Recipe): Promise<PreparedArtJob<GenerationRecipe>> {
   if (!params.prompt?.trim() || Buffer.byteLength(params.prompt) > MAX_METADATA_BYTES / 2) throw new Error("INVALID_PROMPT");
   const selected = await getStyle(recipe.type, params.reference);
   if (recipe.type === "zodiac_portrait" && selected && recipe.size === undefined) recipe.size = selected.size;
@@ -268,18 +113,21 @@ async function prepareGeneration(workspace: string, mod: string, params: StaticA
   const uploads = [grid?.png, swatch, identity].filter((bytes): bytes is Buffer => Buffer.isBuffer(bytes)).map(imageUri);
   const geometry = grid && recipe.crop === undefined && recipe.scale === undefined &&
     grid.geometry.size.every((value, index) => value === spec.size[index]) ? grid.geometry : undefined;
-  return { recipe, spec, style, grid, swatch, identity, uploads, prompt: params.prompt, geometry };
-}
-
-function saveGeneration(workspace: string, job: string, recipe: GenerationRecipe, prepared: Awaited<ReturnType<typeof prepareGeneration>>) {
-  const metadata = Buffer.from(JSON.stringify(recipe, null, 2) + "\n");
-  if (metadata.byteLength > MAX_METADATA_BYTES) throw new Error("METADATA_TOO_LARGE");
-  if (prepared.style) publish(workspace, join(job, "style.png"), prepared.style);
-  if (prepared.grid) publish(workspace, join(job, "style-grid.png"), prepared.grid.png);
-  if (prepared.swatch) publish(workspace, join(job, "palette.png"), prepared.swatch);
-  if (recipe.palette) publish(workspace, join(job, "palette.txt"), Buffer.from(recipe.palette.join("\n") + "\n"));
-  if (prepared.identity) publish(workspace, join(job, "identity.png"), prepared.identity);
-  publish(workspace, join(job, "task.json"), metadata);
+  const prompt = params.prompt;
+  const files = [
+    { name: "style.png", bytes: style },
+    { name: "style-grid.png", bytes: grid?.png },
+    { name: "palette.png", bytes: swatch },
+    { name: "palette.txt", bytes: recipe.palette && Buffer.from(recipe.palette.join("\n") + "\n") },
+    { name: "identity.png", bytes: identity },
+  ].filter((file): file is { name: string; bytes: Buffer } => Buffer.isBuffer(file.bytes));
+  return {
+    files, uploads,
+    receipt: (region) => ({
+      ...recipe, version: 1, region, prompt, geometry, aspectRatio: spec.aspectRatio,
+      background: recipe.chromaKey ? "opaque" : spec.background,
+    }),
+  };
 }
 
 async function finishAsset(
@@ -322,109 +170,35 @@ function failure(action: Failure["action"], type: StaticArtType, code: string, t
   return { action, type, ok: false, code, taskId, raw, reason };
 }
 
-function failureCode(error: unknown, fallback: string, signal?: AbortSignal): string {
-  if (signal?.aborted) return "CANCELLED";
-  if (error instanceof MeshyImageError) return error.code;
-  if (error instanceof Error) {
-    const code = error.message.match(/^[A-Z][A-Z0-9_]+(?=:|$)/)?.[0];
-    if (code) return code;
-  }
-  return fallback;
-}
-
 function failureReason(error: unknown): string | undefined {
-  if (error instanceof MeshyImageError) return error.message;
   if (error instanceof Error && /^(The raw |Supply an in-bounds crop|The crop requires a scale )/.test(error.message)) return error.message;
-  return undefined;
+  return meshFailureReason(error);
 }
 
 async function generate(
-  pi: SettingsSource, ctx: Context, workspace: string, mod: string, job: string,
+  pi: ArtSettingsSource, ctx: ArtToolContext, workspace: string, mod: string, job: string,
   params: StaticArtParams, signal: AbortSignal | undefined, dialog: ConsentDialog,
 ): Promise<AssetResult | Failure> {
-  let taskId = params.taskId;
+  const { taskId, type } = params;
   if (taskId !== undefined && !validMeshyTaskId(taskId)) throw new Error("INVALID_TASK_ID");
   if (taskId && [params.prompt, params.palette, params.size, params.crop, params.scale, params.outline,
     params.chromaKey, params.identity, params.reference].some((value) => value !== undefined)) throw new Error("INVALID_RESUME_OPTIONS");
   if (params.source !== undefined) throw new Error("INVALID_GENERATE_SOURCE");
-  const alreadyExists = checkedPath(workspace, job, "directory");
-  const failureFor = (code: string, raw?: ArtFile, reason?: string) => failure("generate", params.type, code, taskId, raw, reason);
-  if (activeJobs.has(job)) return failureFor("OUTPUT_BUSY");
-  if (!taskId && alreadyExists) {
-    taskId = readTaskId(workspace, job);
-    return failureFor(taskId ? "EXISTING_TASK" : "OUTPUT_EXISTS");
-  }
-  let recipe: GenerationRecipe | undefined;
-  let prepared: Awaited<ReturnType<typeof prepareGeneration>> | undefined;
-  let prior: string | undefined;
-  if (taskId) {
-    recipe = readRecipe(workspace, job);
-    if (!recipe) return failureFor("MISSING_TASK_RECEIPT");
-    prior = readTaskId(workspace, job);
-    if (recipe.type !== params.type || (prior && prior !== taskId)) throw new Error("TASK_MISMATCH");
-  } else {
-    prepared = await prepareGeneration(workspace, mod, params, getRecipe(params, getPalette(workspace, mod, params.palette)));
-  }
-
-  if (activeJobs.has(job)) return failureFor("OUTPUT_BUSY");
-  activeJobs.add(job);
-  const rawPath = join(job, "raw.png");
-  let raw: Buffer | undefined;
-  try {
-    if (signal?.aborted) return failureFor("CANCELLED");
-    if (prepared) {
-      if (!reserveJob(workspace, job)) {
-        taskId = readTaskId(workspace, job);
-        return failureFor(taskId ? "EXISTING_TASK" : "OUTPUT_EXISTS");
-      }
-    }
-    try {
-      if (prior && taskId === prior) raw = readChecked(workspace, rawPath);
-      if (!raw) {
-        const config = await getMeshyConfig(pi, ctx);
-        if (recipe && recipe.region !== config.region) return failureFor("TASK_REGION_MISMATCH");
-        if (prepared) {
-          const approved = await askMeshyPermission(ctx, config, { ...dialog, signal });
-          if (!approved || signal?.aborted) return failureFor(signal?.aborted ? "CANCELLED" : "CREDIT_DECLINED");
-          recipe = {
-            ...prepared.recipe, version: 1, region: config.region,
-            prompt: prepared.prompt, geometry: prepared.geometry, aspectRatio: prepared.spec.aspectRatio,
-            background: prepared.recipe.chromaKey ? "opaque" : prepared.spec.background,
-          };
-          saveGeneration(workspace, job, recipe, prepared);
-        }
-        const receipt = join(job, "task-id.txt");
-        raw = await requestMeshyImage({
-          baseUrl: config.baseUrl, apiKey: config.apiKey, prompt: prepared?.prompt, refs: prepared?.uploads,
-          aspectRatio: recipe?.aspectRatio, background: recipe?.background, taskId, signal,
-          recordTask: async (id) => {
-            taskId = id;
-            publish(workspace, receipt, Buffer.from(`${id}\n`));
-          },
-        });
-        try {
-          decodePng(raw);
-          publish(workspace, rawPath, raw);
-        } catch (error) {
-          raw = undefined;
-          return failureFor(failureCode(error, "BAD_DOWNLOAD", signal), undefined, failureReason(error));
-        }
-      }
-    } finally {
-      if (prepared && checkedPath(workspace, job, "directory") && !readChecked(workspace, join(job, "task.json"), MAX_METADATA_BYTES)) {
-        try { rmdirSync(job); } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== "ENOTEMPTY") throw error;
-        }
-      }
-    }
-    if (!recipe) throw new Error("INVALID_TASK_RECEIPT");
-    const style = readChecked(workspace, join(job, "style.png"));
-    return await finishAsset(workspace, job, "generate", recipe, raw, style, portablePath(workspace, rawPath), taskId, signal);
-  } catch (error) {
-    return failureFor(failureCode(error, recipe ? "PROCESS_FAILED" : "GENERATION_FAILED", signal), raw && portablePath(workspace, rawPath), failureReason(error));
-  } finally {
-    activeJobs.delete(job);
-  }
+  return runPaidArtJob({
+    pi, ctx, workspace, job, taskId, signal, dialog,
+    prepare: () => prepareGeneration(workspace, mod, params, getRecipe(params, getPalette(workspace, mod, params.palette))),
+    restore: () => {
+      const recipe = readRecipe(workspace, job);
+      if (recipe && recipe.type !== type) throw new Error("TASK_MISMATCH");
+      return recipe;
+    },
+    finish: async (recipe, input, raw, savedTaskId) => {
+      const style = readChecked(workspace, join(job, "style.png"));
+      return finishAsset(workspace, job, "generate", recipe, input, style, raw, savedTaskId, signal);
+    },
+    failed: ({ code, taskId: savedTaskId, raw, reason }) => failure("generate", type, code, savedTaskId, raw, reason),
+    failureReason,
+  });
 }
 
 async function processLocal(
@@ -455,12 +229,12 @@ async function processLocal(
 }
 
 export async function runStaticArtTool(
-  pi: SettingsSource, ctx: Context, params: StaticArtParams, signal: AbortSignal | undefined, dialog: ConsentDialog,
+  pi: ArtSettingsSource, ctx: ArtToolContext, params: StaticArtParams, signal: AbortSignal | undefined, dialog: ConsentDialog,
 ): Promise<StaticArtResult> {
   if (!STATIC_ART_TYPES.includes(params.type)) throw new Error("INVALID_TYPE");
   const spec = getStaticSpec(params.type, params.size);
   if (params.action === "refs") {
-    const available = await listStaticReferences(REPOSITORY, params.type);
+    const available = await listStaticReferences(ART_REPOSITORY, params.type);
     const references = available.map((ref) => ({ ...ref, geometry: referenceGeometry(ref.size, spec.canvas) }));
     let palette: readonly string[] | undefined;
     if (typeof params.palette === "string") {
@@ -474,7 +248,7 @@ export async function runStaticArtTool(
   }
   const workspace = realpathSync(ctx.cwd);
   const mod = findBoundMod(ctx, workspace, params);
-  if (params.action === "generate") return generate(pi, ctx, workspace, mod, jobPath(workspace, mod, params.name), params, signal, dialog);
+  if (params.action === "generate") return generate(pi, ctx, workspace, mod, jobPath(workspace, mod, JOB_PREFIX, params.name), params, signal, dialog);
   if (params.action !== "check" && params.action !== "process") throw new Error("INVALID_ACTION");
   if (!params.source) throw new Error("SOURCE_REQUIRED");
   const source = modFile(workspace, mod, params.source, ".png");
@@ -484,5 +258,5 @@ export async function runStaticArtTool(
     const check = checkStatic(input, recipe);
     return { action: "check", ok: check.ok, type: params.type, source: portablePath(workspace, source), check, code: check.ok ? undefined : "CHECK_FAILED" };
   }
-  return processLocal(workspace, jobPath(workspace, mod, params.name), source, input, params, recipe, signal);
+  return processLocal(workspace, jobPath(workspace, mod, JOB_PREFIX, params.name), source, input, params, recipe, signal);
 }

@@ -12,7 +12,7 @@ For a mod change, follow the proposal and confirmation steps in [mod-creator](..
 ## Create static artwork
 
 For static artwork, use this section and then follow [Integrate AOTA artwork](#integrate-aota-artwork).
-For battle sprites and effects, continue with [Agree on the design](#agree-on-the-design).
+For champion battle sprites, follow [Create battle animations](#create-battle-animations). For effects, continue with [Agree on the design](#agree-on-the-design).
 
 1. Choose the art slot. Call `generate_2d_asset` with `action=refs` and the slot type.
 2. Choose a same-slot original for composition and pixel grain. Use the player's palette or the approved character palette.
@@ -26,6 +26,21 @@ For battle sprites and effects, continue with [Agree on the design](#agree-on-th
 For an Upgrade, show the champion receiving the improvement. Show the change on their equipment, stance or ability.
 For a champion Move, show the champion performing the action. A weapon can appear in their hands.
 For a champion face or small symbol, the player can supply a character reference or request a direct drawing.
+
+## Create battle animations
+
+Use the [Silhouette Tailor example](../../../reference/animation-templates/silhouette-tailor.txt) as the starting prompt.
+
+1. Call `generate_2d_asset` with `type=battle` and `action=refs`. Choose the champion whose motion fits the player's request.
+2. Use Gladiator for a short melee strike, Hunter for a bow shot, or Sorcerer for a spell.
+3. Select the template and inspect its pages, ground origin and release register index. Page numbers start at zero.
+4. Use the original page as the pose reference. The diamond grid shows the ground. Each arrow gives the head and shoulder direction.
+5. Call `action=generate` with the template, page, prompt, palette and a new preview name.
+6. Use the same design and palette across pages. Supply an approved character image when needed.
+7. To process an existing Meshy page, call `action=process` with the template, page, source PNG and palette.
+8. Compare the idle and release register poses against the original at the same origin and scale.
+9. Call `action=assemble` with the processed pages. Supply clip names for a partial set or omit them for all clips.
+10. Use the exported atlas and clip data together. Play the preview and check the clips in the game.
 
 ## Agree on the design
 
@@ -124,7 +139,7 @@ For a mod that ships loose PNG files with GDPatch, the following layout worked i
 
 ### Verify the integrated mod
 
-Assemble the approved battle frames as Godot `SpriteFrames` using the artist’s timing and release cue.
+Load the approved battle atlas and clips with the exported frame weights, loop settings and release register index.
 For a projectile or impact, check the Move sequence and the intended front or rear layer.
 Run `validate_mod` and the [isolated game test](../mod-creator/SKILL.md#test-the-mod-headlessly).
 Check the changed button or sprite and an unaffected original. Test target selection, cancellation, movement, release and both facing directions.

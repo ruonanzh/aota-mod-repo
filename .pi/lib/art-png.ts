@@ -36,23 +36,68 @@ function chunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([head, data, tail]);
 }
 
-export function encodePng({ width, height, rgba }: PngImage): Buffer {
-  checkDimensions(width, height);
-  const stride = width * 4;
-  if (rgba.length !== height * stride) throw new Error("unexpected RGBA buffer length");
-  const scanlines = Buffer.alloc(height * (stride + 1));
-  for (let y = 0; y < height; y++) rgba.copy(scanlines, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
+function rgbaHeader(width: number, height: number): Buffer {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(height, 4);
   header[8] = 8;
   header[9] = 6;
+  return header;
+}
+
+function compressRgba({ width, height, rgba }: PngImage): Buffer {
+  checkDimensions(width, height);
+  const stride = width * 4;
+  if (rgba.length !== height * stride) throw new Error("unexpected RGBA buffer length");
+  const scanlines = Buffer.alloc(height * (stride + 1));
+  for (let y = 0; y < height; y++) rgba.copy(scanlines, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
+  return deflateSync(scanlines, { level: 9 });
+}
+
+export function encodePng(image: PngImage): Buffer {
+  const compressed = compressRgba(image);
   return Buffer.concat([
     PNG_SIG,
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(scanlines, { level: 9 })),
+    chunk("IHDR", rgbaHeader(image.width, image.height)),
+    chunk("IDAT", compressed),
     chunk("IEND", Buffer.alloc(0)),
   ]);
+}
+
+export function encodeApng(
+  frames: readonly { image: PngImage; delay: readonly [numerator: number, denominator: number] }[],
+  loop: boolean,
+): Buffer {
+  if (!frames.length) throw new Error("an animated PNG requires at least one frame");
+  const { width, height } = frames[0].image;
+  checkDimensions(width, height);
+  const animation = Buffer.alloc(8);
+  animation.writeUInt32BE(frames.length, 0);
+  animation.writeUInt32BE(loop ? 0 : 1, 4);
+  const parts = [PNG_SIG, chunk("IHDR", rgbaHeader(width, height)), chunk("acTL", animation)];
+  let sequence = 0;
+  for (const { image, delay } of frames) {
+    if (image.width !== width || image.height !== height) throw new Error("animated PNG frames must share a canvas");
+    const first = sequence === 0;
+    const control = Buffer.alloc(26);
+    control.writeUInt32BE(sequence++, 0);
+    control.writeUInt32BE(width, 4);
+    control.writeUInt32BE(height, 8);
+    control.writeUInt16BE(delay[0], 20);
+    control.writeUInt16BE(delay[1], 22);
+    // Each full-canvas frame replaces the previous one, including transparent pixels.
+    parts.push(chunk("fcTL", control));
+    const compressed = compressRgba(image);
+    if (first) {
+      parts.push(chunk("IDAT", compressed));
+    } else {
+      const index = Buffer.alloc(4);
+      index.writeUInt32BE(sequence++, 0);
+      parts.push(chunk("fdAT", Buffer.concat([index, compressed])));
+    }
+  }
+  parts.push(chunk("IEND", Buffer.alloc(0)));
+  return Buffer.concat(parts);
 }
 
 export function readPngSize(buf: Buffer): PngSize {
