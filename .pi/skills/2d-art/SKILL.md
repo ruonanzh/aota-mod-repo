@@ -46,7 +46,7 @@ Use the [Silhouette Tailor example](../../../reference/animation-templates/silho
 
 For a new champion or Zodiac, use the concept image the player supplies or approves.
 If the intended image is unclear, ask which image to use.
-If the player needs a concept, use `generate_concept_art` after the player approves the mod proposal.
+If the player needs a concept, use `generate_2d_asset` with `action=generate` and `type=concept` after the player approves the mod proposal.
 Describe the subject, silhouette, clothing, identifying objects and the view needed for the asset.
 Show the generated image and wait for approval. If generation is unavailable, ask the player for an image.
 

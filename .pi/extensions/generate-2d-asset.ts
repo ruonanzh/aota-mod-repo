@@ -1,5 +1,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
+import { runConceptArtTool } from "../lib/concept-art-tool.ts";
 import { STATIC_ART_TYPES } from "../lib/static-art.ts";
 import { runStaticArtTool, type StaticArtResult } from "../lib/static-art-tool.ts";
 
@@ -47,7 +48,7 @@ function next(code: string, taskId?: string) {
   }
 }
 
-function render(result: StaticArtResult): string {
+function render(result: StaticArtResult | Awaited<ReturnType<typeof runConceptArtTool>>): string {
   const code = "code" in result ? result.code : undefined;
   const lines = [result.ok ? `PASS: ${result.action}` : `FAIL: ${code}`];
   if (result.action === "refs") {
@@ -114,10 +115,10 @@ export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Generate or process static artwork and battle animation pages. List original references, resume a Meshy task, check assets, or assemble game clips and playback previews.",
+    description: "Generate concepts, static artwork and battle pages. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
-      type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle")]),
+      type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("concept")]),
       template: Type.Optional(Type.String()),
       page: Type.Optional(Type.Integer({ minimum: 0 })),
       sources: Type.Optional(Type.Array(Type.String())),
@@ -137,6 +138,15 @@ export default function artTool(pi: ExtensionAPI) {
       chromaKey: Type.Optional(Type.String()),
     }),
     async execute(_callId, params, signal, _update, ctx) {
+      if (params.type === "concept") {
+        const unsupported = [params.template, params.page, params.sources, params.clips, params.source,
+          params.reference, params.palette, params.size, params.crop, params.scale, params.outline, params.chromaKey];
+        if (params.action !== "generate" || unsupported.some(value => value !== undefined)) {
+          throw new Error("INVALID_CONCEPT_OPTIONS");
+        }
+        const result = await runConceptArtTool(pi, ctx, params, signal, consentDialog);
+        return { content: [{ type: "text", text: render(result) }], details: result };
+      }
       if (params.type === "battle") {
         if ([params.crop, params.size, params.scale, params.outline, params.reference].some(value => value !== undefined)) {
           throw new Error("INVALID_BATTLE_OPTIONS");

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
-import { resolve } from "node:path";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import test from "node:test";
 import register from "../.pi/extensions/generate-2d-asset.ts";
+import { encodePng } from "../.pi/lib/art-png.ts";
 
 test("the registered tool lists a same-slot reference in agent-visible content without Meshy credentials", async () => {
   const tools = [];
@@ -27,4 +30,98 @@ test("a transparent Move can discover its reference before the player supplies a
   });
   assert.equal(result.details.suggestedChromaKey, "#ff00ff");
   assert.match(result.content[0].text, /SKILL_GLADIATOR_SKILL/);
+});
+
+function conceptFixture(t) {
+  const cwd = mkdtempSync(join(tmpdir(), "aota-meshy-concept-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const modDir = "your_mods/sample";
+  mkdirSync(join(cwd, modDir), { recursive: true });
+  const guidePng = encodePng({ width: 48, height: 64, rgba: Buffer.alloc(48 * 64 * 4, 160) });
+  const rawPng = encodePng({ width: 384, height: 512, rgba: Buffer.alloc(384 * 512 * 4, 179) });
+  const guide = modDir + "/guide.png";
+  writeFileSync(join(cwd, guide), guidePng);
+  const events = { posts: [], confirmations: 0, downloads: 0, abort: undefined };
+  let tool;
+  register({
+    registerTool: definition => { tool = definition; },
+    getSettings: () => ({ meshy: { region: "cn", confirmBeforeUse: true } }),
+  });
+  const ctx = {
+    cwd,
+    hasUI: true,
+    sessionManager: { getEntries: () => [{ type: "custom", customType: "mod", data: { modPath: join(cwd, modDir) } }] },
+    modelRegistry: { getApiKeyForProvider: async provider => {
+      assert.equal(provider, "meshy-cn");
+      return "msy_fixture";
+    } },
+    ui: { confirm: async () => { events.confirmations++; return true; } },
+  };
+  const api = "https://api.meshy.cn/openapi/v2";
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url === api + "/text-to-image" || url === api + "/image-to-image") {
+      assert.equal(init.method, "POST");
+      events.posts.push({ endpoint: url.slice(api.length), body: JSON.parse(init.body) });
+      return Response.json({ id: "concept-fixture" }, { status: 202, headers: { "Retry-After": "0" } });
+    }
+    if (url === api + "/tasks/concept-fixture") {
+      events.abort?.abort();
+      init.signal.throwIfAborted();
+      return Response.json({ id: "concept-fixture", status: "SUCCEEDED", output: { image_urls: ["https://cdn.example.test/concept.png"] } });
+    }
+    if (url === "https://cdn.example.test/concept.png") {
+      assert.equal(new Headers(init.headers).get("Authorization"), null);
+      events.downloads++;
+      return new Response(rawPng);
+    }
+    assert.fail("Unexpected network request");
+  });
+  const call = (options, signal) => tool.execute("test", { action: "generate", type: "concept", modDir, name: "tailor", ...options }, signal, undefined, ctx);
+  return { call, cwd, modDir, guide, guidePng, rawPng, events };
+}
+
+test("concept generates full-size original bytes with an unchanged text prompt", async t => {
+  const { call, cwd, rawPng, events } = conceptFixture(t);
+  const prompt = "Design a tailor with silver shears.";
+  const result = await call({ prompt });
+  assert.equal(result.details.ok, true);
+  assert.match(result.content[0].text, /^PASS: generate\npath: .*\.png/m);
+  assert.deepEqual(readFileSync(join(cwd, result.details.path)), rawPng);
+  assert.deepEqual(events.posts, [{
+    endpoint: "/text-to-image",
+    body: { prompt, ai_model: "gpt-image-2-6-sunburst", aspect_ratio: "3:4", background: "opaque" },
+  }]);
+  const reread = await call({ taskId: result.details.taskId });
+  assert.equal(reread.details.path, result.details.path);
+  assert.equal(events.posts.length, 1);
+  assert.equal(events.confirmations, 1);
+  assert.equal(events.downloads, 1);
+});
+
+test("a concept uploads the bound guide and resumes a cancelled Meshy task without another submission", async t => {
+  const { call, cwd, guide, guidePng, rawPng, events } = conceptFixture(t);
+  const prompt = "Keep the ivory mask in image 1. Add silver shears.";
+  events.abort = new AbortController();
+  const cancelled = await call({ prompt, identity: guide }, events.abort.signal);
+  assert.equal(cancelled.details.code, "CANCELLED");
+  assert.match(cancelled.content[0].text, /taskId: concept-fixture/);
+  delete events.abort;
+  const result = await call({ taskId: cancelled.details.taskId });
+  assert.equal(result.details.ok, true);
+  assert.deepEqual(readFileSync(join(cwd, result.details.path)), rawPng);
+  assert.equal(events.posts.length, 1);
+  assert.equal(events.posts[0].endpoint, "/image-to-image");
+  assert.equal(events.posts[0].body.prompt, prompt);
+  assert.deepEqual(events.posts[0].body.reference_image_urls, ["data:image/png;base64," + guidePng.toString("base64")]);
+  assert.equal(events.confirmations, 1);
+});
+
+test("concept rejects processing parameters, out-of-mod inputs and options that could change a resumed task", async t => {
+  const { call, modDir, guide, events } = conceptFixture(t);
+  await assert.rejects(call({ action: "process", source: guide }), /INVALID_CONCEPT_OPTIONS/);
+  await assert.rejects(call({ prompt: "Draw", palette: ["#000000"] }), /INVALID_CONCEPT_OPTIONS/);
+  await assert.rejects(call({ prompt: "Draw", identity: modDir + "/../guide.png" }), /INVALID_PATH/);
+  await assert.rejects(call({ identity: guide, taskId: "concept-fixture" }), /INVALID_RESUME_OPTIONS/);
+  assert.equal(events.confirmations, 0);
+  assert.equal(events.posts.length, 0);
 });
