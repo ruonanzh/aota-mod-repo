@@ -29,6 +29,7 @@ Replace every value in angle brackets before calling a tool. Use workspace-relat
 | `<approved_concept_png>` | The path returned for the approved concept, or the path to the approved player PNG |
 | `<concept_preview_name>`, `<portrait_preview_name>`, `<face_preview_name>`, `<symbol_preview_name>` | A new preview name for each output |
 | `<portrait_png>`, `<face_icon_png>`, `<symbol_png>` | The PNG paths returned by the portrait, face and symbol calls |
+| `<symbol_source_png>` | The finished face icon or a transparent 48 × 48 head study from the finished portrait |
 | `<palette_gpl>` | The `palettePath` returned by the portrait call |
 
 Replace the example subject text with the player's subject. Copy the fixed concept prompt text as written.
@@ -128,12 +129,21 @@ If the crop cuts a feature, choose another crop from the approved concept and pr
 1. Open the finished portrait and choose the 48 × 48 face crop. Keep the champion's primary face feature in the crop.
 2. Record its top-left pixel. Call `generate_2d_asset` with `action=process` and `type=champion_face`.
 3. Pass the finished portrait as `source` and `[x, y, 48, 48]` as `crop`.
-4. Use the finished face icon as `source` for `action=process` and `type=champion_symbol`.
-5. Pass the portrait call's `palette.gpl` to both icon calls. Unfake shrinks the face 3:1. The tool adds a 1-pixel pure black outline.
-6. Inspect both icons at native size. If a feature disappears, choose a new face crop and process both icons again.
-7. Run the [face and symbol checks](#check-each-game-image) before delivery.
+4. Find the champion selected for `styleRef` in the [original crop table](../../../docs/champions.md#portraits-and-icons). For an approved player concept, select a comparable original champion if needed.
+5. Crop its 16 × 16 symbol from the [original symbol atlas](../../../reference/champion-symbols.png) at the listed small icon coordinates. Use this symbol to judge head size and visible outline.
+6. Try the finished face icon as the symbol source. If its framing loses the head outline, isolate the head from the finished portrait. Frame that cutout on a transparent 48 × 48 working image using nearest-neighbor sampling and the original proportions.
+7. Process the selected 48 × 48 source with `action=process` and `type=champion_symbol`. Pass the portrait's `palette.gpl` to both icon calls. Unfake reduces the symbol source 3:1. The tool adds the pure black outline.
+8. Compare the finished symbol with the original as described below. Adjust the symbol working image independently of the delivered face crop.
 
-If the symbol has no transparent background, choose a face crop with more visible silhouette. If the face icon must stay opaque, isolate the head on a transparent 48 × 48 working copy for the symbol.
+### Match the original symbol at 16 × 16
+
+Place both symbols side by side at native size on light and dark backgrounds. Compare the size of the face, the facing direction and the identifying features. Enlarge both by the same integer factor with nearest-neighbor sampling to inspect individual pixels.
+
+Count visible pixels in each finished symbol, including the black outline (`alpha > 0`, out of 256). Use the selected original's count as a guide. For example, the approved stargazer fills 228 pixels and Oracle fills 241. Both the count and the head shape matter.
+
+If the face looks small beside the original, tighten the crop around the head. If the outline reads as a square, isolate the head from the shoulders and reposition it. Preserve visible turns at the hairline, jaw, mask or headgear, as the design requires. Check that detached pixels and a solid rectangular border do not obscure the silhouette.
+
+Process each new crop under a fresh preview name. If needed, refine identifying pixels with the shared palette and restore the one-pixel black outline. Run the [face and symbol checks](#check-each-game-image) on the delivered PNGs after the final edits.
 
 For example, if the chosen face starts at `(42, 43)`, use the following calls. Replace the crop origin with the coordinates measured on the current portrait.
 
@@ -155,7 +165,7 @@ For example, if the chosen face starts at `(42, 43)`, use the following calls. R
   "type": "champion_symbol",
   "modDir": "your_mods/<mod_directory_name>",
   "name": "<symbol_preview_name>",
-  "source": "<face_icon_png>",
+  "source": "<symbol_source_png>",
   "palette": "<palette_gpl>"
 }
 ```
@@ -200,7 +210,7 @@ Call `generate_2d_asset` with `action=check` for each finished PNG. Use the `typ
 }
 ```
 
-If the size or palette check fails, correct the source or processing options. Run the check again on the new output. For a failed symbol outline or alpha check, reprocess the symbol from the 48 × 48 face image.
+If the size or palette check fails, correct the source or processing options. Run the check again on the new output. For a failed symbol outline or alpha check, correct the 48 × 48 symbol source and reprocess it.
 
 ## Integrate the champion textures
 
@@ -269,4 +279,4 @@ Print `CHECK PASS` after the probe checks the bindings and controls. Print `CHEC
 
 Show the player the approved concept, portrait, face icon and symbol. Deliver the four PNGs and the shared `palette.gpl`. Compare the three game textures with original samples at native size.
 
-Check the 16 × 16 symbol on light and dark backgrounds. Inspect the black outline around diagonal edges. For an integrated mod, report the measured bindings and the game test log.
+Show the final 16 × 16 symbol beside the selected original at native size on both backgrounds. Check the black outline along diagonal edges. For an integrated mod, report the measured bindings and the game test log.
