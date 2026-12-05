@@ -1,32 +1,8 @@
 // Parser and pixel renderer adapted from probably-stolen-mod-repo at 54bf2b5.
-import { crc32, deflateSync } from "node:zlib";
+import { checkDimensions, MAX_IMAGE_PIXELS, type PngImage } from "../../.pi/lib/art-png.ts";
+export { checkDimensions, encodePng as encodeGridPng, MAX_IMAGE_PIXELS, type PngImage } from "../../.pi/lib/art-png.ts";
 
 export type Rgb = readonly [number, number, number];
-
-export interface PngImage {
-  width: number;
-  height: number;
-  rgba: Buffer;
-}
-
-const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-
-export const MAX_IMAGE_PIXELS = 16_777_216;
-
-export function checkDimensions(width: number, height: number): void {
-  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width * height > MAX_IMAGE_PIXELS)
-    throw new Error(`invalid or excessive PNG dimensions ${width}x${height}`);
-}
-
-function chunk(type: string, data: Buffer): Buffer {
-  const head = Buffer.alloc(8);
-  head.writeUInt32BE(data.length, 0);
-  head.write(type, 4, "ascii");
-  const body = Buffer.concat([head.subarray(4), data]);
-  const tail = Buffer.alloc(4);
-  tail.writeUInt32BE(crc32(body), 0);
-  return Buffer.concat([head, data, tail]);
-}
 
 export const TRANSPARENT = ".";
 
@@ -348,24 +324,4 @@ export function renderSprite(block: SpriteBlock, palette: SpritePalette): PngIma
     }
   }
   return { width: block.width, height: block.height, rgba };
-}
-
-// RGBA scanlines use PNG filter 0, as in the donor's PNG encoder.
-export function encodeGridPng(image: PngImage): Buffer {
-  const stride = image.width * 4;
-  const scanlines = Buffer.alloc(image.height * (stride + 1));
-  for (let y = 0; y < image.height; y += 1) {
-    image.rgba.copy(scanlines, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
-  }
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(image.width, 0);
-  header.writeUInt32BE(image.height, 4);
-  header[8] = 8;
-  header[9] = 6;
-  return Buffer.concat([
-    PNG_SIG,
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(scanlines, { level: 9 })),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
 }

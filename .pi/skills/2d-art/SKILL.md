@@ -9,6 +9,24 @@ For a specification question, give the resource field, pixel dimensions and a ma
 Use the guides for [champions](../../../docs/champions.md), [Scrolls](../../../docs/scrolls.md) and [Zodiacs](../../../docs/zodiacs.md).
 For a mod change, follow the proposal and confirmation steps in [mod-creator](../mod-creator/SKILL.md).
 
+## Create static artwork
+
+For static artwork, use this section and then follow [Integrate AOTA artwork](#integrate-aota-artwork).
+For battle sprites and effects, continue with [Agree on the design](#agree-on-the-design).
+
+1. Choose the art slot. Call `generate_2d_asset` with `action=refs` and the slot type.
+2. Choose a same-slot original for composition and pixel grain. Use the player's palette or the approved character palette.
+3. Give Meshy a short English prompt. Identify the style reference, palette swatch and any character reference by their input order.
+4. Specify the reference canvas, pixel block size and margins returned for the slot.
+5. Call `action=generate` with the bound mod directory, a new preview name, slot type, prompt and palette.
+6. Open the raw PNG and the finished asset. Compare the result against the original at native size.
+7. Use `action=process` with a new name to change local processing. Use `action=check` to inspect an existing PNG.
+8. To resume a recorded generation, supply its task ID and the same preview name.
+
+For an Upgrade, show the champion receiving the improvement. Show the change on their equipment, stance or ability.
+For a champion Move, show the champion performing the action. A weapon can appear in their hands.
+For a champion face or small symbol, the player can supply a character reference or request a direct drawing.
+
 ## Agree on the design
 
 For a new champion or Zodiac, use the concept image the player supplies or approves.

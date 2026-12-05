@@ -3,8 +3,7 @@ import { execFile } from "node:child_process";
 import { link, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
-import { decodePng, readPngSize } from "../../.pi/lib/art-png.ts";
-import { checkDimensions } from "../art-grid/grid.ts";
+import { checkDimensions, decodePng, readPngSize } from "../../.pi/lib/art-png.ts";
 
 import { executable, readPalette } from "./native.mjs";
 
