@@ -85,7 +85,7 @@ function conceptFixture(t) {
   return { call, cwd, modDir, guide, guidePng, rawPng, events };
 }
 
-test("concept requests transparency and preserves the original full-size PNG and its alpha", async t => {
+test("concept requests an opaque background and preserves the original full-size PNG and its alpha", async t => {
   const { call, cwd, rawPng, events } = conceptFixture(t);
   const prompt = "Design a tailor with silver shears.";
   const result = await call({ prompt });
@@ -103,7 +103,7 @@ test("concept requests transparency and preserves the original full-size PNG and
   assert.equal(image.rgba[4 * (256 * 384 + 192) + 3], 255);
   assert.deepEqual(events.posts, [{
     endpoint: "/text-to-image",
-    body: { prompt, ai_model: "gpt-image-2-6-sunburst", aspect_ratio: "3:4", background: "transparent" },
+    body: { prompt, ai_model: "gpt-image-2-6-sunburst", aspect_ratio: "3:4", background: "opaque" },
   }]);
   const reread = await call({ taskId: result.details.taskId });
   assert.equal(reread.details.path, result.details.path);
@@ -126,7 +126,7 @@ test("a concept uploads the bound guide and resumes a cancelled Meshy task witho
   assert.equal(events.posts.length, 1);
   assert.equal(events.posts[0].endpoint, "/image-to-image");
   assert.equal(events.posts[0].body.prompt, prompt);
-  assert.equal(events.posts[0].body.background, "transparent");
+  assert.equal(events.posts[0].body.background, "opaque");
   assert.deepEqual(events.posts[0].body.reference_image_urls, ["data:image/png;base64," + guidePng.toString("base64")]);
   assert.equal(events.confirmations, 1);
 });
@@ -159,7 +159,7 @@ test("the tool sends the selected original style first and the optional player d
     assert.equal(result.details.ok, true);
     const { endpoint, body } = events.posts.at(-1);
     assert.equal(endpoint, "/image-to-image");
-    assert.equal(body.background, "transparent");
+    assert.equal(body.background, "opaque");
     const style = readFileSync(resolve(import.meta.dirname, "../reference/champion-portrait-style", id + ".png"));
     const expected = playerRef ? [style, guidePng] : [style];
     assert.deepEqual(body.reference_image_urls, expected.map(png => "data:image/png;base64," + png.toString("base64")));

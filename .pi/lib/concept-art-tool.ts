@@ -51,7 +51,7 @@ export async function runConceptArtTool(
       return {
         uploads: files.map(file => imageUri(file.bytes)),
         files,
-        receipt: region => ({ type: "concept", version: 1, region, prompt, styleRef, aspectRatio: "3:4", background: "transparent" }),
+        receipt: region => ({ type: "concept", version: 1, region, prompt, styleRef, aspectRatio: "3:4", background: "opaque" }),
       };
     },
     restore: () => {
