@@ -13,7 +13,7 @@ Use this skill for a new champion's portrait set or a revision to that set. For 
 | Champion portrait | 172 × 212 | `portrait_large` |
 | Champion face icon | 48 × 48 | Job `icon_48x48` |
 | Champion symbol | 16 × 16 | Job `icon_16x16` |
-| Champion palette | `palette.txt` | One `#RRGGBB` value per line |
+| Champion palette | `palette.gpl` | GIMP Palette shared by the portrait and both icons |
 
 See the [champion art measurements](../../../docs/champions.md#portraits-and-icons) and [original samples](../../../reference/art-samples/README.md).
 
@@ -27,16 +27,16 @@ Replace every value in angle brackets before calling a tool. Use workspace-relat
 | `<player_reference_png>` | The path to the player's reference PNG |
 | `<approved_concept_png>` | The path returned for the approved concept, or the path to the approved player PNG |
 | `<concept_preview_name>`, `<portrait_preview_name>`, `<face_preview_name>`, `<symbol_preview_name>` | A new preview name for each output |
-| `<original_portrait_id>`, `<reference_canvas>`, `<pixel_block_size>` | The ID, canvas dimensions and block size reported by `action=refs` |
 | `<portrait_png>`, `<face_icon_png>` | The PNG paths returned by the portrait and face calls |
+| `<palette_gpl>` | The `palettePath` returned by the portrait call |
 
 Replace the example subject text with the player's subject. Copy the fixed concept prompt text as written.
 
-## Establish the concept
+## 1. Establish the concept
 
 If the player supplies an approved concept, use it as the concept. For a new concept, use the player's description, reference image, or both. Record the champion's silhouette, face, clothing, equipment and two features that must survive at icon size.
 
-Call `generate_2d_asset` with `action=generate` and `type=concept`. When the player supplies a reference PNG, pass it as `playerRef`. Show the full-size concept PNG for approval. Use the approved concept as the reference for the in-game portrait.
+Call `generate_2d_asset` with `action=generate` and `type=concept`. When the player supplies a reference PNG, pass it as `playerRef`. Show the full-size concept PNG for approval. Use the approved concept PNG as the source for the portrait crop.
 
 ### Build the concept prompt
 
@@ -81,69 +81,38 @@ The following examples show the subject text. Append the fixed text to each subj
 }
 ```
 
-## Set the champion palette
+## 2. Crop the portrait and record its palette
 
-1. If the player supplies a palette, use it.
-2. Otherwise, choose colors from the approved concept. Give each color a role in the design.
-3. Record the palette in `.preview/palette.txt` with one `#RRGGBB` value per line.
-4. Use that palette for the portrait and both icons. Reserve `#000000` for the symbol's required outer stroke.
+1. Open the approved concept PNG and choose a crop. Keep the face and shoulders clear against transparency.
+2. Use an in-bounds crop of `[x, y, 172*k, 212*k]`. Use the same positive integer `k` for both dimensions.
+3. Call `generate_2d_asset` with `action=process`, `type=champion_portrait`, the approved concept as `source` and the chosen `crop`.
+4. If the player supplies a GIMP Palette, pass its path as `palette`.
+5. Otherwise, leave `palette` out. The tool uses unfake to shrink the crop and derive colors from visible pixels.
+6. Check the 172 × 212 PNG at native size. Check for transparency and a recognizable face.
+7. Keep both output paths. Use the PNG at `path` and the exported `palette.gpl` at `palettePath`.
 
-For the tailor example, navy carries the coat, ivory identifies the mask, silver separates the shears, brass marks the spool, and teal accents the thread. This example palette is for the tailor. Record the chosen champion palette in the file used by the calls below.
-
-```text
-#0F141C
-#2A3142
-#3D4A63
-#8A97A8
-#D8E3EA
-#E9E2D6
-#C9A26B
-#7FD6C8
-```
-
-## Generate the in-game portrait
-
-1. Call `generate_2d_asset` with `action=refs` and `type=champion_portrait` to choose a comparable original portrait.
-2. Use the chosen original for framing, pixel grain and light and shadow clusters.
-3. Call `action=generate` with the approved concept as `playerRef` and the champion palette as `palette`.
-4. If the player supplies an approved portrait, use `action=check` or `action=process` on that PNG.
-5. Inspect the 172 × 212 portrait at native size. Keep the face clear, the background transparent and the silhouette reaching the bottom edge.
-
-Build the English portrait prompt from these parts.
-
-| Part | What to write |
-| --- | --- |
-| Champion | State the player's design and the features that must remain recognizable. If the player supplied an image, name the features it supplies. |
-| Reference roles | With all three inputs, image 1 is the original portrait, image 2 is the palette swatch and image 3 is the approved concept. |
-| Composition | State the view, crop, background and space for the face. Use the canvas and block size from `refs` for the selected original. |
-
-The same prompt structure applies to a generated concept and a player-supplied concept. Use the approved concept PNG path returned by the tool or recorded for the player image. If the player requests a different style, describe it explicitly. When you omit the original reference, the palette becomes image 1 and the concept becomes image 2.
-
-**Worked portrait example using a player-supplied concept.** The player approves their tailor image as the concept and requests the original game's pixel-art style. The Bastion reference uses a 1152 × 1536 canvas and 6 × 6 pixel blocks.
+This example uses a three-times crop of 516 × 636 at `(64, 80)`. Replace the coordinates and multiplier with your selection.
 
 ```json
 {
-  "action": "generate",
+  "action": "process",
   "type": "champion_portrait",
   "modDir": "your_mods/<mod_directory_name>",
   "name": "<portrait_preview_name>",
-  "reference": "<original_portrait_id>",
-  "playerRef": "<approved_concept_png>",
-  "palette": "your_mods/<mod_directory_name>/.preview/palette.txt",
-  "chromaKey": "#FF00FF",
-  "prompt": "Draw the masked tailor from image 3 for Attack of the Astrals. Keep the ivory half-mask and silver shears. Match the game pixel grain and framing in image 1. Use only the colors in image 2. Use the <reference_canvas> canvas with flat <pixel_block_size> pixel blocks. Face screen right in three-quarter view. Keep the head clear and bring the coat to the bottom of the portrait area. Use #FF00FF for the empty background."
+  "source": "<approved_concept_png>",
+  "crop": [64, 80, 516, 636]
 }
 ```
 
-If the portrait needs reframing, run `action=process` on the saved raw PNG with a new name. For a recorded Meshy task, resume with its task ID and the same preview name.
+If the crop cuts a feature, choose another crop from the approved concept and process it under a new preview name.
 
-## Derive both icons
+## 3. Derive both icons
 
 1. Open the finished portrait and choose the 48 × 48 face crop. Keep the champion's primary face feature in the crop.
 2. Record its top-left pixel. Call `generate_2d_asset` with `action=process` and `type=champion_face`.
 3. Pass the finished portrait as `source` and `[x, y, 48, 48]` as `crop`.
 4. Use the finished face icon as `source` for `action=process` and `type=champion_symbol`.
-5. Use the same palette. The tool reduces the face 3:1 with unfake and adds a 1-pixel pure black outline.
+5. Pass the portrait call's `palette.gpl` to both icon calls. Unfake shrinks the face 3:1. The tool adds a 1-pixel pure black outline.
 6. Inspect both icons at native size. If a feature disappears, choose a new face crop and process both icons again.
 
 If the symbol has no transparent background, choose a face crop with more visible silhouette. If the face icon must stay opaque, isolate the head on a transparent 48 × 48 working copy for the symbol.
@@ -158,7 +127,7 @@ For example, if the chosen face starts at `(42, 43)`, use the following calls. R
   "name": "<face_preview_name>",
   "source": "<portrait_png>",
   "crop": [42, 43, 48, 48],
-  "palette": "your_mods/<mod_directory_name>/.preview/palette.txt"
+  "palette": "<palette_gpl>"
 }
 ```
 
@@ -169,12 +138,12 @@ For example, if the chosen face starts at `(42, 43)`, use the following calls. R
   "modDir": "your_mods/<mod_directory_name>",
   "name": "<symbol_preview_name>",
   "source": "<face_icon_png>",
-  "palette": "your_mods/<mod_directory_name>/.preview/palette.txt"
+  "palette": "<palette_gpl>"
 }
 ```
 
 ## Deliver and check
 
-Show the player the approved concept, portrait, face icon and symbol. Deliver the four PNGs and the shared `palette.txt`. Compare the three game textures with original samples at native size.
+Show the player the approved concept, portrait, face icon and symbol. Deliver the four PNGs and the shared `palette.gpl`. Compare the three game textures with original samples at native size.
 
 Check the 16 × 16 symbol on light and dark backgrounds. Check that its 1-pixel outline includes diagonal edges. If the player requested mod integration, bind the three game textures to the listed slots and follow the [PNG integration and game checks](../2d-art/SKILL.md#integrate-aota-artwork).

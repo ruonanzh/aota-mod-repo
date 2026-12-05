@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { runStaticArtTool } from "../.pi/lib/static-art-tool.ts";
-import { encodePng, readPngSize } from "../.pi/lib/art-png.ts";
+import { decodePng, encodePng, readPngSize } from "../.pi/lib/art-png.ts";
 
 const modDir = "your_mods/sample";
 const face = encodePng({ width: 48, height: 48, rgba: Buffer.alloc(48 * 48 * 4, 255) });
@@ -202,4 +202,69 @@ test("replacing the preview ancestor with a link during confirmation cannot redi
   assert.equal(done.code, "INVALID_PATH");
   assert.equal(events.posts.length, 0);
   assert.deepEqual(readdirSync(outside), []);
+});
+
+const nativeUnfake = (process.platform === "darwin" && process.arch === "arm64") ||
+  (process.platform === "win32" && process.arch === "x64") || Boolean(process.env.UNFAKE_BIN);
+
+function portraitSource(root, colorful = false) {
+  const width = 360, height = 440;
+  const rgba = Buffer.alloc(width * height * 4, Buffer.from([255, 0, 255, 0]));
+  for (let y = 16; y < 94; y++) {
+    for (let x = 16; x < 94; x++) {
+      const color = colorful ? [(Math.floor(x / 2) * 5) % 250, y, 50] : [45, 67, 89];
+      rgba.set([...color, 255], 4 * ((y + 5) * width + x + 6));
+    }
+  }
+  const source = modDir + "/concept.png";
+  writeFileSync(join(root, source), encodePng({ width, height, rgba }));
+  return source;
+}
+
+test("a local concept crop derives a GPL palette from visible pixels and reuses it for both icons", { skip: !nativeUnfake }, async t => {
+  const { call, root, events } = fixture(t);
+  const source = portraitSource(root, true);
+  const portrait = await call({ action: "process", type: "champion_portrait", name: "portrait", source, crop: [6, 5, 344, 424] });
+  assert.equal(portrait.ok, true);
+  assert.deepEqual(portrait.check.size, [172, 212]);
+  assert.deepEqual(portrait.check.bounds, [8, 8, 39, 39]);
+  assert.match(portrait.palettePath ?? "", /\/palette\.gpl$/);
+  const gpl = readFileSync(join(root, portrait.palettePath), "utf8");
+  assert.match(gpl, /^GIMP Palette\r?\n/);
+  const colors = gpl.split(/\r?\n/).filter(line => /^\s*\d+\s+\d+\s+\d+/.test(line))
+    .map(line => "#" + Buffer.from(line.trim().split(/\s+/).slice(0, 3).map(Number)).toString("hex"));
+  assert(colors.length > 1 && colors.length <= 16);
+  assert.deepEqual(colors.sort(), [...portrait.check.colors].sort());
+  assert(!colors.includes("#ff00ff"));
+  const img = decodePng(readFileSync(join(root, portrait.path)));
+  assert.equal(img.rgba[3], 0);
+  assert.equal(img.rgba[(86 * 172 + 86) * 4 + 3], 0);
+  const face = await call({ action: "process", type: "champion_face", name: "face", source: portrait.path, crop: [0, 0, 48, 48], palette: portrait.palettePath });
+  assert.equal(face.ok, true);
+  assert.deepEqual(face.check.size, [48, 48]);
+  const symbol = await call({ action: "process", type: "champion_symbol", name: "symbol", source: face.path, palette: portrait.palettePath });
+  assert.equal(symbol.ok, true);
+  assert.deepEqual(symbol.check.size, [16, 16]);
+  assert(symbol.check.colors.includes("#000000"));
+  assert(symbol.check.colors.every(color => color === "#000000" || colors.includes(color)));
+  assert.equal(events.posts.length, 0);
+  assert.equal(events.confirms, 0);
+});
+
+test("a local portrait uses a supplied GPL and rejects fractional crops before writing results", { skip: !nativeUnfake }, async t => {
+  const { call, root } = fixture(t);
+  const source = portraitSource(root);
+  const palette = modDir + "/chosen.gpl";
+  writeFileSync(join(root, palette), "GIMP Palette\r\nName: Chosen\r\nColumns: 2\r\n#\r\n 10 20 30 Dark Coat\r\n 80 90 100\tLight Mask\r\n");
+  const basic = { action: "process", type: "champion_portrait", source, palette };
+  const invalid = await call({ ...basic, name: "fractional", crop: [0, 0, 215, 265] });
+  assert.equal(invalid.ok, false);
+  assert.match(invalid.reason, /integer multiple/);
+  assert(!existsSync(join(root, modDir, ".preview/static-art-fractional")));
+  const portrait = await call({ ...basic, name: "fixed", crop: [6, 5, 344, 424] });
+  assert.equal(portrait.ok, true);
+  assert(portrait.check.colors.every(color => ["#0a141e", "#505a64"].includes(color)));
+  const exported = readFileSync(join(root, portrait.palettePath), "utf8");
+  assert.match(exported, /\b10\s+20\s+30\b/);
+  assert.match(exported, /\b80\s+90\s+100\b/);
 });

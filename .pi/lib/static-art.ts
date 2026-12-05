@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { addOutline, type Rgb } from "../../tools/art-portrait/outline.ts";
 import { checkDimensions, decodePng, encodePng, readPngSize, type PngImage } from "./art-png.ts";
-import { unfakePixels } from "./art-unfake.ts";
+import { unfakePixels, unfakeVisiblePalette } from "./art-unfake.ts";
 
 export type ArtSize = readonly [width: number, height: number];
 export type ArtCrop = readonly [x: number, y: number, width: number, height: number];
@@ -407,6 +407,7 @@ interface ProcessStaticOptions extends StaticCheckOptions {
   crop?: ArtCrop;
   geometry?: StaticGeometry;
   scale?: number;
+  exportPortraitPalette?: boolean;
   signal?: AbortSignal;
 }
 
@@ -426,6 +427,9 @@ export async function processStatic(options: ProcessStaticOptions) {
   if (!validCrop(crop, actualSize) || scale < 1 || crop[2] * h !== crop[3] * w) {
     throw new Error(`Supply an in-bounds crop with a ${w}:${h} ratio and at least ${w}x${h} px.`);
   }
+  if (options.exportPortraitPalette && !Number.isInteger(scale)) {
+    throw new Error("Supply an in-bounds crop that is an integer multiple of 172x212 px.");
+  }
   if (options.scale !== undefined && options.scale !== scale) throw new Error(`The crop requires a scale of ${scale}.`);
   let image = cropPixels(input, crop);
   const rawReference = geometry && referenceMapping && {
@@ -436,6 +440,15 @@ export async function processStatic(options: ProcessStaticOptions) {
   };
   const checkOptions = { type, size: spec.size, palette, outline: options.outline };
   const mapping = { crop, scale };
+  if (options.exportPortraitPalette) {
+    cleanAlpha(image, false, isBackground);
+    image = await unfakePixels(image, scale, undefined, signal);
+    const colors = palette ?? await unfakeVisiblePalette(image, signal);
+    if (colors.length > 0) image = await unfakePixels(image, 1, colors, signal);
+    cleanAlpha(image, false);
+    const check = measure(image, { ...checkOptions, palette: colors.length ? colors : undefined });
+    return { png: encodePng(image), check, mapping, rawReference, portraitPalette: palette ?? check.colors };
+  }
   if (scale === 1 && !geometry && !options.crop && !chromaKey) {
     const ready = measure(image, checkOptions);
     if (ready.ok) return { png: encodePng(image), check: ready, mapping, rawReference };

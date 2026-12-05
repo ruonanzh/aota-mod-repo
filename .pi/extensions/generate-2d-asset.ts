@@ -58,7 +58,7 @@ function render(result: StaticArtResult | Awaited<ReturnType<typeof runConceptAr
       lines.push(`reference: ${ref.id} | ${ref.path} | ${ref.size.join("x")} | scale=${ref.geometry.scale} crop=${ref.geometry.crop.join(",")}`);
     }
   } else {
-    for (const field of ["path", "source", "raw", "preview", "comparison", "taskId", "reason"] as const) {
+    for (const field of ["path", "source", "raw", "preview", "comparison", "palettePath", "taskId", "reason"] as const) {
       if (field in result) {
         const value = (result as Record<string, unknown>)[field];
         if (typeof value === "string") lines.push(`${field}: ${value}`);

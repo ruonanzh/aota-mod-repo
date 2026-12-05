@@ -1,5 +1,6 @@
 import { realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { writeGpl } from "./art-gpl.ts";
 import { MAX_IMAGE_PIXELS, readPngSize } from "./art-png.ts";
 import {
   ART_REPOSITORY, checkedPath, findBoundMod, getPalette, imageUri, jobPath, MAX_METADATA_BYTES, MAX_REFERENCE_BYTES,
@@ -56,6 +57,7 @@ type AssetResult = {
   type: StaticArtType;
   path: ArtFile;
   preview: ArtFile;
+  palettePath?: ArtFile;
   comparison?: ArtFile;
   raw?: ArtFile;
   source?: ArtFile;
@@ -138,7 +140,9 @@ async function finishAsset(
   signal?.throwIfAborted();
   const { width, height } = readPngSize(input);
   const sourceSize: ArtSize = [width, height];
-  const { png, check, mapping, rawReference } = await processStatic({ ...recipe, source: input, signal });
+  const { png, check, mapping, rawReference, portraitPalette } = await processStatic({
+    ...recipe, source: input, signal, exportPortraitPalette: action === "process" && recipe.type === "champion_portrait",
+  });
   signal?.throwIfAborted();
   const comparisonSize = style && readPngSize(style);
   const previewPixels = (check.size[0] + (comparisonSize ? comparisonSize.width + 2 : 0)) *
@@ -150,17 +154,22 @@ async function finishAsset(
   const path = join(job, "asset.png");
   const preview = join(job, "preview.png");
   const comparison = comparisonBytes ? join(job, "comparison-1x.png") : undefined;
+  const palettePath = check.ok && portraitPalette?.length ? join(job, "palette.gpl") : undefined;
   publish(workspace, path, png);
   publish(workspace, preview, previewBytes);
+  if (palettePath && portraitPalette) publish(workspace, palettePath, Buffer.from(writeGpl(portraitPalette)));
   if (comparison && comparisonBytes) publish(workspace, comparison, comparisonBytes);
   const metadata = join(job, "result.json");
-  publish(workspace, metadata, Buffer.from(JSON.stringify({ source, sourceSize, previewScale, taskId, recipe, mapping, rawReference, check }, null, 2) + "\n"));
+  const paletteFile = palettePath && portablePath(workspace, palettePath);
+  publish(workspace, metadata, Buffer.from(JSON.stringify({
+    source, sourceSize, previewScale, taskId, recipe, mapping, rawReference, check, palettePath: paletteFile,
+  }, null, 2) + "\n"));
   const raw = action === "generate" ? source : undefined;
   const jobArtifacts = action === "generate" ? ["raw.png", "task.json", "task-id.txt", "style.png", "style-grid.png", "palette.txt", "palette.png", "identity.png"] : [];
   return {
     action, type: recipe.type, ok: check.ok, code: check.ok ? undefined : "CHECK_FAILED", path: portablePath(workspace, path),
-    preview: portablePath(workspace, preview), comparison: comparison && portablePath(workspace, comparison), raw,
-    taskId, source, sourceSize, check, mapping, rawReference, artifacts: [path, preview, comparison, metadata,
+    preview: portablePath(workspace, preview), palettePath: paletteFile, comparison: comparison && portablePath(workspace, comparison), raw,
+    taskId, source, sourceSize, check, mapping, rawReference, artifacts: [path, preview, palettePath, comparison, metadata,
       ...jobArtifacts.map((name) => join(job, name)).filter((file) => checkedPath(workspace, file, "file")),
     ].filter((entry): entry is string => entry !== undefined)
       .map((entry) => portablePath(workspace, entry)),

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { linkSync, mkdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readGpl } from "./art-gpl.ts";
 import { decodePng } from "./art-png.ts";
 import { pathStat, relativeWithin, resolveModDir } from "./mod-identity.ts";
 import { enlargePng, normalizePalette } from "./static-art.ts";
@@ -130,9 +131,11 @@ export function reserveJob(workspace: string, job: string): boolean {
 
 export function getPalette(workspace: string, mod: string, input?: string | readonly string[]): string[] | undefined {
   if (input === undefined) return undefined;
-  const palette = typeof input === "string"
-    ? readRequired(workspace, modFile(workspace, mod, input), MAX_METADATA_BYTES).toString("utf8").split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
-    : input;
+  if (typeof input !== "string") return normalizePalette(input);
+  const text = readRequired(workspace, modFile(workspace, mod, input), MAX_METADATA_BYTES).toString("utf8");
+  const palette = input.toLowerCase().endsWith(".gpl")
+    ? readGpl(text)
+    : text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   return normalizePalette(palette);
 }
 
