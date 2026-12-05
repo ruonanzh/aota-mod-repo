@@ -27,7 +27,7 @@ Replace every value in angle brackets before calling a tool. Use workspace-relat
 | `<player_reference_png>` | The path to the player's reference PNG |
 | `<approved_concept_png>` | The path returned for the approved concept, or the path to the approved player PNG |
 | `<concept_preview_name>`, `<portrait_preview_name>`, `<face_preview_name>`, `<symbol_preview_name>` | A new preview name for each output |
-| `<portrait_png>`, `<face_icon_png>` | The PNG paths returned by the portrait and face calls |
+| `<portrait_png>`, `<face_icon_png>`, `<symbol_png>` | The PNG paths returned by the portrait, face and symbol calls |
 | `<palette_gpl>` | The `palettePath` returned by the portrait call |
 
 Replace the example subject text with the player's subject. Copy the fixed concept prompt text as written.
@@ -90,6 +90,7 @@ The following examples show the subject text. Append the fixed text to each subj
 5. Otherwise, leave `palette` out. The tool uses unfake to shrink the crop and derive colors from visible pixels.
 6. Check the 172 × 212 PNG at native size. Check for transparency and a recognizable face.
 7. Keep both output paths. Use the PNG at `path` and the exported `palette.gpl` at `palettePath`.
+8. Run the [portrait check](#check-each-game-image) before using the portrait to make the icons.
 
 This example uses a three-times crop of 516 × 636 at `(64, 80)`. Replace the coordinates and multiplier with your selection.
 
@@ -114,6 +115,7 @@ If the crop cuts a feature, choose another crop from the approved concept and pr
 4. Use the finished face icon as `source` for `action=process` and `type=champion_symbol`.
 5. Pass the portrait call's `palette.gpl` to both icon calls. Unfake shrinks the face 3:1. The tool adds a 1-pixel pure black outline.
 6. Inspect both icons at native size. If a feature disappears, choose a new face crop and process both icons again.
+7. Run the [face and symbol checks](#check-each-game-image) before delivery.
 
 If the symbol has no transparent background, choose a face crop with more visible silhouette. If the face icon must stay opaque, isolate the head on a transparent 48 × 48 working copy for the symbol.
 
@@ -141,6 +143,48 @@ For example, if the chosen face starts at `(42, 43)`, use the following calls. R
   "palette": "<palette_gpl>"
 }
 ```
+
+## Check each game image
+
+Call `generate_2d_asset` with `action=check` for each finished PNG. Use the `type` for its game slot. Pass the shared `palette.gpl` to all three checks.
+
+| Type | What the tool checks |
+| --- | --- |
+| `champion_portrait` | 172 × 212 dimensions, visible pixels, transparent background and visible colors in the palette |
+| `champion_face` | 48 × 48 dimensions, visible pixels and visible colors in the palette |
+| `champion_symbol` | 16 × 16 dimensions, binary alpha, a visible symbol with transparent space, and a complete pure black outline. Visible colors must match the palette or the `#000000` outline. |
+
+```json
+{
+  "action": "check",
+  "type": "champion_portrait",
+  "modDir": "your_mods/<mod_directory_name>",
+  "source": "<portrait_png>",
+  "palette": "<palette_gpl>"
+}
+```
+
+```json
+{
+  "action": "check",
+  "type": "champion_face",
+  "modDir": "your_mods/<mod_directory_name>",
+  "source": "<face_icon_png>",
+  "palette": "<palette_gpl>"
+}
+```
+
+```json
+{
+  "action": "check",
+  "type": "champion_symbol",
+  "modDir": "your_mods/<mod_directory_name>",
+  "source": "<symbol_png>",
+  "palette": "<palette_gpl>"
+}
+```
+
+If the size or palette check fails, correct the source or processing options. Run the check again on the new output. For a failed symbol outline or alpha check, reprocess the symbol from the 48 × 48 face image.
 
 ## Deliver and check
 
