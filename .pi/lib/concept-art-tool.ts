@@ -40,7 +40,7 @@ export async function runConceptArtTool(
       return {
         uploads: guide ? [imageUri(guide)] : [],
         files: guide ? [{ name: "identity.png", bytes: guide }] : [],
-        receipt: region => ({ type: "concept", version: 1, region, prompt, aspectRatio: "3:4", background: "opaque" }),
+        receipt: region => ({ type: "concept", version: 1, region, prompt, aspectRatio: "3:4", background: "transparent" }),
       };
     },
     restore: () => {

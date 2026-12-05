@@ -19,30 +19,41 @@ See the [champion art measurements](../../../docs/champions.md#portraits-and-ico
 
 ## Establish the concept
 
-Use the player's description, image, or both. Record the champion's silhouette, face, clothing, equipment and two features that must survive at icon size.
+If the player supplies an approved concept, use it as the concept. For a new concept, use the player's description, reference image, or both. Record the champion's silhouette, face, clothing, equipment and two features that must survive at icon size.
 
-1. If the player supplies an approved concept, use it as the concept.
-2. For a new concept, call `generate_2d_asset` with `action=generate`, `type=concept` and a short English prompt.
-3. If the player supplies a guide PNG, pass it as `identity`. State which features to keep and which to change.
-4. Show the returned full-size concept PNG for approval before generating the in-game portrait.
+Call `generate_2d_asset` with `action=generate` and `type=concept`. When the player supplies a reference PNG, pass it as `identity`. Show the full-size concept PNG for approval. Use the approved PNG as the identity reference for the in-game portrait.
 
-Build the concept prompt from the champion brief and the requested presentation. When using a guide image, call it image 1. Use the approved concept's own PNG as the identity reference for the in-game portrait.
+### Build the concept prompt
 
-Use a three-quarter view facing screen right by default. If the approved concept faces left, use a mirrored working copy for the static portrait set.
+Join the subject text and the fixed style and framing text in this order.
 
-**Description example.** The player asks for a masked tailor with a dark coat, silver shears and teal thread. Use this `generate_2d_asset` call.
-
-```json
-{
-  "action": "generate",
-  "type": "concept",
-  "modDir": "your_mods/silhouette_tailor",
-  "name": "tailor",
-  "prompt": "Design one champion for Attack of the Astrals: a short-haired tailor with an ivory half-mask, a midnight coat, a brass spool, silver shears and one teal thread. Show a three-quarter view facing screen right. Keep the mask and shears easy to recognize. Use a plain background and show the whole champion."
-}
+```text
+<subject from the player's input> <fixed cartoon style and framing>
 ```
 
-**Guide image example.** The player's image shows a short-haired tailor in a high-collared coat and an ivory half-mask. The player asks to add silver shears. Pass the guide PNG and state the requested change.
+| Player input | How to write the subject |
+| --- | --- |
+| Description only | Name the features and equipment the player describes. |
+| Reference image only | Use one sentence that takes the champion's appearance and equipment from image 1. |
+| Description and reference image | State which features to keep from image 1. Apply the player's requested changes to those features. |
+
+Append this text as written for all three cases.
+
+```text
+Draw one champion in a 2D cartoon style with simple shapes, a clear silhouette and flat colors. Frame the champion from the waist up in three-quarter view. Turn the face and torso toward the right edge of the image. Center the champion within the middle 75% of the canvas width and the middle 80% of its height. Keep the whole head and both shoulders visible. Show enough torso below the shoulders for a portrait crop. Keep equipment close to the body. The background must be fully transparent, including all empty space around the champion and equipment.
+```
+
+The concept tool requests a 3:4 canvas with a transparent background. The central area leaves room to crop the portrait. Check the returned PNG for transparent space around the champion. Check that the face and torso both point toward screen right.
+
+### Worked examples
+
+The following examples show the subject text. Append the fixed text to each subject when building the final prompt.
+
+- **Description only.** `A short-haired tailor with an ivory half-mask, a midnight coat, silver shears and one teal thread.`
+- **Reference image only.** `Use the champion's appearance and equipment from image 1.`
+- **Description and reference image.** `Keep the short dark hair, ivory half-mask and high-collared coat from image 1. Add silver shears and one teal thread.`
+
+**Complete call with a description and a reference image**
 
 ```json
 {
@@ -51,7 +62,7 @@ Use a three-quarter view facing screen right by default. If the approved concept
   "modDir": "your_mods/silhouette_tailor",
   "name": "tailor-from-guide",
   "identity": "your_mods/silhouette_tailor/.preview/coat-and-mask.png",
-  "prompt": "Design one champion for Attack of the Astrals. Keep the short dark hair, ivory half-mask and high-collared midnight coat in image 1. Add silver shears and one teal thread. Show the whole champion in three-quarter view facing screen right against a plain background."
+  "prompt": "Keep the short dark hair, ivory half-mask and high-collared coat from image 1. Add silver shears and one teal thread. Draw one champion in a 2D cartoon style with simple shapes, a clear silhouette and flat colors. Frame the champion from the waist up in three-quarter view. Turn the face and torso toward the right edge of the image. Center the champion within the middle 75% of the canvas width and the middle 80% of its height. Keep the whole head and both shoulders visible. Show enough torso below the shoulders for a portrait crop. Keep equipment close to the body. The background must be fully transparent, including all empty space around the champion and equipment."
 }
 ```
 

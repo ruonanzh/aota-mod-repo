@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import register from "../.pi/extensions/generate-2d-asset.ts";
-import { encodePng } from "../.pi/lib/art-png.ts";
+import { decodePng, encodePng } from "../.pi/lib/art-png.ts";
 
 test("the registered tool lists a same-slot reference in agent-visible content without Meshy credentials", async () => {
   const tools = [];
@@ -38,7 +38,12 @@ function conceptFixture(t) {
   const modDir = "your_mods/sample";
   mkdirSync(join(cwd, modDir), { recursive: true });
   const guidePng = encodePng({ width: 48, height: 64, rgba: Buffer.alloc(48 * 64 * 4, 160) });
-  const rawPng = encodePng({ width: 384, height: 512, rgba: Buffer.alloc(384 * 512 * 4, 179) });
+  const width = 384, height = 512;
+  const rgba = Buffer.alloc(width * height * 4);
+  for (let y = 76; y < 436; y++) {
+    rgba.fill(Buffer.from([179, 179, 179, 255]), 4 * (y * width + 64), 4 * (y * width + 320));
+  }
+  const rawPng = encodePng({ width, height, rgba });
   const guide = modDir + "/guide.png";
   writeFileSync(join(cwd, guide), guidePng);
   const events = { posts: [], confirmations: 0, downloads: 0, abort: undefined };
@@ -80,16 +85,25 @@ function conceptFixture(t) {
   return { call, cwd, modDir, guide, guidePng, rawPng, events };
 }
 
-test("concept generates full-size original bytes with an unchanged text prompt", async t => {
+test("concept requests transparency and preserves the original full-size PNG and its alpha", async t => {
   const { call, cwd, rawPng, events } = conceptFixture(t);
   const prompt = "Design a tailor with silver shears.";
   const result = await call({ prompt });
   assert.equal(result.details.ok, true);
   assert.match(result.content[0].text, /^PASS: generate\npath: .*\.png/m);
-  assert.deepEqual(readFileSync(join(cwd, result.details.path)), rawPng);
+  const bytes = readFileSync(join(cwd, result.details.path));
+  assert.deepEqual(bytes, rawPng);
+  const image = decodePng(bytes);
+  assert.deepEqual([image.width, image.height], [384, 512]);
+  let transparentPixels = 0;
+  for (let index = 3; index < image.rgba.length; index += 4) {
+    if (image.rgba[index] === 0) transparentPixels++;
+  }
+  assert.equal(transparentPixels, 384 * 512 - 256 * 360);
+  assert.equal(image.rgba[4 * (256 * 384 + 192) + 3], 255);
   assert.deepEqual(events.posts, [{
     endpoint: "/text-to-image",
-    body: { prompt, ai_model: "gpt-image-2-6-sunburst", aspect_ratio: "3:4", background: "opaque" },
+    body: { prompt, ai_model: "gpt-image-2-6-sunburst", aspect_ratio: "3:4", background: "transparent" },
   }]);
   const reread = await call({ taskId: result.details.taskId });
   assert.equal(reread.details.path, result.details.path);
@@ -112,6 +126,7 @@ test("a concept uploads the bound guide and resumes a cancelled Meshy task witho
   assert.equal(events.posts.length, 1);
   assert.equal(events.posts[0].endpoint, "/image-to-image");
   assert.equal(events.posts[0].body.prompt, prompt);
+  assert.equal(events.posts[0].body.background, "transparent");
   assert.deepEqual(events.posts[0].body.reference_image_urls, ["data:image/png;base64," + guidePng.toString("base64")]);
   assert.equal(events.confirmations, 1);
 });
