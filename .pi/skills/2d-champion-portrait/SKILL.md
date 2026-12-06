@@ -62,6 +62,12 @@ Each link opens the actual Meshy style reference for that champion in game build
 
 Write the subject in English, then append the fixed text below verbatim. For text alone, describe the player's character and colors. For a player image alone, use `Use the character design, equipment and colors from image 2.` For both, identify the features to keep from image 2 and apply the player's requested changes.
 
+If the prompt uses image 2, add this sentence after the subject and before the fixed text.
+
+```text
+Keep the subject's colors from image 2 except where the description specifies a color change.
+```
+
 ```text
 Draw a waist-up game pixel-art portrait. Match the pixel scale of image 1. Group light and shadow into a few broad, connected shapes. Use small highlights sparingly. Use the character design and colors described above. Turn the face and torso three-quarters toward screen right. Keep the head and signature equipment inside the portrait area. Paint the champion’s solid forms with opaque colors, including their shadows.
 ```
@@ -91,7 +97,7 @@ The tool sends `aspect_ratio: "3:4"` and `background: "opaque"`. Inspect the ret
   "name": "<concept_preview_name>",
   "styleRef": "<selected_champion_id>",
   "playerRef": "your_mods/<mod_directory_name>/.preview/<player_reference_image>",
-  "prompt": "Keep the short dark hair, ivory half-mask and midnight coat from image 2. Add silver shears and one teal thread. Draw a waist-up game pixel-art portrait. Match the pixel scale of image 1. Group light and shadow into a few broad, connected shapes. Use small highlights sparingly. Use the character design and colors described above. Turn the face and torso three-quarters toward screen right. Keep the head and signature equipment inside the portrait area. Paint the champion’s solid forms with opaque colors, including their shadows."
+  "prompt": "Keep the short dark hair, ivory half-mask and midnight coat from image 2. Add silver shears and one teal thread. Keep the subject's colors from image 2 except where the description specifies a color change. Draw a waist-up game pixel-art portrait. Match the pixel scale of image 1. Group light and shadow into a few broad, connected shapes. Use small highlights sparingly. Use the character design and colors described above. Turn the face and torso three-quarters toward screen right. Keep the head and signature equipment inside the portrait area. Paint the champion’s solid forms with opaque colors, including their shadows."
 }
 ```
 
@@ -123,7 +129,7 @@ Use a fresh preview name in either case. Use `taskId` only to retrieve the resul
   "name": "<concept_preview_name>",
   "styleRef": "<selected_champion_id>",
   "playerRef": "<concept_to_revise_png>",
-  "prompt": "Use image 2 as the current concept. Change the cloak to deep navy. Keep the face, half-mask, coat and silver shears from image 2. Draw a waist-up game pixel-art portrait. Match the pixel scale of image 1. Group light and shadow into a few broad, connected shapes. Use small highlights sparingly. Use the character design and colors described above. Turn the face and torso three-quarters toward screen right. Keep the head and signature equipment inside the portrait area. Paint the champion’s solid forms with opaque colors, including their shadows."
+  "prompt": "Use image 2 as the current concept. Change the cloak to deep navy. Keep the face, half-mask, coat and silver shears from image 2. Keep the subject's colors from image 2 except where the description specifies a color change. Draw a waist-up game pixel-art portrait. Match the pixel scale of image 1. Group light and shadow into a few broad, connected shapes. Use small highlights sparingly. Use the character design and colors described above. Turn the face and torso three-quarters toward screen right. Keep the head and signature equipment inside the portrait area. Paint the champion’s solid forms with opaque colors, including their shadows."
 }
 ```
 

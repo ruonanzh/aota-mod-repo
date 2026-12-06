@@ -42,7 +42,13 @@ Example subject only. Replace it with the player's Zodiac.
 Draw Dusk Moth with violet wings, silver crescent markings and two dark antennae. Show both wings spread wide.
 ```
 
-**Fixed prompt.** Append this text verbatim after the subject.
+If the prompt uses image 2, add this sentence after the subject and before the fixed text.
+
+```text
+Keep the subject's colors from image 2 except where the description specifies a color change.
+```
+
+**Fixed prompt.** Append this text verbatim after the subject and any image 2 instruction.
 
 ```text
 Draw a game pixel-art portrait. Match the pixel scale of image 1. Group light and shadow into a few broad, connected shapes. Use small highlights sparingly. Keep the full silhouette inside the portrait area. Paint solid forms and their shadows with opaque colors.
