@@ -1,9 +1,9 @@
-// Close the visible silhouette on a binary-alpha symbol, including the canvas boundary.
+// Close the visible silhouette on a binary-alpha image, including the canvas boundary.
 import type { PngImage } from "../../.pi/lib/art-png.ts";
 
 export type Rgb = readonly [number, number, number];
 
-export function addOutline(source: PngImage, colour: Rgb) {
+export function addOutline(source: PngImage, colour: Rgb, leaveCornersClear = false) {
   const { width, height, rgba } = source;
   const image: PngImage = { width, height, rgba: Buffer.from(rgba) };
   const ink = Buffer.from([...colour, 255]);
@@ -16,6 +16,7 @@ export function addOutline(source: PngImage, colour: Rgb) {
       if (rgba[at + 3] === 0 || rgba.subarray(at, at + 4).equals(ink)) continue;
       for (let ny = Math.max(0, y - 1); ny <= Math.min(height - 1, y + 1); ny++) {
         for (let nx = Math.max(0, x - 1); nx <= Math.min(width - 1, x + 1); nx++) {
+          if (leaveCornersClear && (nx === 0 || nx === width - 1) && (ny === 0 || ny === height - 1)) continue;
           const neighbour = 4 * (ny * width + nx);
           if (image.rgba[neighbour + 3] !== 0) continue;
           ink.copy(image.rgba, neighbour);

@@ -1,11 +1,13 @@
 ---
 name: 2d-champion-icon
-description: Reuse, create or check a champion Move icon for Attack of the Astrals.
+description: Reuse, create or check champion Move and Upgrade icons for Attack of the Astrals.
 ---
 
 # Champion icons
 
 ## Champion Move icon
+
+For Move+, reuse the base Move icon.
 
 Use the existing game icon when testing gameplay. Generate a new icon when the player requests new art. Start from the approved champion concept and its palette. Make one icon at a time unless the player requests several specific icons together.
 
@@ -67,3 +69,95 @@ Inspect the raw PNG and the finished icon on light and dark backgrounds. At nati
 ### Deliver the design card
 
 Show the raw Meshy image, finished icon and original Move side by side. Include nearest-neighbor enlargements and native-size views of both icons. Label the card with the in-game Move name, its gameplay effect and the champion's palette. Deliver the finished PNG with the card.
+
+## Champion Upgrade icons
+
+Use this section for leader, solo and pair Upgrade icons. A full champion set has one leader, ten solo and eight pair Upgrades. Each slot uses a 24 × 24 PNG. All 576 pixels must have alpha 255, including the background and four corners. Bind the PNG to the Upgrade's `GameChampionPassive.icon_16x16` field. See [Champion Upgrades](../../../docs/champions.md#champion-upgrades) for the config fields and eligibility rules.
+
+Reuse existing art for gameplay tests. Use the approved champion’s `palette.gpl` for new art. Add light effects only when the player requests them. Make one icon at a time unless the player requests several specific icons together.
+
+### Select an Upgrade reference
+
+1. Call `generate_2d_asset` with `action=refs` and `type=upgrade`.
+2. Open a same-category reference whose composition suits the Upgrade. The table gives examples.
+3. Record the Upgrade's name, gameplay effect and required partner when applicable.
+
+| Category | Original references | Composition to study |
+| --- | --- | --- |
+| Leader | [Chivalry](../../../reference/art-samples/upgrade-leader/chivalry.png) (`CHIVALRY`), [Future Sight](../../../reference/art-samples/upgrade-leader/future_sight.png) (`FUTURE_SIGHT`), [War Cry](../../../reference/art-samples/upgrade-leader/warcry.png) (`WARCRY`) | A close crop or an emblem that shows the leader’s defining trait. |
+| Solo | [Oasis Crystal](../../../reference/art-samples/upgrade-solo/oasis_crystal.png) (`OASIS_CRYSTAL`), [Dreamcatcher](../../../reference/art-samples/upgrade-solo/dreamcatcher.png) (`DREAMCATCHER`), [Axe Boomerang](../../../reference/art-samples/upgrade-solo/axe_boomerang.png) (`AXE_BOOMERANG`) | One crystal, equipment detail or other shape that represents the improvement. |
+| Pair | [Rune of Resonance](../../../reference/art-samples/upgrade-pair/rune_of_resonance.png) (`RUNE_OF_RESONANCE`), [Consultation](../../../reference/art-samples/upgrade-pair/consultation.png) (`CONSULTATION`), [Acrobatics](../../../reference/art-samples/upgrade-pair/acrobatics.png) (`ACROBATICS`) | A symbol, equipment detail or close crop that shows the partner’s contribution. |
+
+The pair category describes team eligibility through `pair_champion_job`. A symbol or equipment detail can represent the partner’s contribution on its own.
+
+| Meshy input | Tool parameter | Purpose |
+| --- | --- | --- |
+| Image 1 | `reference` | The original Upgrade ID from `refs`. Match its composition, pixel scale and shading. |
+| Image 2 | `palette` | The approved champion's `palette.gpl`, which the tool sends as a swatch. |
+| Image 3 | `playerRef` | Optional approved concept image in the bound mod directory. Use it only as a style reference for the chosen accessory. |
+
+### Build the Upgrade prompt
+
+Write one short English sentence describing one main shape. Choose an emblem, an object or a close-up that suggests the Upgrade. If the shape comes from the champion, crop to that specific feature. If a concept provides the accessory style, pass it as `playerRef` and refer to image 3 in the sentence. Replace the example subject with the player’s Upgrade.
+
+| Category | Example subject |
+| --- | --- |
+| Leader | Show one brass lighthouse badge for Chivalry. |
+| Solo | Show one faceted sea-blue crystal for Oasis Crystal. |
+| Pair | Show one angular rune carved into a blue shield plate for Rune of Resonance. |
+
+Append this fixed text verbatim.
+
+```text
+Match the pixels and shading of image 1. Use only image 2’s palette. Fill the square edge to edge.
+```
+
+The tool sends `aspect_ratio: "1:1"` and `background: "opaque"`. The style input uses a 1024 × 1024 guide. Each original pixel becomes a 42 × 42 block in the centered 1008 × 1008 region. The finished icon is the opaque 24 × 24 square.
+
+See the [19 worked subjects](upgrade-examples.md) for one complete champion set. Replace each example with the player's subject.
+
+### Generate and check one Upgrade
+
+Replace the placeholders with workspace-relative paths or a fresh preview name. Use the same type for all three categories.
+
+```json
+{
+  "action": "generate",
+  "type": "upgrade",
+  "modDir": "your_mods/<mod_directory_name>",
+  "name": "<upgrade_preview_name>",
+  "reference": "CHIVALRY",
+  "palette": "<palette_gpl>",
+  "prompt": "Show one brass lighthouse badge for Chivalry.\n\nMatch the pixels and shading of image 1. Use only image 2’s palette. Fill the square edge to edge."
+}
+```
+
+1. Open the PNGs returned as `raw` and `path`.
+2. Compare the finished icon with the selected original at 24 × 24 and with nearest-neighbor enlargement.
+3. Check that the main shape and Upgrade cue read at native size. Check that the opaque background reaches each edge.
+4. Run the check below. Require 24 × 24, 576 opaque pixels, zero transparent or partial pixels and zero palette mismatches.
+5. If the raw image only needs a crop change, use `action=process` with `type=upgrade`, its `raw` path as `source`. Pass a new name and an in-bounds square `crop`.
+6. If surrounding details hide the symbol, isolate it on a solid palette color and process the edited copy with the same reference and palette.
+7. Check the revised asset again. Treat a failed visual check as pending even when the tool check passes.
+
+```json
+{
+  "action": "check",
+  "type": "upgrade",
+  "modDir": "your_mods/<mod_directory_name>",
+  "source": "<finished_upgrade_png>",
+  "palette": "<palette_gpl>"
+}
+```
+
+For an integrated mod, follow [Package and bind a PNG](../2d-art/SKILL.md#package-and-bind-a-png) and run `validate_mod`. In the isolated game, compare the PNG with the icon on the champion's codex page. Check an unaffected Upgrade too. Check leader selection for a leader Upgrade and the reward flow for a solo Upgrade. Check pair eligibility with and without the required partner.
+
+### Deliver the Upgrade design card
+
+Run this command from the workspace root. Pass the preview directory that contains the finished `asset.png`. Use the new preview directory if you reprocessed the raw image. For a manually edited source, add `--raw "<original_meshy_png>"`. Use a provisional name or state that the gameplay effect is pending if the player has yet to provide either.
+
+```sh
+node tools/art-card/render.mjs --job "your_mods/<mod_directory_name>/.preview/static-art-<upgrade_preview_name>" --name "<in_game_upgrade_name>" --effect "<gameplay_effect>"
+```
+
+Open `design-card.modpage.html` and check the raw Meshy image, finished icon and original icon. Check the native-size views, nearest-neighbor enlargements, name, effect and palette. Deliver a link to the finished PNG and a link to the design card. If a visual check is pending, deliver both links and identify the issue before another generation.

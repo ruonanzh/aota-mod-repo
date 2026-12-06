@@ -35,10 +35,11 @@ export function getStaticSpec(type: StaticArtType, size: ArtSize = slots[type].s
   }
   const portrait = type.endsWith("_portrait");
   const canvas: ArtSize = portrait ? [1152, 1536] : [1024, 1024];
+  const opaqueGeneration = slot.alpha === "opaque" || type === "champion_move" || type === "scroll";
   return {
     size, canvas,
     aspectRatio: portrait ? "3:4" as const : "1:1" as const,
-    background: type === "champion_move" || slot.alpha === "opaque" ? "opaque" as const : "transparent" as const,
+    background: opaqueGeneration ? "opaque" as const : "transparent" as const,
     needsStyleReference: slot.needsStyleReference,
     alpha: slot.alpha,
   };
@@ -208,7 +209,7 @@ function outlineFor(type: StaticArtType, requested?: string): string | undefined
     return "#000000";
   }
   if (requested === undefined) return undefined;
-  if (type !== "zodiac_symbol") throw new Error("An outline color applies to symbols only.");
+  if (type !== "zodiac_symbol" && type !== "scroll") throw new Error("An outline color applies to symbols and Scrolls only.");
   return normalizeColor(requested);
 }
 
@@ -263,6 +264,7 @@ function measure(image: PngImage, options: StaticCheckOptions): StaticCheck {
   if (spec.alpha === "transparent" && alpha.transparent === 0) errors.push("The image needs a transparent background.");
   if (spec.alpha === "clear-corners" && alpha.transparentCorners !== 4) errors.push("The image must leave all four corners transparent.");
   if (type.endsWith("_symbol") && alpha.partial) errors.push("Symbol alpha must be binary.");
+  if (type === "scroll" && alpha.partial) errors.push("Scroll alpha must be binary.");
   if (type === "champion_symbol" && !alpha.transparentCorners) observations.push("Original champion symbols leave at least one transparent corner.");
   if (type === "champion_portrait" && bottom !== height - 1) observations.push("Original champion portraits reach the bottom edge.");
   if (type === "zodiac_symbol" && (left > 0 || top > 0 || right < width - 1 || bottom < height - 1)) {
@@ -271,8 +273,11 @@ function measure(image: PngImage, options: StaticCheckOptions): StaticCheck {
   if (outline && correctSize) {
     const ink = colorNumber(outline);
     const hasInk = (seen[ink >>> 3] & (1 << (ink & 7))) !== 0;
-    const { added, recoloured } = addOutline(image, rgb(outline));
-    if (!hasInk || added || recoloured) errors.push(`The visible symbol needs a complete ${outline} outline.`);
+    const { added, recoloured } = addOutline(image, rgb(outline), type === "scroll");
+    if (!hasInk || added || recoloured) {
+      const subject = type === "scroll" ? "Scroll" : "symbol";
+      errors.push(`The visible ${subject} needs a complete ${outline} outline.`);
+    }
   }
   if (paletteMismatches) errors.push(`${paletteMismatches} visible color(s) outside the palette: ${unexpected.join(", ")}.`);
   const bounds: ArtCrop | null = right < 0 ? null : [left, top, right - left + 1, bottom - top + 1];
@@ -384,8 +389,9 @@ export function validateStaticColors(options: StaticCheckOptions & { chromaKey?:
   const { type, chromaKey } = options;
   const palette = options.palette && normalizePalette(options.palette);
   const outline = outlineFor(type, options.outline);
-  if (type === "zodiac_symbol" && outline && palette && !palette.includes(outline)) {
-    throw new Error("Select a zodiac outline color from the supplied palette.");
+  if ((type === "zodiac_symbol" || type === "scroll") && outline && palette && !palette.includes(outline)) {
+    const subject = type === "scroll" ? "Scroll" : "zodiac";
+    throw new Error(`Select a ${subject} outline color from the supplied palette.`);
   }
   const key = chromaKey ? validateChromaKey(chromaKey, [...(palette ?? []), ...(outline ? [outline] : [])]) : undefined;
   return { palette, outline, chromaKey: key?.chromaKey ?? chromaKey, isBackground: key?.isBackground };
@@ -463,7 +469,7 @@ export async function processStatic(options: ProcessStaticOptions) {
     measure(image, { ...checkOptions, palette: undefined }).ok ? outline : undefined;
   image = await unfakePixels(image, scale, needsPalette ? palette : undefined, signal, reserveOutline);
   cleanAlpha(image, binary);
-  if (outline) image = addOutline(image, rgb(outline)).image;
+  if (outline) image = addOutline(image, rgb(outline), type === "scroll").image;
   const check = measure(image, checkOptions);
   return { png: encodePng(image), check, mapping, rawReference };
 }

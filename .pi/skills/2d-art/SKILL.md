@@ -11,7 +11,7 @@ For a mod change, follow the proposal and confirmation steps in [mod-creator](..
 
 ## Create static artwork
 
-For champion Move icons, follow [Champion icons](../2d-champion-icon/SKILL.md). For other static artwork, use this section and then follow [Integrate AOTA artwork](#integrate-aota-artwork).
+For champion Moves and Upgrades, follow [Champion icons](../2d-champion-icon/SKILL.md). For dedicated Scrolls, follow [Champion Scrolls](../2d-champion-scroll/SKILL.md). For other static artwork, use this section and then follow [Integrate AOTA artwork](#integrate-aota-artwork).
 For champion battle sprites, follow [Create battle animations](#create-battle-animations). For effects, follow [Create Move effects](#create-move-effects).
 
 1. Choose the art slot. Call `generate_2d_asset` with `action=refs` and the slot type.
@@ -23,7 +23,6 @@ For champion battle sprites, follow [Create battle animations](#create-battle-an
 7. Use `action=process` with a new name to change local processing. Use `action=check` to inspect an existing PNG.
 8. To resume a recorded generation, supply its task ID and the same preview name.
 
-For an Upgrade, show the champion receiving the improvement. Show the change on their equipment, stance or ability.
 For a champion face or small symbol, the player can supply a character reference or request a direct drawing.
 
 ## Create battle animations

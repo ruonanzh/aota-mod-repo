@@ -1,0 +1,118 @@
+// Build a portable review page from the actual files of a generated or processed icon.
+import { readFile, writeFile, rename, unlink } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
+import { randomUUID } from "node:crypto";
+import { parseArgs } from "node:util";
+import { readPngSize } from "../../.pi/lib/art-png.ts";
+import {
+  listStaticReferences,
+  normalizePalette,
+} from "../../.pi/lib/static-art.ts";
+import {
+  ART_REPOSITORY,
+  checkedPath,
+  modFile,
+  pathParts,
+  readChecked,
+  readRequired,
+} from "../../.pi/lib/art-tool-files.ts";
+
+const { values } = parseArgs({
+  options: {
+    job: { type: "string" },
+    name: { type: "string" },
+    effect: { type: "string" },
+    raw: { type: "string" },
+    lang: { type: "string", default: "zh" },
+  },
+});
+if (
+  !values.job ||
+  !values.name ||
+  !values.effect ||
+  !["en", "zh"].includes(values.lang)
+) {
+  throw new Error(
+    "Usage: node tools/art-card/render.mjs --job <preview_directory> --name <game_name> --effect <gameplay_effect> [--raw <source_png>] [--lang zh|en]",
+  );
+}
+const root = process.cwd();
+const parts = pathParts(values.job);
+if (
+  parts.length !== 4 ||
+  parts[0] !== "your_mods" ||
+  parts[2] !== ".preview" ||
+  !parts[3].startsWith("static-art-")
+) {
+  throw new Error("Expected a static art job in the mod preview directory.");
+}
+const job = join(root, ...parts);
+const mod = dirname(dirname(job));
+if (!checkedPath(root, job, "directory"))
+  throw new Error("Missing preview directory.");
+const result = JSON.parse(
+  readRequired(root, join(job, "result.json")).toString("utf8"),
+);
+const { type, reference, palette } = result.recipe;
+const refs = await listStaticReferences(ART_REPOSITORY, type);
+const ref = refs.find(
+  (item) => item.id === reference || item.path === reference,
+);
+if (!ref)
+  throw new Error(
+    "Choose the original reference for this card when processing the icon.",
+  );
+const original =
+  readChecked(root, join(job, "style.png")) ??
+  (await readFile(join(ART_REPOSITORY, ref.path)));
+const asset = readRequired(root, join(job, "asset.png"));
+let raw = readChecked(root, join(job, "raw.png"));
+if (!raw) {
+  const source = values.raw ?? result.source;
+  if (!values.raw && (!source || basename(source) !== "raw.png")) {
+    throw new Error(
+      "Use --raw to select the original Meshy PNG for a reprocessed image.",
+    );
+  }
+  raw = readRequired(root, modFile(root, mod, source, ".png"));
+}
+const { width, height } = readPngSize(asset);
+const zoom = width <= 24 ? 8 : 4;
+const colors = normalizePalette(palette);
+const zh = values.lang === "zh";
+const tr = (cn, en) => (zh ? cn : en);
+const escape = (text) =>
+  text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const img = (bytes, w, h, alt) =>
+  `<img src="data:image/png;base64,${bytes.toString("base64")}" width="${w}" height="${h}" alt="${escape(alt)}">`;
+const rawSize = readPngSize(raw);
+const rawWidth = Math.min(224, rawSize.width);
+function iconViews(bytes, title) {
+  const { width: w, height: h } = readPngSize(bytes);
+  const view = img(bytes, w, h, title);
+  return `<section><h2>${escape(title)}</h2><div class="large">${img(bytes, w * zoom, h * zoom, title)}</div><p>${w} × ${h} · ${zoom}×</p>
+  <div class="native"><span>${view}</span><span>${view}</span> 1×</div></section>`;
+}
+const content = `<!doctype html><html lang="${zh ? "zh-CN" : "en"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escape(values.name)}</title><style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;color:#eae6d9;background:#242d31;margin:0;padding:24px}h1{font-size:28px;margin:0}h2{font-size:16px;margin:0 0 10px}p{margin:6px 0 16px}.views{display:flex;gap:28px;flex-wrap:wrap;border-block:1px solid #566268;padding:18px 0;margin:18px 0}.large{min-height:224px;display:flex;align-items:center;background:#39464b;justify-content:center}.large img,.native img{image-rendering:pixelated}.native{display:flex;align-items:center;gap:6px}.native span{display:grid;place-items:center;width:60px;height:60px;background:#ebe5d9}.native span+span{background:#253542}.palette{display:flex;flex-wrap:wrap;gap:8px}code{font-size:12px}.chip{display:block;height:18px;border:1px solid #93a0a4;margin-bottom:2px}</style>
+<h1>${escape(values.name)}</h1><p>${tr("游戏效果", "Gameplay effect")} · ${escape(values.effect)}</p>
+<div class="views"><section><h2>${tr("生成原图", "Generated source")}</h2><div class="large">${img(raw, rawWidth, Math.round((rawWidth * rawSize.height) / rawSize.width), "Meshy")}</div><p>${rawSize.width} × ${rawSize.height}</p></section>
+${iconViews(asset, tr("成品", "Finished icon"))}${iconViews(original, tr("游戏原版 · ", "Original · ") + (zh ? ref.nameZh : ref.id))}</div>
+<h2>${tr("角色色板", "Champion palette")}</h2><div class="palette">${colors.map((c) => `<code><span class="chip" style="background:${c}"></span>${c.toUpperCase()}</code>`).join("")}</div></html>`;
+const output = join(job, "design-card.modpage.html");
+checkedPath(root, output, "file");
+const temporary = join(job, `card-${randomUUID()}.tmp`);
+await writeFile(temporary, content, { encoding: "utf8", flag: "wx" });
+try {
+  await rename(temporary, output);
+} finally {
+  await unlink(temporary).catch((error) => {
+    if (error.code !== "ENOENT") throw error;
+  });
+}
+console.log(join(values.job, basename(output)));

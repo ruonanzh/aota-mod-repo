@@ -83,6 +83,7 @@ The 48 px canvas sets the delivery size. The bounding box describes the painted 
 Use the bound atlas region for its pixel dimensions. Levels 1, 3 and 5 use 8 × 10, 12 × 10 and 12 × 10 px crops, respectively.
 The button also selects a separate level background.
 A usable source example is `res://content/champions/gladiator/spells/earthquake/earthquake.tres`, region `(576,192,48,48)`.
+See [Bastion's original icons](../reference/art-samples/README.md#bastion-reference-set) for all five default Scroll crops.
 
 ## Making a Scroll mod
 

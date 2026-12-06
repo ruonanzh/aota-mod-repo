@@ -1,7 +1,7 @@
 # Original artwork samples
 
-These 153 samples come from the macOS game pack for version 1.0.11, Steam build `27106769`, pack index `89f19763c51f619e`.
-The tables group the samples by use. Categories contain up to three examples from this build.
+These 174 samples come from the macOS game pack for version 1.0.11, Steam build `27106769`, pack index `89f19763c51f619e`.
+The tables group the samples by use. The [Bastion reference set](#bastion-reference-set) includes every Upgrade and all five default Scrolls.
 
 See the [champion guide](../../docs/champions.md), [Scroll guide](../../docs/scrolls.md), and [Zodiac guide](../../docs/zodiacs.md) for bindings and production sizes.
 The [source manifest](sources.json) lists the original resource, texture, crop, pixel dimensions and SHA-256 for each sample.
@@ -35,6 +35,22 @@ The game applies layer offsets, tint and mirroring at runtime.
 | Cutscene panels | [bastion_start_cutscene_panel_1](cutscene-panel/bastion_start_cutscene_panel_1.png), [bastion_start_cutscene_panel_2](cutscene-panel/bastion_start_cutscene_panel_2.png), [bastion_start_cutscene_panel_3](cutscene-panel/bastion_start_cutscene_panel_3.png) |
 | Additional champion sheets | [architect_away_sheet](extra-champion-sheets/architect_away_sheet.png), [bombard_forward_casting_sheet](extra-champion-sheets/bombard_forward_casting_sheet.png), [druid_away_sheet](extra-champion-sheets/druid_away_sheet.png) |
 | Additional shared atlases | [champion_victory_sheet](extra-champion-atlas/champion_victory_sheet.png), [skill_icons_80px](extra-champion-atlas/skill_icons_80px.png), [champion_portraits](extra-champion-atlas/champion_portraits.png) |
+
+## Bastion reference set
+
+The Upgrade icons use 24 × 24 fully opaque crops. The default Scroll icons use 48 × 48 crops with transparent corners.
+Use the `resource_id` from the [source manifest](sources.json) as `reference` in `generate_2d_asset`.
+Guard+ shares the Guard crop and uses the Guard sample.
+
+| Use | Original icons |
+| --- | --- |
+| Base Move | [Force of Will](champion-move/skill_bastion_skill.png) |
+| Leader Upgrade | [Chivalry](upgrade-leader/chivalry.png) |
+| Solo Upgrades | [Oasis Crystal](upgrade-solo/oasis_crystal.png), [Helping Hand](upgrade-solo/helping_hand.png), [Cover](upgrade-solo/cover.png), [Barrier Burst](upgrade-solo/barrier_burst.png), [Static Shield](upgrade-solo/static_shield.png) |
+| Solo Upgrades | [Formation](upgrade-solo/formation.png), [Titanic Strength](upgrade-solo/titanic_strength.png), [Shield Toss](upgrade-solo/shield_toss.png), [Shieldmaster](upgrade-solo/shieldmaster.png), [Dawn Mirror](upgrade-solo/dawn_mirror.png) |
+| Pair Upgrades | [Rune of Resonance](upgrade-pair/rune_of_resonance.png), [Meditation](upgrade-pair/meditation.png), [Battlefield Memorial](upgrade-pair/battlefield_memorial.png), [Night Watch](upgrade-pair/night_watch.png) |
+| Pair Upgrades | [Mithril Mail](upgrade-pair/mithril_mail.png), [Dispel](upgrade-pair/dispel.png), [Crumple](upgrade-pair/crumple.png), [Runic Hammer](upgrade-pair/runic_hammer.png) |
+| Default Scrolls | [Guard](scroll-champion/spell_guard.png), [Calm](scroll-champion/spell_calm.png), [Inspire](scroll-champion/spell_inspire.png), [Heroize](scroll-champion/spell_heroize.png), [Aegis](scroll-champion/spell_aegis.png) |
 
 ## Scrolls
 

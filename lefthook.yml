@@ -14,7 +14,7 @@ pre-commit:
     art-workspace:
       run: node --test scripts/test-art-workspace.mjs scripts/test-art-portrait.mjs scripts/test-concept-art.mjs
     static-art:
-      run: node --test scripts/test-meshy-image.mjs scripts/test-static-art.mjs scripts/test-static-art-tool.mjs scripts/test-static-art-extension.mjs
+      run: node --test scripts/test-meshy-image.mjs scripts/test-static-art.mjs scripts/test-static-art-tool.mjs scripts/test-static-art-extension.mjs scripts/test-art-card.mjs
     battle-art:
       run: node --test scripts/test-battle-art.mjs scripts/test-battle-export.mjs scripts/test-battle-art-tool.mjs scripts/test-battle-extension.mjs
     game-paths:

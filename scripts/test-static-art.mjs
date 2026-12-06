@@ -90,6 +90,25 @@ test("each implemented static slot exposes the original samples with their actua
   assert.throws(() => getStaticSpec("upgrade", [16, 16]), /24.*24/);
 });
 
+test("original upgrades are opaque in all three families and original Scrolls have clear corners", async () => {
+  const upgrades = await listStaticReferences(root, "upgrade");
+  assert.deepEqual([...new Set(upgrades.map(({ path }) => path.split("/")[2]))].sort(), ["upgrade-leader", "upgrade-pair", "upgrade-solo"]);
+  for (const { path } of upgrades) {
+    const check = checkStatic(await readFile(resolve(root, path)), { type: "upgrade" });
+    assert.equal(check.ok, true, path);
+    assert.deepEqual(check.alpha, { opaque: 576, transparent: 0, partial: 0, transparentCorners: 0 }, path);
+  }
+  const scrolls = await listStaticReferences(root, "scroll");
+  for (const { path } of scrolls) {
+    const check = checkStatic(await readFile(resolve(root, path)), { type: "scroll" });
+    assert.equal(check.ok, true, path);
+    assert.equal(check.alpha.transparentCorners, 4, path);
+    assert.equal(check.alpha.partial, 0, path);
+  }
+  const smokescreen = await readFile(resolve(root, scrolls.find(({ id }) => id === "SPELL_SMOKESCREEN").path));
+  assert(!checkStatic(smokescreen, { type: "scroll" }).colors.includes("#000000"));
+});
+
 test("the game reference has centered integer pixels and the separate swatch uses only supplied colors", () => {
   const sample = image(24, 24, (x, y) => x === 0 && y === 0 ? dark : orange);
   const prepared = prepareStaticReference(encodeGridPng(sample), [1024, 1024]);
@@ -140,6 +159,31 @@ test("same-size champion and zodiac symbols get their own outline and repeat byt
   assert.equal(zodiac.check.ok, true);
   assert.deepEqual(at(decodePng(zodiac.png), 7, 7), dark);
   assert.deepEqual((await processStatic({ type: "zodiac_symbol", source: zodiac.png, palette: ["#e47c32", "#141e28"], outline: "#141e28" })).png, zodiac.png);
+});
+
+test("a Scroll can add and check a palette-colored outline without filling clear corners", async () => {
+  const source = encodeGridPng(image(48, 48, (x, y) => (x === 1 && y === 1) || (x === 24 && y === 24) ? orange : clear));
+  const options = { type: "scroll", palette: ["#e47c32", "#141e28"], outline: "#141e28" };
+  assert.match(checkStatic(source, options).errors.join(" "), /outline/i);
+  const output = await processStatic({ ...options, source });
+  assert.equal(output.check.ok, true, output.check.errors.join(" "));
+  assert.equal(output.check.alpha.transparentCorners, 4);
+  assert.deepEqual(output.check.colors, ["#141e28", "#e47c32"]);
+  const result = decodePng(output.png);
+  assert.deepEqual(at(result, 0, 0), clear);
+  assert.deepEqual(at(result, 0, 1), dark);
+  assert.deepEqual(at(result, 1, 1), orange);
+  assert.deepEqual(at(result, 23, 23), dark);
+  assert.deepEqual((await processStatic({ ...options, source: output.png })).png, output.png);
+  assert.throws(() => validateStaticColors({ ...options, outline: "#ffffff" }), /supplied palette/);
+});
+
+test("a Scroll check rejects partial alpha even with four clear corners", () => {
+  const source = encodeGridPng(image(48, 48, (x, y) => x === 24 && y === 24 ? [228, 124, 50, 170] : clear));
+  const check = checkStatic(source, { type: "scroll" });
+  assert.equal(check.ok, false);
+  assert.match(check.errors.join(" "), /binary/);
+  assert.equal(check.alpha.transparentCorners, 4);
 });
 
 test("native unfake reverses integer preparation, reports sub-cell details and safely remaps raw geometry", { skip: !native }, async () => {

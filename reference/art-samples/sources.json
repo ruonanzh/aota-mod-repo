@@ -138,6 +138,310 @@
       "sha256": "131788a0095a825a3c7caa3e836009ca4ac832feea9d31d99670e58c1dbd2ba3"
     },
     {
+      "file": "upgrade-solo/helping_hand.png",
+      "name_zh": "援手",
+      "resource": "res://content/champions/bastion/upgrades/helping_hand/helping_hand.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        240,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "HELPING_HAND",
+      "sha256": "b5189338818ac9a2ebca8dfc000685a563c4f90a0ad55ed29f87b16d79a014e2"
+    },
+    {
+      "file": "upgrade-solo/cover.png",
+      "name_zh": "庇护",
+      "resource": "res://content/champions/bastion/upgrades/cover/cover.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        72,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "COVER",
+      "sha256": "90ccf62e4d9c28361e72da8e1827595944c789c624c01671b9ac13ae1fbb4639"
+    },
+    {
+      "file": "upgrade-solo/barrier_burst.png",
+      "name_zh": "屏障爆裂",
+      "resource": "res://content/champions/bastion/upgrades/barrier_burst/barrier_burst.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        168,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "BARRIER_BURST",
+      "sha256": "13503dfaed0e4b252677f10ed174bf60c8526591ed98e4006d1d3684bb2fe0b2"
+    },
+    {
+      "file": "upgrade-solo/static_shield.png",
+      "name_zh": "静电护盾",
+      "resource": "res://content/champions/bastion/upgrades/static_shield/static_shield.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        48,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "STATIC_SHIELD",
+      "sha256": "e013c0302c3cedc45224fa945ef8b090976a550ceb536ccace8c88b514e9fd25"
+    },
+    {
+      "file": "upgrade-solo/formation.png",
+      "name_zh": "列阵",
+      "resource": "res://content/champions/bastion/upgrades/formation/formation.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        192,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "FORMATION",
+      "sha256": "e3c1c2af1da2ae8bc186418cfa0cbc2d812d1dead9d572b1654e7d59cda52119"
+    },
+    {
+      "file": "upgrade-solo/titanic_strength.png",
+      "name_zh": "泰坦之力",
+      "resource": "res://content/champions/bastion/upgrades/titanic_strength/titanic_strength.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        384,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "TITANIC_STRENGTH",
+      "sha256": "83224d170659fdaa5b07b57844136401853021598bdf2450c1eff3083163253e"
+    },
+    {
+      "file": "upgrade-solo/shield_toss.png",
+      "name_zh": "投掷盾牌",
+      "resource": "res://content/champions/bastion/upgrades/shield_toss/shield_toss.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        216,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "SHIELD_TOSS",
+      "sha256": "89d7b89b12b8097cc9704824b92cd9cd2e964afe576f7f345d251d39e3853ec5"
+    },
+    {
+      "file": "upgrade-solo/shieldmaster.png",
+      "name_zh": "盾术大师",
+      "resource": "res://content/champions/bastion/upgrades/shieldmaster/shieldmaster.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        96,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "SHIELDMASTER",
+      "sha256": "799ebe0ffad294e6be6a669ed67992f255ca25ca22f45c0b9580f7c5640ea797"
+    },
+    {
+      "file": "upgrade-solo/dawn_mirror.png",
+      "name_zh": "曙光之镜",
+      "resource": "res://content/champions/bastion/upgrades/dawn_mirror/dawn_mirror.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        144,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "DAWN_MIRROR",
+      "sha256": "b354c54c15304fcaaae1de3c5bd3065021c777273f15550a64dea38849787b7b"
+    },
+    {
+      "file": "upgrade-pair/meditation.png",
+      "name_zh": "冥想",
+      "resource": "res://content/champions/bastion/upgrades/meditation/meditation.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        288,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "MEDITATION",
+      "sha256": "36e84891c8bdc3d1e78d5dc88d00b05797783ab7f490f436ef13dd7cc2f46b5b"
+    },
+    {
+      "file": "upgrade-pair/battlefield_memorial.png",
+      "name_zh": "战地纪念碑",
+      "resource": "res://content/champions/bastion/upgrades/battlefield_memorial/battlefield_memorial.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        312,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "BATTLEFIELD_MEMORIAL",
+      "sha256": "87271cbae72c7956e0d17df32eed13eaa51bda426c470870a73861fbc0b18b9a"
+    },
+    {
+      "file": "upgrade-pair/night_watch.png",
+      "name_zh": "守夜",
+      "resource": "res://content/champions/bastion/upgrades/night_watch/night_watch.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        336,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "NIGHT_WATCH",
+      "sha256": "c6245b2e03b70172f5a3c72c2b79beb3224600c78339fad614b0c17060b193a4"
+    },
+    {
+      "file": "upgrade-pair/mithril_mail.png",
+      "name_zh": "秘银锁甲",
+      "resource": "res://content/champions/bastion/upgrades/mithril_mail/mithril_mail.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        360,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "MITHRIL_MAIL",
+      "sha256": "17f4b01ab49554eb2ffbb08fd1e45faa653aae373c85ed6bdca61bb76321a850"
+    },
+    {
+      "file": "upgrade-pair/dispel.png",
+      "name_zh": "驱散",
+      "resource": "res://content/champions/bastion/upgrades/dispel/dispel.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        120,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "DISPEL",
+      "sha256": "c14b8317e5e459c48beb0aff9d6b19705c10aee286c33bc7f7d05dcb7d5e56aa"
+    },
+    {
+      "file": "upgrade-pair/crumple.png",
+      "name_zh": "压垮",
+      "resource": "res://content/champions/bastion/upgrades/crumple/crumple.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        408,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "CRUMPLE",
+      "sha256": "a19374b3966181df68b694e6194a738bdf5ef9964c775e800ec692ee8cbed957"
+    },
+    {
+      "file": "upgrade-pair/runic_hammer.png",
+      "name_zh": "符文战锤",
+      "resource": "res://content/champions/bastion/upgrades/runic_hammer/runic_hammer.tres",
+      "binding": "icon_16x16",
+      "texture": "res://content/champions/champion_upgrade_icons.png",
+      "region": [
+        0,
+        432,
+        24,
+        24
+      ],
+      "size": [
+        24,
+        24
+      ],
+      "resource_id": "RUNIC_HAMMER",
+      "sha256": "cca85f95f10248103df805a8a59a0366958a4174cbddfaeb820c14e68b209a4b"
+    },
+    {
       "file": "champion-replacement-move/skill_bastion_skill_shieldmaster.png",
       "name_zh": "意志之力+",
       "resource": "res://content/champions/bastion/upgrades/shieldmaster/bastion_skill_shieldmaster.tres",
@@ -741,6 +1045,101 @@
       ],
       "resource_id": "SPELL_EARTHQUAKE",
       "sha256": "b63e0282635c6cd09bea4c1a6175f1618e65e4ca572bcdc7b00cfaa38e7b6ac1"
+    },
+    {
+      "file": "scroll-champion/spell_guard.png",
+      "name_zh": "守护",
+      "resource": "res://content/champions/bastion/spells/guard/guard.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/scroll_icons.png",
+      "region": [
+        96,
+        192,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SPELL_GUARD",
+      "sha256": "7d0b7b96b3e083db62c24fe76c4c91950cd81733924331375dd8db8a123547aa"
+    },
+    {
+      "file": "scroll-champion/spell_calm.png",
+      "name_zh": "镇定",
+      "resource": "res://content/champions/bastion/spells/calm/calm.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/scroll_icons.png",
+      "region": [
+        96,
+        144,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SPELL_CALM",
+      "sha256": "3ee3b1aed0bed747ea8b9fd56ed4029609de49a0bfc1dfeab3032e9f41bfb3eb"
+    },
+    {
+      "file": "scroll-champion/spell_inspire.png",
+      "name_zh": "鼓舞",
+      "resource": "res://content/champions/bastion/spells/inspire/inspire.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/scroll_icons.png",
+      "region": [
+        96,
+        288,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SPELL_INSPIRE",
+      "sha256": "e472d960189e8026086a11697a28372039cf1f0fc9467a8982784cc9a9fdf043"
+    },
+    {
+      "file": "scroll-champion/spell_heroize.png",
+      "name_zh": "奋勇再战",
+      "resource": "res://content/champions/bastion/spells/heroize/heroize.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/scroll_icons.png",
+      "region": [
+        96,
+        240,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SPELL_HEROIZE",
+      "sha256": "fd4bdc25e6dba9d3adc06a80d359d58c605c154f71dad7e7d745209f09064ae4"
+    },
+    {
+      "file": "scroll-champion/spell_aegis.png",
+      "name_zh": "神盾",
+      "resource": "res://content/champions/bastion/spells/aegis/aegis.tres",
+      "binding": "icon_48x48",
+      "texture": "res://assets/icons/scroll_icons.png",
+      "region": [
+        96,
+        336,
+        48,
+        48
+      ],
+      "size": [
+        48,
+        48
+      ],
+      "resource_id": "SPELL_AEGIS",
+      "sha256": "d2aca7889afea958dbb8485a250306d143ba4739b7e81dd23af8c97cb1fa859e"
     },
     {
       "file": "scroll-conditional/spell_hunt.png",

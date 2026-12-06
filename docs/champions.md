@@ -169,6 +169,7 @@ See `res://src/game_state/GameState_SelectingTeamMembers.gd:114` for leader setu
 ## Champion Upgrades
 
 Each full `ChampionConfig` has 1 leader, 10 solo, and 8 pair Upgrades. The roster has 228 distinct Upgrade IDs.
+See [Bastion's original icons](../reference/art-samples/README.md#bastion-reference-set) for a complete set.
 
 The full configuration maps jobs to `res://content/champions/<key>/<key>_config.tres`. The config lists each exact Upgrade resource path.
 

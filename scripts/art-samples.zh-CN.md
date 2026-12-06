@@ -2,7 +2,7 @@
 
 这些样本来自《天外来袭》1.0.11 的 macOS 原版游戏包，Steam 构建号 `27106769`，PCK 索引指纹 `89f19763c51f619e`。三个检查入口分别是[勇士](champions.zh-CN.md)、[卷轴](scrolls.zh-CN.md)和[星灵](zodiacs.zh-CN.md)。
 
-每类选取三个实际绑定的样本；只有一两种的项目按实收录。静态图保留原始像素尺寸、透明边和色值。多帧动画使用 APNG，保留逐帧裁区、重复帧、原始时长和循环方式。单帧动画用 PNG，原始播放设置保存在清单里。
+常规样本按用途选取。[铁壁完整参考](#铁壁完整参考)收录全部升级项目和五张默认专属卷轴。静态图保留原始像素尺寸、透明边和色值。多帧动画使用 APNG，保留逐帧裁区、重复帧、原始时长和循环方式。单帧动画用 PNG，原始播放设置保存在清单里。
 
 [逐文件来源与裁区](../reference/art-samples/sources.json)给出原版 `res://` 路径、绑定字段或场景、原图坐标和文件校验值。坐标按左上角 x、y、宽、高排列。动画时长为该帧的 `weight / fps` 秒。特效的前后层分别提取，游戏中另行施加的着色、镜像和屏幕位移没有烘焙进图片。
 
@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | ![铁壁](../reference/art-samples/champion-portrait/bastion_job.png) | ![烟幕](../reference/art-samples/scroll-champion/spell_smokescreen.png) | ![专注](../reference/art-samples/zodiac-portrait/summon_focus.png) |
 
-共 153 个图像文件。下表按图像用途分组。
+共 174 个图像文件。下表按图像用途分组。
 
 ## 勇士、行动与升级项目
 
@@ -32,6 +32,22 @@
 | 过场插画 | [铁壁 · 1](../reference/art-samples/cutscene-panel/bastion_start_cutscene_panel_1.png)、[铁壁 · 2](../reference/art-samples/cutscene-panel/bastion_start_cutscene_panel_2.png)、[铁壁 · 3](../reference/art-samples/cutscene-panel/bastion_start_cutscene_panel_3.png) | 铁壁过场资源中的三张插画；完整版开场配置未绑定。 |
 | 勇士目录附加动画图集 | [建筑师](../reference/art-samples/extra-champion-sheets/architect_away_sheet.png)、[炮手](../reference/art-samples/extra-champion-sheets/bombard_forward_casting_sheet.png)、[德鲁伊](../reference/art-samples/extra-champion-sheets/druid_away_sheet.png) | 432 × 144、384 × 48、896 × 224 像素 |
 | 附加共用勇士图集 | [勇士胜利姿态图集](../reference/art-samples/extra-champion-atlas/champion_victory_sheet.png)、[包内 80 像素行动图集](../reference/art-samples/extra-champion-atlas/skill_icons_80px.png)、[旧勇士头像图集](../reference/art-samples/extra-champion-atlas/champion_portraits.png) | 旧头像图集仍有定位资源引用，其余两张的使用状态见勇士文档。 |
+
+## 铁壁完整参考
+
+升级图标为 24 × 24 像素，全图不透明。默认卷轴图标为 48 × 48 像素，四角透明。
+调用 `generate_2d_asset` 时，将[来源清单](../reference/art-samples/sources.json)里的 `resource_id` 传给 `reference`。
+守护+与守护使用同一裁区，可选用守护样本。
+
+| 用途 | 原版图标 |
+| --- | --- |
+| 基础行动 | [意志之力](../reference/art-samples/champion-move/skill_bastion_skill.png) |
+| 队长升级 | [骑士精神](../reference/art-samples/upgrade-leader/chivalry.png) |
+| 个人升级 | [绿洲水晶](../reference/art-samples/upgrade-solo/oasis_crystal.png)、[援手](../reference/art-samples/upgrade-solo/helping_hand.png)、[庇护](../reference/art-samples/upgrade-solo/cover.png)、[屏障爆裂](../reference/art-samples/upgrade-solo/barrier_burst.png)、[静电护盾](../reference/art-samples/upgrade-solo/static_shield.png) |
+| 个人升级 | [列阵](../reference/art-samples/upgrade-solo/formation.png)、[泰坦之力](../reference/art-samples/upgrade-solo/titanic_strength.png)、[投掷盾牌](../reference/art-samples/upgrade-solo/shield_toss.png)、[盾术大师](../reference/art-samples/upgrade-solo/shieldmaster.png)、[曙光之镜](../reference/art-samples/upgrade-solo/dawn_mirror.png) |
+| 搭档升级 | [共鸣符文](../reference/art-samples/upgrade-pair/rune_of_resonance.png)、[冥想](../reference/art-samples/upgrade-pair/meditation.png)、[战地纪念碑](../reference/art-samples/upgrade-pair/battlefield_memorial.png)、[守夜](../reference/art-samples/upgrade-pair/night_watch.png) |
+| 搭档升级 | [秘银锁甲](../reference/art-samples/upgrade-pair/mithril_mail.png)、[驱散](../reference/art-samples/upgrade-pair/dispel.png)、[压垮](../reference/art-samples/upgrade-pair/crumple.png)、[符文战锤](../reference/art-samples/upgrade-pair/runic_hammer.png) |
+| 默认专属卷轴 | [守护](../reference/art-samples/scroll-champion/spell_guard.png)、[镇定](../reference/art-samples/scroll-champion/spell_calm.png)、[鼓舞](../reference/art-samples/scroll-champion/spell_inspire.png)、[奋勇再战](../reference/art-samples/scroll-champion/spell_heroize.png)、[神盾](../reference/art-samples/scroll-champion/spell_aegis.png) |
 
 ## 卷轴
 

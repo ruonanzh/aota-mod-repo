@@ -284,3 +284,18 @@ test("champion Move generation requests opaque while the delivered icon still ne
   assert.equal(result.code, "CHECK_FAILED");
   assert.equal(result.check.alpha.transparent, 0);
 });
+
+test("Scroll generation requests opaque and still checks the final four corners", async (t) => {
+  const { call, events } = fixture(t);
+  events.raw = opaqueSquare;
+  const prompt = "Illustrate a shield-shaped shockwave with a warm brown contour.";
+  const result = await call({
+    action: "generate", type: "scroll", name: "shockwave",
+    reference: "SPELL_EARTHQUAKE", palette: ["#ffffff"], prompt,
+  });
+  assert.equal(events.posts[0].body.background, "opaque");
+  assert.equal(events.posts[0].body.prompt, prompt);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "CHECK_FAILED");
+  assert.equal(result.check.alpha.transparentCorners, 0);
+});
