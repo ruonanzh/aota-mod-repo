@@ -5,7 +5,7 @@ import {
   checkedPath, MAX_METADATA_BYTES, portablePath, publish, readChecked, reserveJob,
   type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
-import { askMeshyPermission, getMeshyConfig, type MeshySettings } from "./meshy.ts";
+import { askMeshyPermissionResult, getMeshyConfig, type MeshySettings } from "./meshy.ts";
 import { MeshyImageError, requestMeshyImage, validMeshyTaskId } from "./meshy-image.ts";
 
 export type ConsentDialog = { title: string; message: string };
@@ -118,8 +118,14 @@ export async function runPaidArtJob<T extends GenerationReceipt, R>({
         const config = await getMeshyConfig(pi, ctx);
         if (recipe && recipe.region !== config.region) return fail("TASK_REGION_MISMATCH");
         if (prepared) {
-          const approved = await askMeshyPermission(ctx, config, { ...dialog, signal });
-          if (!approved || signal?.aborted) return fail(signal?.aborted ? "CANCELLED" : "CREDIT_DECLINED");
+          const consent = await askMeshyPermissionResult(ctx, config, { ...dialog, signal });
+          if (signal?.aborted) return fail("CANCELLED");
+          if (consent !== "confirmed") {
+            const reason = consent === "cancelled"
+              ? "The player selected Cancel in the Meshy confirmation dialog."
+              : "Meshy generation was not confirmed.";
+            return fail("CREDIT_DECLINED", undefined, `${reason} No Meshy task was submitted and no Meshy credits were charged.`);
+          }
           recipe = prepared.receipt(config.region);
           saveReceipt(workspace, job, recipe, prepared);
         }

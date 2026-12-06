@@ -82,11 +82,77 @@ function conceptFixture(t) {
     assert.fail("Unexpected network request");
   });
   const call = (options, signal) => tool.execute("test", { action: "generate", type: "concept", modDir, name: "tailor", ...options }, signal, undefined, ctx);
-  return { call, cwd, modDir, guide, guidePng, rawPng, events };
+  return { call, ctx, cwd, modDir, guide, guidePng, rawPng, events };
 }
 
-test("concept requests an opaque background and preserves the original full-size PNG and its alpha", async t => {
-  const { call, cwd, rawPng, events } = conceptFixture(t);
+for (const [mode, params] of [
+  ["explicit cancel", {}],
+  ["timeout", {}],
+  ["legacy false", {}],
+  ["explicit cancel", { type: "champion_face" }],
+  ["explicit cancel", { type: "battle", template: "gladiator", page: 0, palette: ["#102030", "#d0e0f0"] }],
+]) {
+  const artType = params.type ?? "concept";
+  test(`Meshy ${mode} for ${artType} provides the exact denial result without submitting a task`, async t => {
+    const { call, ctx, events } = conceptFixture(t);
+    let requests = 0;
+    ctx.ui = {
+      supportsAssetCreditsConfirmation: true,
+      confirm: async () => assert.fail("expected localized confirmation"),
+      confirmLocalized: async () => {
+        assert.equal(mode, "legacy false");
+        requests++;
+        return false;
+      },
+    };
+    if (mode !== "legacy false") {
+      ctx.ui.confirmLocalizedResult = async (_title, _message, localization, options) => {
+        assert.deepEqual(localization, { id: "asset.credits", provider: "meshy", operation: "image" });
+        assert.equal(options.timeout, 120_000);
+        requests++;
+        return mode === "explicit cancel" ? "cancelled" : "unconfirmed";
+      };
+    }
+    const result = await call({ prompt: "Draw an armored tailor.", ...params });
+    const reason = mode === "explicit cancel"
+      ? "The player selected Cancel in the Meshy confirmation dialog."
+      : "Meshy generation was not confirmed.";
+    assert.equal(result.content[0].text, [
+      "FAIL: CREDIT_DECLINED",
+      `reason: ${reason} No Meshy task was submitted and no Meshy credits were charged.`,
+      "NEXT: Tell the player what happened. Wait for the player to request another generation.",
+    ].join("\n"));
+    assert.equal(requests, 1);
+    assert.equal(events.posts.length, 0);
+  });
+}
+
+test("Meshy confirmation cannot authorize submission after the player stops the turn", async t => {
+  const { call, ctx, events } = conceptFixture(t);
+  const controller = new AbortController();
+  ctx.ui = {
+    supportsAssetCreditsConfirmation: true,
+    confirm: async () => assert.fail("expected detailed confirmation"),
+    confirmLocalizedResult: async () => {
+      controller.abort();
+      return "confirmed";
+    },
+  };
+  const result = await call({ prompt: "Draw an armored tailor." }, controller.signal);
+  assert.equal(result.details.code, "CANCELLED");
+  assert.equal(events.posts.length, 0);
+});
+
+test("a confirmed concept submits once, requests an opaque background and preserves the original PNG", async t => {
+  const { call, ctx, cwd, rawPng, events } = conceptFixture(t);
+  ctx.ui = {
+    supportsAssetCreditsConfirmation: true,
+    confirm: async () => false,
+    confirmLocalizedResult: async () => {
+      events.confirmations++;
+      return "confirmed";
+    },
+  };
   const prompt = "Design a tailor with silver shears.";
   const result = await call({ prompt });
   assert.equal(result.details.ok, true);

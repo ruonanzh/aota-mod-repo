@@ -1,4 +1,4 @@
-import { askAssetPermission, type TripoSettings } from "./tripo.ts";
+import { askAssetPermissionResult, type TripoSettings } from "./tripo.ts";
 
 export type MeshySettings = TripoSettings;
 
@@ -48,10 +48,18 @@ export async function getMeshyConfig(pi: SettingsSource, ctx: CredentialSource):
   return Object.freeze({ ...settings, baseUrl: MESHY_BASE_URLS[settings.region], apiKey });
 }
 
-export function askMeshyPermission(
-  ctx: Parameters<typeof askAssetPermission>[0],
+export async function askMeshyPermission(
+  ctx: Parameters<typeof askAssetPermissionResult>[0],
   settings: Pick<MeshySettings, "confirmBeforeUse">,
   options: { title: string; message: string; signal?: AbortSignal },
 ): Promise<boolean> {
-  return askAssetPermission(ctx, settings, options, { provider: "meshy", operation: "image" });
+  return (await askMeshyPermissionResult(ctx, settings, options)) === "confirmed";
+}
+
+export function askMeshyPermissionResult(
+  ctx: Parameters<typeof askAssetPermissionResult>[0],
+  settings: Pick<MeshySettings, "confirmBeforeUse">,
+  options: { title: string; message: string; signal?: AbortSignal },
+) {
+  return askAssetPermissionResult(ctx, settings, options, { provider: "meshy", operation: "image" });
 }

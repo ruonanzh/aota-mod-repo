@@ -30,6 +30,7 @@ type CreditLocalization =
   | { id: "tripo.credits"; operation: TripoOperation };
 
 type ConfirmationOptions = { title: string; message: string; signal?: AbortSignal };
+type ConfirmationResult = "confirmed" | "cancelled" | "unconfirmed";
 
 interface ConfirmationContext {
   hasUI: boolean;
@@ -47,6 +48,12 @@ interface ConfirmationContext {
       localization: CreditLocalization,
       options?: { signal?: AbortSignal; timeout?: number },
     ): Promise<boolean>;
+    confirmLocalizedResult?(
+      title: string,
+      message: string,
+      localization: CreditLocalization,
+      options?: { signal?: AbortSignal; timeout?: number },
+    ): Promise<ConfirmationResult>;
   };
 }
 
@@ -116,13 +123,22 @@ export async function askAssetPermission(
   options: ConfirmationOptions,
   target?: AssetCreditTarget,
 ): Promise<boolean> {
+  return (await askAssetPermissionResult(ctx, settings, options, target)) === "confirmed";
+}
+
+export async function askAssetPermissionResult(
+  ctx: ConfirmationContext,
+  settings: Pick<TripoSettings, "confirmBeforeUse">,
+  options: ConfirmationOptions,
+  target?: AssetCreditTarget,
+): Promise<ConfirmationResult> {
   const signals = [ctx.signal, options.signal].filter(
     (signal): signal is AbortSignal => signal !== undefined,
   );
   const signal = signals.length ? AbortSignal.any(signals) : undefined;
-  if (signal?.aborted) return false;
-  if (settings.confirmBeforeUse === false) return true;
-  if (!ctx.hasUI) return false;
+  if (signal?.aborted) return "unconfirmed";
+  if (settings.confirmBeforeUse === false) return "confirmed";
+  if (!ctx.hasUI) return "unconfirmed";
   const { title, message } = options;
   const dialogOptions = {
     signal,
@@ -134,10 +150,14 @@ export async function askAssetPermission(
   } else if (target?.provider === "tripo") {
     localization = { id: "tripo.credits", operation: target.operation };
   }
+  if (localization && target?.provider === "meshy" && ctx.ui.confirmLocalizedResult) {
+    const result = await ctx.ui.confirmLocalizedResult(title, message, localization, dialogOptions);
+    return signal?.aborted ? "unconfirmed" : result;
+  }
   const confirmed = await (
     localization && ctx.ui.confirmLocalized
       ? ctx.ui.confirmLocalized(title, message, localization, dialogOptions)
       : ctx.ui.confirm(title, message, dialogOptions)
   );
-  return confirmed === true && !signal?.aborted;
+  return confirmed === true && !signal?.aborted ? "confirmed" : "unconfirmed";
 }

@@ -31,7 +31,7 @@ function next(code: string, taskId?: string) {
     case "TASK_REGION_MISMATCH":
       return "Configure Meshy for the selected site in app settings.";
     case "CREDIT_DECLINED":
-      return "Confirm a new generation or process a local PNG.";
+      return "Tell the player what happened. Wait for the player to request another generation.";
     case "OUTPUT_EXISTS":
     case "OUTPUT_CONFLICT":
       return "Choose a new preview name.";
@@ -92,7 +92,7 @@ function renderBattle(result: BattleArtResult): string {
       lines.push(`clip: ${name} | frames=${clip.frames.length} fps=${clip.fps} loop=${clip.loop} seconds=${Number(seconds.toFixed(6))}`);
     }
   }
-  const fields = [
+  const fields = code === "CREDIT_DECLINED" ? ["reason"] as const : [
     "template", "page", "frameSize", "groundOrigin", "reference", "references", "requiredPages", "clips",
     "clipDetails", "releaseRegisterFrame", "slots", "path", "metadata", "manifest", "loader", "raw", "preview",
     "reason", "taskId", "missingPages", "check",
