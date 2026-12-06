@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { prepareStaticReference } from "../.pi/lib/static-art.ts";
+import { createPaletteSwatch, prepareStaticReference } from "../.pi/lib/static-art.ts";
+import { runConceptArtTool } from "../.pi/lib/concept-art-tool.ts";
 import { runStaticArtTool } from "../.pi/lib/static-art-tool.ts";
 import { decodePng, encodePng, readPngSize } from "../.pi/lib/art-png.ts";
 
@@ -36,7 +37,7 @@ function fixture(t) {
       events.gets++;
       events.onStatus?.();
       if (init.signal?.aborted) throw init.signal.reason;
-      return Response.json({ id: "fixture-123", status: "SUCCEEDED", output: { image_urls: ["https://cdn.example.test/asset.png"] } });
+      return Response.json({ id: "fixture-123", status: "SUCCEEDED", output: { image_urls: events.outputs ?? ["https://cdn.example.test/asset.png"] } });
     }
     if (url === "https://cdn.example.test/asset.png") {
       assert.equal(new Headers(init.headers).get("Authorization"), null);
@@ -48,6 +49,7 @@ function fixture(t) {
   return {
     root, ctx, events, settings,
     call: (args, signal) => runStaticArtTool(pi, ctx, { modDir, type: "champion_face", ...args }, signal, { title: "Fixture", message: "Fixture" }),
+    concept: (args, signal) => runConceptArtTool(pi, ctx, { modDir, type: "zodiac_concept", ...args }, signal, { title: "Fixture", message: "Fixture" }),
   };
 }
 
@@ -83,6 +85,43 @@ test("a cancelled paid task keeps its ID, cannot submit twice, and resumes with 
   assert.equal(reread.ok, true);
   assert.equal(events.downloads, downloaded);
   assert.equal(events.posts.length, 1);
+});
+
+test("Zodiac concept sends the enlarged stock portrait and optional original JPEG, then resumes its own task", async t => {
+  const { concept, events, root } = fixture(t);
+  const styleRef = "SUMMON_GREED";
+  const original = readFileSync(new URL("../reference/art-samples/zodiac-portrait/summon_greed.png", import.meta.url));
+  const expectedStyle = prepareStaticReference(original, [1152, 1536]);
+  const playerRef = modDir + "/reference.jpg";
+  const jpg = readFileSync(new URL("./fixtures/player-ref/reference.jpg", import.meta.url));
+  writeFileSync(join(root, playerRef), jpg);
+  const prompt = "A copper snail surrounded by teal spring water and moss leaves.";
+  await assert.rejects(concept({ name: "no-style", prompt }), /REFERENCE_REQUIRED/);
+  await assert.rejects(concept({ name: "wrong-style", styleRef: "sorcerer", prompt }), /INVALID_REFERENCE/);
+  assert.equal(events.posts.length, 0);
+  assert.equal(events.confirms, 0);
+
+  const abort = new AbortController();
+  events.onStatus = () => abort.abort();
+  const cancelled = await concept({ name: "spring", styleRef, playerRef, prompt }, abort.signal);
+  delete events.onStatus;
+  assert.equal(cancelled.type, "zodiac_concept");
+  assert.equal(cancelled.taskId, "fixture-123");
+  assert.deepEqual(events.posts.map(({ body }) => [body.prompt, body.aspect_ratio, body.background]), [[prompt, "3:4", "opaque"]]);
+  assert.deepEqual(events.posts[0].body.reference_image_urls, [
+    "data:image/png;base64," + expectedStyle.png.toString("base64"),
+    "data:image/jpeg;base64," + jpg.toString("base64"),
+  ]);
+  await assert.rejects(concept({ type: "concept", name: "spring", taskId: cancelled.taskId }), /TASK_MISMATCH/);
+  const done = await concept({ name: "spring", taskId: cancelled.taskId });
+  assert.equal(done.ok, true);
+  assert.equal(done.type, "zodiac_concept");
+  assert.deepEqual(readFileSync(join(root, done.path)), face);
+  assert.equal(events.posts.length, 1);
+  assert.equal(events.confirms, 1);
+  const noPlayerRef = await concept({ name: "style-only", styleRef, prompt });
+  assert.equal(noPlayerRef.ok, true);
+  assert.deepEqual(events.posts[1].body.reference_image_urls, [events.posts[0].body.reference_image_urls[0]]);
 });
 
 test("a finished download survives invalid crop mapping and lets an agent fix it offline", async (t) => {
@@ -270,6 +309,51 @@ test("a local portrait uses a supplied GPL and rejects fractional crops before w
   assert.match(exported, /\b80\s+90\s+100\b/);
 });
 
+test("the approved Zodiac crop uses the selected original size and exports its transparent portrait palette", { skip: !nativeUnfake }, async t => {
+  const { call, root, events } = fixture(t);
+  const source = modDir + "/zodiac-concept.png";
+  const width = 205, height = 245;
+  const rgba = Buffer.alloc(width * height * 4);
+  for (let y = 11; y < 233; y++) {
+    for (let x = 15; x < 191; x++) {
+      const color = x < 45 || x >= 161 || y < 25 || y >= 219 ? [255, 0, 255, 255]
+        : x < 85 ? [115, 82, 48, 255] : [18, 130, 126, 160];
+      rgba.set(color, 4 * (y * width + x));
+    }
+  }
+  writeFileSync(join(root, source), encodePng({ width, height, rgba }));
+  const recipe = { action: "process", type: "zodiac_portrait", source, reference: "SUMMON_GREED", chromaKey: "#ff00ff" };
+  const mismatched = await call({ ...recipe, name: "wrong-size", size: [100, 128], crop: [15, 11, 176, 222] });
+  assert.equal(mismatched.ok, false);
+  assert.equal(mismatched.code, "REFERENCE_SIZE_MISMATCH");
+  const fractional = await call({ ...recipe, name: "wrong-crop", crop: [0, 0, 176, 221] });
+  assert.equal(fractional.ok, false);
+  assert.match(fractional.reason, /88:111/);
+  const portrait = await call({ ...recipe, name: "spring-portrait", crop: [15, 11, 176, 222] });
+  assert.equal(portrait.ok, true, portrait.reason ?? portrait.check?.errors?.join(" "));
+  assert.deepEqual(portrait.check.size, [88, 111]);
+  assert.deepEqual(portrait.check.bounds, [15, 7, 58, 97]);
+  assert.equal(portrait.check.alpha.transparentCorners, 4);
+  assert(portrait.check.alpha.partial > 0);
+  const palette = readFileSync(join(root, portrait.palettePath), "utf8");
+  assert.match(palette, /^GIMP Palette/);
+  assert.match(palette, /\b115\s+82\s+48\b/);
+  assert.match(palette, /\b18\s+130\s+126\b/);
+  assert(!palette.match(/\b255\s+0\s+255\b/));
+
+  const checked = await call({ action: "check", type: recipe.type, reference: recipe.reference, source: portrait.path, palette: portrait.palettePath });
+  assert.equal(checked.ok, true);
+  const symbol = await call({ action: "process", type: "zodiac_symbol", name: "spring-symbol", reference: recipe.reference, source: portrait.path, palette: portrait.palettePath });
+  assert.equal(symbol.ok, true, symbol.reason ?? symbol.check?.errors?.join(" "));
+  assert.deepEqual(symbol.check.size, [16, 16]);
+  assert(symbol.check.colors.includes("#000000"));
+  assert.equal(symbol.check.alpha.partial, 0);
+  assert.deepEqual(readPngSize(readFileSync(join(root, symbol.comparison))), { width: 34, height: 16 });
+  assert.deepEqual(readPngSize(readFileSync(join(root, symbol.preview))), { width: 272, height: 128 });
+  assert.equal(events.posts.length, 0);
+  assert.equal(events.confirms, 0);
+});
+
 test("champion Move generation requests opaque while the delivered icon still needs transparent space", async (t) => {
   const { call, events } = fixture(t);
   events.raw = opaqueSquare;
@@ -304,6 +388,56 @@ test("Scroll generation requests opaque and still checks the final four corners"
   assert.equal(result.ok, false);
   assert.equal(result.code, "CHECK_FAILED");
   assert.equal(result.check.alpha.transparentCorners, 0);
+});
+
+test("Zodiac Move preflight requires a same-slot original and a palette and refuses a concept image", async (t) => {
+  const { call, root, events } = fixture(t);
+  const palette = modDir + "/zodiac.gpl";
+  writeFileSync(join(root, palette), "GIMP Palette\n0 0 0 Black\n228 124 50 Orange\n");
+  const opts = { action: "generate", type: "zodiac_move", name: "spear", prompt: "Draw a spear.", palette };
+  await assert.rejects(call(opts), /REFERENCE_REQUIRED/);
+  await assert.rejects(call({ ...opts, reference: "SKILL_BASTION_SKILL" }), /INVALID_REFERENCE/);
+  const selected = { ...opts, reference: "SKILL_HEAVENS_SPEAR" };
+  await assert.rejects(call({ ...selected, palette: undefined }), /PALETTE_REQUIRED/);
+  await assert.rejects(call({ ...selected, playerRef: "concept.png" }), /ZODIAC_MOVE_PLAYER_REF_UNSUPPORTED/);
+  assert.equal(events.confirms, 0);
+  assert.equal(events.posts.length, 0);
+});
+
+test("Zodiac Move sends the selected original, GPL swatch and true mask, then uses the first output", { skip: !nativeUnfake }, async (t) => {
+  const { call, events, root } = fixture(t);
+  const { references } = await call({ action: "refs", type: "zodiac_move" });
+  const reference = references.find(({ id }) => id === "SKILL_CLUSTER_BOMB");
+  const stock = readFileSync(new URL("../" + reference.path, import.meta.url));
+  const canvas = [1024, 1024];
+  const palette = modDir + "/zodiac.gpl";
+  writeFileSync(join(root, palette), "GIMP Palette\n0 0 0 Black\n228 124 50 Orange\n");
+  const rgba = Buffer.alloc(48 * 48 * 4);
+  for (const x of [5, 6]) rgba.set([223, 122, 48, 255], 4 * (24 * 48 + x));
+  const source = encodePng({ width: 48, height: 48, rgba });
+  events.raw = prepareStaticReference(source, canvas).png;
+  events.outputs = ["https://cdn.example.test/asset.png", "https://cdn.example.test/unused.png"];
+  const prompt = "Draw one cluster of bombs with broad shadows.";
+  const result = await call({ action: "generate", type: "zodiac_move", name: "cluster", reference: reference.path, palette, prompt });
+  assert.equal(result.ok, true, (result.check?.errors ?? [result.code]).join(" "));
+  assert.equal(result.check.clippedPixels, 1);
+  assert.equal(result.check.alpha.transparentCorners, 4);
+  assert.equal(result.check.alpha.partial, 0);
+  assert.deepEqual(result.check.colors, ["#e47c32"]);
+  for (const x of [5, 6]) rgba.set([228, 124, 50, 255], 4 * (24 * 48 + x));
+  assert.deepEqual(decodePng(readFileSync(join(root, result.path))).rgba, rgba);
+  const [post] = events.posts;
+  assert.match(post.url, /image-to-image$/);
+  assert.match(post.body.ai_model, /^gpt-image/);
+  assert.equal(post.body.background, "opaque");
+  assert.equal(post.body.prompt, prompt);
+  const uploads = post.body.reference_image_urls.map(uri => Buffer.from(uri.split(",")[1], "base64"));
+  assert.equal(uploads.length, 3);
+  assert.deepEqual(uploads[0], prepareStaticReference(stock, canvas).png);
+  assert.deepEqual(uploads[1], createPaletteSwatch(["#000000", "#e47c32"]));
+  assert.equal(createHash("sha256").update(decodePng(uploads[2]).rgba).digest("hex"), "d445e2d4af62455ccd8a8e66187206e7cdcc6d068aa8e3a4113e55f660383226");
+  assert(result.artifacts.includes(`${modDir}/.preview/static-art-cluster/clip-guide.png`));
+  assert.equal(events.downloads, 1);
 });
 
 test("resuming a pre-mask Scroll keeps its receipt and returns the current clipping result", async t => {

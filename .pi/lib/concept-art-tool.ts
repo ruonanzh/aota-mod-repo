@@ -7,8 +7,10 @@ import {
 import {
   readGenerationReceipt, runPaidArtJob, type ArtJobFailure, type ConsentDialog, type GenerationReceipt,
 } from "./paid-art-job.ts";
+import { getStaticSpec, listStaticReferences, prepareStaticReference } from "./static-art.ts";
 
 interface ConceptArtParams {
+  type?: "concept" | "zodiac_concept";
   modDir?: string;
   name?: string;
   prompt?: string;
@@ -17,8 +19,9 @@ interface ConceptArtParams {
   taskId?: string;
 }
 
-type ConceptReceipt = GenerationReceipt & { type: "concept"; styleRef?: string };
-type ConceptResult = { action: "generate"; type: "concept" } & (
+type ConceptType = NonNullable<ConceptArtParams["type"]>;
+type ConceptReceipt = GenerationReceipt & { type: ConceptType; styleRef?: string };
+type ConceptResult = { action: "generate"; type: ConceptType } & (
   | { ok: true; path: string; taskId?: string }
   | ({ ok: false } & ArtJobFailure)
 );
@@ -26,7 +29,7 @@ type ConceptResult = { action: "generate"; type: "concept" } & (
 export async function runConceptArtTool(
   pi: ArtSettingsSource, ctx: ArtToolContext, params: ConceptArtParams, signal: AbortSignal | undefined, dialog: ConsentDialog,
 ): Promise<ConceptResult> {
-  const { taskId, prompt, playerRef, styleRef } = params;
+  const { type = "concept", taskId, prompt, playerRef, styleRef } = params;
   if (!params.modDir) throw new Error("INVALID_MOD_DIR");
   if (taskId !== undefined && (prompt !== undefined || playerRef !== undefined || styleRef !== undefined)) throw new Error("INVALID_RESUME_OPTIONS");
 
@@ -38,7 +41,16 @@ export async function runConceptArtTool(
     prepare: async () => {
       if (!prompt?.trim() || Buffer.byteLength(prompt) > MAX_METADATA_BYTES / 2) throw new Error("INVALID_PROMPT");
       const files: Array<{ name: string; bytes: Buffer }> = [];
-      if (styleRef !== undefined) {
+      if (type === "zodiac_concept") {
+        if (styleRef === undefined) throw new Error("REFERENCE_REQUIRED");
+        const references = await listStaticReferences(ART_REPOSITORY, "zodiac_portrait");
+        const selected = references.find((reference) => reference.id === styleRef);
+        if (!selected) throw new Error("INVALID_REFERENCE");
+        const original = readChecked(ART_REPOSITORY, join(ART_REPOSITORY, selected.path), MAX_REFERENCE_BYTES);
+        if (!original) throw new Error("INVALID_REFERENCE");
+        const style = prepareStaticReference(original, getStaticSpec("zodiac_portrait").canvas);
+        files.push({ name: "style.png", bytes: style.png });
+      } else if (styleRef !== undefined) {
         if (typeof styleRef !== "string" || !/^[a-z]+$/.test(styleRef)) throw new Error("INVALID_REFERENCE");
         const path = join(ART_REPOSITORY, "reference", "champion-portrait-style", styleRef + ".png");
         const style = readChecked(ART_REPOSITORY, path, MAX_REFERENCE_BYTES);
@@ -50,17 +62,17 @@ export async function runConceptArtTool(
       return {
         uploads: files.map(file => imageUri(file.bytes)),
         files,
-        receipt: region => ({ type: "concept", version: 1, region, prompt, styleRef, aspectRatio: "3:4", background: "opaque" }),
+        receipt: region => ({ type, version: 1, region, prompt, styleRef, aspectRatio: "3:4", background: "opaque" }),
       };
     },
     restore: () => {
       const stored = readGenerationReceipt(workspace, job);
-      if (stored && (!("type" in stored) || stored.type !== "concept")) throw new Error("TASK_MISMATCH");
+      if (stored && (!("type" in stored) || stored.type !== type)) throw new Error("TASK_MISMATCH");
       return stored as ConceptReceipt | undefined;
     },
     finish: async (_receipt, _bytes, path, savedTaskId) => ({
-      action: "generate", type: "concept", ok: true, path, taskId: savedTaskId,
+      action: "generate", type, ok: true, path, taskId: savedTaskId,
     }),
-    failed: error => ({ action: "generate", type: "concept", ok: false, ...error }),
+    failed: error => ({ action: "generate", type, ok: false, ...error }),
   });
 }

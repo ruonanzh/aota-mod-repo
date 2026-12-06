@@ -356,3 +356,22 @@ test("each finished design card supplies the owning assistant with the Markdown 
     assert(delivered[i].content.includes("\\[A\\]"));
   }
 });
+
+test("Zodiac concept sends a native Zodiac style reference and independent player image", async t => {
+  const { call, events, guide, cwd } = conceptFixture(t);
+  const result = await call({
+    type: "zodiac_concept", styleRef: "SUMMON_FOCUS", playerRef: guide,
+    prompt: "A copper snail surrounded by a teal spring.",
+  });
+  assert(result.details.ok);
+  assert.equal(result.details.type, "zodiac_concept");
+  assert.equal(events.posts.length, 1);
+  const [{ body, endpoint }] = events.posts;
+  assert.equal(endpoint, "/image-to-image");
+  assert.equal(body.background, "opaque");
+  assert.equal(body.reference_image_urls.length, 2);
+  const readUrl = index => Buffer.from(body.reference_image_urls[index].split(",")[1], "base64");
+  assert.equal(decodePng(readUrl(0)).width, 1152);
+  assert.deepEqual(readUrl(1), readFileSync(join(cwd, guide)));
+  assert.match(result.details.path, /\/raw\.png$/);
+});

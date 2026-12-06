@@ -165,6 +165,37 @@ test("same-size champion and zodiac symbols get their own outline and repeat byt
   assert.deepEqual((await processStatic({ type: "zodiac_symbol", source: zodiac.png, palette: ["#e47c32", "#141e28"], outline: "#141e28" })).png, zodiac.png);
 });
 
+test("the Zodiac symbol fits the whole silhouette or a chosen feature while keeping its 48px source workflow", { skip: !native }, async () => {
+  const source = encodeGridPng(image(112, 56, (x, y) => {
+    if (x >= 8 && x < 48 && y >= 8 && y < 48) return orange;
+    if (x >= 72 && x < 104 && y >= 16 && y < 40) return dark;
+    return clear;
+  }));
+  const options = { type: "zodiac_symbol", palette: ["#e47c32", "#141e28"], source };
+  const fitted = await processStatic(options);
+  assert.equal(fitted.check.ok, true, fitted.check.errors.join(" "));
+  assert.deepEqual(fitted.mapping.crop, [0, 0, 112, 56]);
+  assert.deepEqual(fitted.check.bounds, [1, 4, 14, 7]);
+  const bitmap = decodePng(fitted.png);
+  assert.deepEqual(at(bitmap, 4, 7), orange);
+  assert.deepEqual(at(bitmap, 12, 7), dark);
+  assert.deepEqual(at(bitmap, 4, 4), black);
+  assert.deepEqual(at(bitmap, 4, 3), clear);
+
+  const feature = await processStatic({ ...options, crop: [68, 12, 42, 32] });
+  assert.equal(feature.check.ok, true, feature.check.errors.join(" "));
+  assert.deepEqual(feature.mapping.crop, [68, 12, 42, 32]);
+  assert.deepEqual(feature.check.colors, ["#000000", "#141e28"]);
+
+  const exactSource = encodeGridPng(image(48, 48, (x, y) => (x >= 12 && x < 36 && y >= 12 && y < 36) ? orange : clear));
+  const exact = await processStatic({ ...options, source: exactSource, crop: [0, 0, 48, 48] });
+  assert.equal(exact.check.ok, true, exact.check.errors.join(" "));
+  assert.deepEqual(exact.mapping, { crop: [0, 0, 48, 48], scale: 3 });
+  assert.deepEqual(exact.check.bounds, [3, 3, 10, 10]);
+  assert.deepEqual((await processStatic({ ...options, source: exactSource })).png, exact.png);
+  assert.deepEqual((await processStatic({ ...options, source: exact.png })).png, exact.png);
+});
+
 test("a Scroll can add and check a palette-colored outline without filling clear corners", async () => {
   const source = encodeGridPng(image(48, 48, (x, y) => (x === 1 && y === 1) || (x === 24 && y === 24) ? orange : clear));
   const options = { type: "scroll", palette: ["#e47c32", "#141e28"], outline: "#141e28" };
@@ -303,6 +334,28 @@ test("Scroll clip counts distinguish adjacent pixels on opposite sides of the ga
   }
   const invalidSize = encodeGridPng(image(24, 24, () => orange));
   assert.equal(checkStatic(invalidSize, { type: "scroll" }).clippedPixels, undefined);
+});
+
+test("Zodiac Move validation measures the normal button mask without clipping the delivered art", async () => {
+  assert.equal(getStaticSpec("zodiac_move").background, "opaque");
+  const { rgba } = image(48, 48, (x, y) => y === 24 && (x === 5 || x === 6) ? orange : clear);
+  const source = encodeGridPng({ width: 48, height: 48, rgba });
+  const report = await processStatic({ type: "zodiac_move", source, palette: ["#e47c32"] });
+  assert.equal(report.check.ok, true);
+  assert.equal(report.check.clippedPixels, 1);
+  assert.deepEqual(report.png, source);
+  assert.equal(checkStatic(encodeGridPng(image(47, 48, () => clear)), { type: "zodiac_move" }).clippedPixels, undefined);
+  rgba[4 * (24 * 48 + 6) + 3] = 127;
+  rgba.set(orange);
+  const invalid = checkStatic(encodeGridPng({ width: 48, height: 48, rgba }), { type: "zodiac_move" });
+  assert.match(invalid.errors.join(" "), /corners transparent/);
+  assert.match(invalid.errors.join(" "), /alpha must be binary/);
+  const counts = { SKILL_HEAVENS_SPEAR: 142, SKILL_CLUSTER_BOMB: 127, SKILL_EARTHSHAKER: 119 };
+  for (const { id, path } of await listStaticReferences(root, "zodiac_move")) {
+    const check = checkStatic(await readFile(resolve(root, path)), { type: "zodiac_move" });
+    assert.equal(check.clippedPixels, counts[id], id);
+    assert.equal(check.ok, true, check.errors.join(" "));
+  }
 });
 
 test("Scroll and Upgrade examples separate the player's subject from their own fixed prompt", async () => {

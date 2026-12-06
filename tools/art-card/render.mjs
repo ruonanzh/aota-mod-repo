@@ -4,6 +4,10 @@ import { basename, dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { parseArgs } from "node:util";
 import { mountScroll, clippedScrollPixels } from "../../.pi/lib/scroll-ui.ts";
+import {
+  mountZodiacMove,
+  clippedZodiacMovePixels,
+} from "../../.pi/lib/zodiac-move-ui.ts";
 import { decodePng, readPngSize } from "../../.pi/lib/art-png.ts";
 import {
   listStaticReferences,
@@ -26,6 +30,7 @@ const { values } = parseArgs({
     raw: { type: "string" },
     suggestion: { type: "string", multiple: true, default: [] },
     lang: { type: "string", default: "zh" },
+    draft: { type: "boolean", default: false },
   },
 });
 if (
@@ -35,7 +40,7 @@ if (
   !["en", "zh"].includes(values.lang)
 ) {
   throw new Error(
-    "Usage: node tools/art-card/render.mjs --job <preview_directory> --name <game_name> --effect <gameplay_effect> [--raw <source_png>] [--lang zh|en] [--suggestion <text>]...",
+    "Usage: node tools/art-card/render.mjs --job <preview_directory> --name <game_name> --effect <gameplay_effect> [--raw <source_png>] [--lang zh|en] [--suggestion <text>]... [--draft]",
   );
 }
 const root = process.cwd();
@@ -129,6 +134,31 @@ function scrollComparison() {
   );
   return `<div class="views">${mounted}${mountedOriginal}</div><p>${tr("成品被裁像素", "Clipped pixels in the finished icon")} · ${clippedScrollPixels(scrollIcon)}</p>`;
 }
+function zodiacMoveComparison() {
+  if (type !== "zodiac_move") return "";
+  const finished = decodePng(asset);
+  const stock = decodePng(original);
+  const mounted = iconViews(
+    mountZodiacMove(finished),
+    tr(
+      "成品 · 星灵行动普通按钮",
+      "Finished icon on the normal Zodiac Move button",
+    ),
+  );
+  const mountedOriginal = iconViews(
+    mountZodiacMove(stock),
+    tr(
+      "游戏原版 · 星灵行动普通按钮",
+      "Original icon on the normal Zodiac Move button",
+    ),
+  );
+  return `<div class="views">${mounted}${mountedOriginal}</div><p>${tr("被裁像素", "Clipped pixels")} · ${tr("成品", "Finished")} ${clippedZodiacMovePixels(finished)} · ${tr("原版", "Original")} ${clippedZodiacMovePixels(stock)}</p>`;
+}
+const paletteTitle = showFinishedColors
+  ? tr("成品用色", "Colors in the finished icon")
+  : type === "zodiac_move"
+    ? tr("星灵色板", "Zodiac palette")
+    : tr("角色色板", "Champion palette");
 const content = `<!doctype html><html lang="${zh ? "zh-CN" : "en"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(values.name)}</title><style>
 *{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;color:#eae6d9;background:#242d31;margin:0;padding:24px}h1{font-size:28px;margin:0}h2{font-size:16px;margin:0 0 10px}p{margin:6px 0 16px}.views{display:flex;gap:28px;flex-wrap:wrap;border-block:1px solid #566268;padding:18px 0;margin:18px 0}.large{min-height:224px;display:flex;align-items:center;background:#39464b;justify-content:center}.large img,.native img{image-rendering:pixelated}.native{display:flex;align-items:center;gap:6px}.native span{display:grid;place-items:center;width:60px;height:60px;background:#ebe5d9}.native span+span{background:#253542}.palette{display:flex;flex-wrap:wrap;gap:8px}code{font-size:12px}.chip{display:block;height:18px;border:1px solid #93a0a4;margin-bottom:2px}
@@ -137,8 +167,11 @@ const content = `<!doctype html><html lang="${zh ? "zh-CN" : "en"}"><meta charse
 <h1>${escape(values.name)}</h1><p>${tr("游戏效果", "Gameplay effect")} · ${escape(values.effect)}</p>
 <div class="views"><section><h2>${tr("生成原图", "Generated source")}</h2><div class="large">${img(raw, rawWidth, Math.round((rawWidth * rawSize.height) / rawSize.width), "Meshy")}</div><p>${rawSize.width} × ${rawSize.height}</p></section>
 ${iconViews(asset, tr("成品", "Finished icon"))}${iconViews(original, tr("游戏原版 · ", "Original · ") + (zh ? ref.nameZh : ref.id))}</div>
-${scrollComparison()}${suggestionSection}<h2>${showFinishedColors ? tr("成品用色", "Colors in the finished icon") : tr("角色色板", "Champion palette")}</h2><div class="palette">${colors.map((c) => `<code><span class="chip" style="background:${c}"></span>${c.toUpperCase()}</code>`).join("")}</div></html>`;
-const output = join(job, "design-card.modpage.html");
+${scrollComparison()}${zodiacMoveComparison()}${suggestionSection}<h2>${paletteTitle}</h2><div class="palette">${colors.map((c) => `<code><span class="chip" style="background:${c}"></span>${c.toUpperCase()}</code>`).join("")}</div></html>`;
+const output = join(
+  job,
+  values.draft ? "design-card.draft.modpage.html" : "design-card.modpage.html",
+);
 checkedPath(root, output, "file");
 const temporary = join(job, `card-${randomUUID()}.tmp`);
 await writeFile(temporary, content, { encoding: "utf8", flag: "wx" });

@@ -1,6 +1,7 @@
 import { realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { scrollMaskPng } from "./scroll-ui.ts";
+import { zodiacMoveMaskPng } from "./zodiac-move-ui.ts";
 import { writeGpl } from "./art-gpl.ts";
 import { MAX_IMAGE_PIXELS, readPngSize } from "./art-png.ts";
 import {
@@ -102,11 +103,20 @@ async function getStyle(type: StaticArtType, reference: string | undefined) {
   return { bytes: readRequired(ART_REPOSITORY, join(ART_REPOSITORY, ...pathParts(selected.path)), MAX_REFERENCE_BYTES), size: selected.size, pool: selected.pool };
 }
 
+function setPortraitSize(recipe: Recipe, referenceSize?: ArtSize) {
+  if (recipe.type !== "zodiac_portrait" || !referenceSize) return;
+  if (recipe.size?.some((value, index) => value !== referenceSize[index])) {
+    throw new Error("REFERENCE_SIZE_MISMATCH");
+  }
+  recipe.size = referenceSize;
+}
+
 async function prepareGeneration(workspace: string, mod: string, params: StaticArtParams): Promise<PreparedArtJob<GenerationRecipe>> {
   if (!params.prompt?.trim() || Buffer.byteLength(params.prompt) > MAX_METADATA_BYTES / 2) throw new Error("INVALID_PROMPT");
   if (params.playerRef !== undefined) {
     if (params.type === "scroll") throw new Error("SCROLL_PLAYER_REF_UNSUPPORTED: Omit playerRef. Scroll generation supplies the game clip mask.");
     if (params.type === "upgrade") throw new Error("UPGRADE_PLAYER_REF_UNSUPPORTED: Omit playerRef for Upgrade generation.");
+    if (params.type === "zodiac_move") throw new Error("ZODIAC_MOVE_PLAYER_REF_UNSUPPORTED: Omit playerRef. Zodiac Move generation supplies the game clip mask.");
   }
   const selected = await getStyle(params.type, params.reference);
   const commonScroll = selected?.pool === "common";
@@ -114,7 +124,7 @@ async function prepareGeneration(workspace: string, mod: string, params: StaticA
     throw new Error("COMMON_SCROLL_PALETTE_UNSUPPORTED: Omit palette for a common Scroll. Use the subject prompt for requested colors.");
   }
   const recipe = getRecipe(params, getPalette(workspace, mod, params.palette));
-  if (recipe.type === "zodiac_portrait" && selected && recipe.size === undefined) recipe.size = selected.size;
+  setPortraitSize(recipe, selected?.size);
   const spec = getStaticSpec(recipe.type, recipe.size);
   const style = selected?.bytes;
   if (spec.needsStyleReference && !style) throw new Error("REFERENCE_REQUIRED");
@@ -122,7 +132,8 @@ async function prepareGeneration(workspace: string, mod: string, params: StaticA
   const grid = style && prepareStaticReference(style, spec.canvas);
   const swatch = recipe.palette && createPaletteSwatch(recipe.palette);
   const identity = readPlayerReference(workspace, mod, params.playerRef);
-  const clipGuide = recipe.type === "scroll" ? prepareStaticReference(scrollMaskPng(), spec.canvas).png : undefined;
+  const clip = recipe.type === "scroll" ? scrollMaskPng() : recipe.type === "zodiac_move" ? zodiacMoveMaskPng() : undefined;
+  const clipGuide = clip && prepareStaticReference(clip, spec.canvas).png;
   const uploads = [grid?.png, swatch, clipGuide ?? identity?.bytes].filter((bytes): bytes is Buffer => Buffer.isBuffer(bytes)).map(imageUri);
   const geometry = grid && recipe.crop === undefined && recipe.scale === undefined &&
     grid.geometry.size.every((value, index) => value === spec.size[index]) ? grid.geometry : undefined;
@@ -151,8 +162,10 @@ async function finishAsset(
   signal?.throwIfAborted();
   const { width, height } = readPngSize(input);
   const sourceSize: ArtSize = [width, height];
+  const exportPortraitPalette = action === "process" && (recipe.type === "champion_portrait" ||
+    (recipe.type === "zodiac_portrait" && recipe.reference !== undefined));
   const { png, check, mapping, rawReference, portraitPalette } = await processStatic({
-    ...recipe, source: input, signal, exportPortraitPalette: action === "process" && recipe.type === "champion_portrait",
+    ...recipe, source: input, signal, exportPortraitPalette,
   });
   signal?.throwIfAborted();
   const comparisonSize = style && readPngSize(style);
@@ -255,11 +268,16 @@ async function processLocal(
   if (params.crop !== undefined && params.scale === undefined) recipe.scale = undefined;
   if (params.scale !== undefined && params.crop === undefined) recipe.crop = undefined;
   if (params.size !== undefined && params.size.some((value, index) => value !== original?.size?.[index])) recipe.geometry = undefined;
-  const style = params.reference !== undefined ? (await getStyle(recipe.type, params.reference))?.bytes
-    : original ? readChecked(workspace, join(originalJob, "style.png")) : undefined;
+  const selected = await getStyle(recipe.type, params.reference);
+  const style = selected?.bytes ?? (original ? readChecked(workspace, join(originalJob, "style.png")) : undefined);
   if (signal?.aborted) return failure("process", recipe.type, "CANCELLED");
   if (checkedPath(workspace, job, "directory")) return failure("process", recipe.type, "OUTPUT_EXISTS");
   try {
+    if (recipe.type === "zodiac_portrait" && selected) {
+      if (recipe.size?.some((value, index) => value !== selected.size[index])) recipe.geometry = undefined;
+      recipe.size = params.size;
+      setPortraitSize(recipe, selected.size);
+    }
     return await finishAsset(workspace, job, "process", recipe, input, style, portablePath(workspace, source), undefined, signal);
   } catch (error) {
     return failure("process", recipe.type, failureCode(error, "PROCESS_FAILED", signal), undefined, undefined, failureReason(error));
@@ -293,6 +311,9 @@ export async function runStaticArtTool(
   const input = readRequired(workspace, source);
   const recipe = getRecipe(params, getPalette(workspace, mod, params.palette));
   if (params.action === "check") {
+    if (recipe.type === "zodiac_portrait") {
+      setPortraitSize(recipe, (await getStyle(recipe.type, params.reference))?.size);
+    }
     const check = checkStatic(input, recipe);
     return { action: "check", ok: check.ok, type: params.type, source: portablePath(workspace, source), check, code: check.ok ? undefined : "CHECK_FAILED" };
   }

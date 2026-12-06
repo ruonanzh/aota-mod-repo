@@ -124,10 +124,10 @@ export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Generate concepts, static artwork and battle pages. For a champion concept, styleRef selects an original portrait for pixel scale and shading. Optional playerRef supplies the player reference image. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
+    description: "Generate concepts, static artwork and battle pages. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
-      type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("concept")]),
+      type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("concept"), Type.Literal("zodiac_concept")]),
       template: Type.Optional(Type.String()),
       page: Type.Optional(Type.Integer({ minimum: 0 })),
       sources: Type.Optional(Type.Array(Type.String())),
@@ -137,8 +137,8 @@ export default function artTool(pi: ExtensionAPI) {
       prompt: Type.Optional(Type.String()),
       palette: Type.Optional(Type.Union([Type.String(), Type.Array(Type.String())], { description: "For champion Scrolls, pass the approved champion palette. For common Scrolls, omit palette." })),
       source: Type.Optional(Type.String()),
-      styleRef: Type.Optional(Type.String({ description: "For type=concept, the original champion ID selected from the portrait style index in 2d-champion-portrait." })),
-      playerRef: Type.Optional(Type.String({ description: "Workspace-relative path to a JPG, JPEG, PNG or WebP player reference. Each image sent to Meshy must be at most 20 MB, at least 32 pixels wide and at least 32 pixels high. Copy chat attachments into the .preview/ directory of the bound mod first. Omit playerRef for Upgrades and Scrolls." })),
+      styleRef: Type.Optional(Type.String({ description: "For a champion concept, use the original champion ID. For a Zodiac concept, use the original ID from zodiac_portrait references." })),
+      playerRef: Type.Optional(Type.String({ description: "Workspace-relative path to a JPG, JPEG, PNG or WebP player reference. Each image sent to Meshy must be at most 20 MB, at least 32 pixels wide and at least 32 pixels high. Copy chat attachments into the .preview/ directory of the bound mod first. Omit playerRef for Upgrades, Scrolls and Zodiac Moves." })),
       reference: Type.Optional(Type.String({ description: "For Scrolls, choose an original from the same pool. The reference selects the champion or common workflow." })),
       taskId: Type.Optional(Type.String()),
       size: Type.Optional(Type.Array(Type.Integer({ minimum: 1 }), { minItems: 2, maxItems: 2 })),
@@ -155,7 +155,7 @@ export default function artTool(pi: ExtensionAPI) {
         throw new Error("INVALID_PLAYER_REF");
       }
       const params = { ...fields, playerRef: fields.playerRef ?? identity };
-      if (params.type === "concept") {
+      if (params.type === "concept" || params.type === "zodiac_concept") {
         const unsupported = [params.template, params.page, params.sources, params.clips, params.source,
           params.reference, params.palette, params.size, params.crop, params.scale, params.outline, params.chromaKey];
         if (params.action !== "generate" || unsupported.some(value => value !== undefined)) {
@@ -177,7 +177,7 @@ export default function artTool(pi: ExtensionAPI) {
       const result = await runStaticArtTool(pi, ctx, {
         ...params, type: params.type, action: params.action, size: pair(params.size), crop: rectangle(params.crop),
       }, signal, consentDialog);
-      if ("path" in result && (result.type === "scroll" || result.type === "upgrade" || result.type === "champion_move")) {
+      if ("path" in result && (result.type === "scroll" || result.type === "upgrade" || result.type === "champion_move" || result.type === "zodiac_move")) {
         trackIcon(ctx, result.path);
       }
       return { content: [{ type: "text", text: render(result) }], details: result };

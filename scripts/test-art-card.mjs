@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { decodePng, encodePng } from "../.pi/lib/art-png.ts";
 import {
+  existsSync,
   mkdtempSync,
   mkdirSync,
   writeFileSync,
@@ -227,4 +228,84 @@ test("common Scroll cards show all visible output colors or the palette saved by
     );
     assert(html.includes("成品被裁像素 · 0"));
   }
+});
+
+test("Zodiac Move card shows the complete icons and both real normal button mounts", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "aota-zodiac-move-card-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const job = "your_mods/sample/.preview/static-art-spear";
+  const dir = join(root, job);
+  mkdirSync(dir, { recursive: true });
+  const stock = readFileSync(
+    new URL(
+      "../reference/art-samples/zodiac-move/skill_heavens_spear.png",
+      import.meta.url,
+    ),
+  );
+  const plate = decodePng(
+    readFileSync(
+      new URL(
+        "../reference/art-samples/hud-frame/216-54-54-54.png",
+        import.meta.url,
+      ),
+    ),
+  );
+  const rgba = Buffer.alloc(48 * 48 * 4);
+  const color = [228, 124, 50, 255];
+  for (const x of [5, 6]) rgba.set(color, 4 * (24 * 48 + x));
+  const asset = encodePng({ width: 48, height: 48, rgba });
+  writeFileSync(join(dir, "raw.png"), asset);
+  writeFileSync(join(dir, "asset.png"), asset);
+  writeFileSync(
+    join(dir, "result.json"),
+    JSON.stringify({
+      recipe: {
+        type: "zodiac_move",
+        reference: "SKILL_HEAVENS_SPEAR",
+        palette: ["#e47c32"],
+      },
+    }),
+  );
+  const args = [
+    script,
+    "--job",
+    job,
+    "--name",
+    "Spears",
+    "--effect",
+    "Pierce",
+    "--lang",
+    "en",
+  ];
+  execFileSync(process.execPath, [...args, "--draft"], { cwd: root });
+  assert.equal(existsSync(join(dir, "design-card.modpage.html")), false);
+  assert.match(
+    readFileSync(join(dir, "design-card.draft.modpage.html"), "utf8"),
+    /normal Zodiac Move button/,
+  );
+  execFileSync(process.execPath, args, { cwd: root });
+  const html = readFileSync(join(dir, "design-card.modpage.html"), "utf8");
+  function fromAlt(alt, size) {
+    const match = html.match(
+      new RegExp(
+        `data:image/png;base64,([^"]+)" width="${size}" height="${size}" alt="${alt}"`,
+      ),
+    );
+    assert(match, `${alt} at ${size} px`);
+    return Buffer.from(match[1], "base64");
+  }
+  assert.deepEqual(fromAlt("Finished icon", 48), asset);
+  assert.deepEqual(fromAlt("Original · SKILL_HEAVENS_SPEAR", 48), stock);
+  const finished = "Finished icon on the normal Zodiac Move button";
+  const original = "Original icon on the normal Zodiac Move button";
+  const mounted = decodePng(fromAlt(finished, 54));
+  const mountedStock = decodePng(fromAlt(original, 54));
+  for (const title of [finished, original])
+    assert.deepEqual(fromAlt(title, 54), fromAlt(title, 216));
+  const plateWithIcon = Buffer.from(plate.rgba);
+  plateWithIcon.set(color, 4 * (27 * 54 + 9));
+  assert.deepEqual(mounted.rgba, plateWithIcon);
+  assert.notDeepEqual(mounted.rgba, mountedStock.rgba);
+  assert.match(html, /Clipped pixels · Finished 1 · Original 142/);
+  assert.match(html, /Zodiac palette/);
 });

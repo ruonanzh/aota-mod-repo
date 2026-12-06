@@ -11,7 +11,11 @@ For a mod change, follow the proposal and confirmation steps in [mod-creator](..
 
 ## Create static artwork
 
-For champion Moves and Upgrades, follow [Champion icons](../2d-champion-icon/SKILL.md). For champion and common Scrolls, follow [Champion and common Scrolls](../2d-champion-scroll/SKILL.md). For other static artwork, use this section and then follow [Integrate AOTA artwork](#integrate-aota-artwork).
+For champion Moves and Upgrades, follow [Champion icons](../2d-champion-icon/SKILL.md).
+For champion and common Scrolls, follow [Champion and common Scrolls](../2d-champion-scroll/SKILL.md).
+For Zodiac concepts, portraits and symbols, follow [Zodiac portrait](../2d-zodiac-portrait/SKILL.md).
+For Zodiac Move icons, follow [Zodiac Move](../2d-zodiac-move/SKILL.md).
+For other static artwork, use this section and then follow [Integrate AOTA artwork](#integrate-aota-artwork).
 For champion battle sprites, follow [Create battle animations](#create-battle-animations). For effects, follow [Create Move effects](#create-move-effects).
 
 1. Choose the art slot. Call `generate_2d_asset` with `action=refs` and the slot type.
@@ -23,7 +27,7 @@ For champion battle sprites, follow [Create battle animations](#create-battle-an
 7. Use `action=process` with a new name to change local processing. Use `action=check` to inspect an existing PNG.
 8. To resume a recorded generation, supply its task ID and the same preview name.
 
-For a champion face or small symbol, the player can supply a character reference or request a direct drawing.
+For a champion face or champion symbol, the player can supply a character reference or request a direct drawing.
 
 ## Create battle animations
 
@@ -42,7 +46,7 @@ Use the [Silhouette Tailor example](../../../reference/animation-templates/silho
 
 ## Agree on the design
 
-For a new champion or Zodiac, use the concept image the player supplies or approves.
+For a new champion, use the concept image the player supplies or approves. For a new Zodiac, follow [Zodiac portrait](../2d-zodiac-portrait/SKILL.md).
 If the intended image is unclear, ask which image to use.
 If the player needs a concept, use `generate_2d_asset` with `action=generate` and `type=concept` after the player approves the mod proposal.
 Describe the subject, silhouette, clothing, identifying objects and the view needed for the asset.

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { addOutline, type Rgb } from "../../tools/art-portrait/outline.ts";
 import { checkDimensions, decodePng, encodePng, readPngSize, type PngImage } from "./art-png.ts";
 import { clippedScrollPixels } from "./scroll-ui.ts";
+import { clippedZodiacMovePixels } from "./zodiac-move-ui.ts";
 import { unfakePixels, unfakeVisiblePalette } from "./art-unfake.ts";
 
 export type ArtSize = readonly [width: number, height: number];
@@ -36,7 +37,7 @@ export function getStaticSpec(type: StaticArtType, size: ArtSize = slots[type].s
   }
   const portrait = type.endsWith("_portrait");
   const canvas: ArtSize = portrait ? [1152, 1536] : [1024, 1024];
-  const opaqueGeneration = slot.alpha === "opaque" || type === "champion_move" || type === "scroll";
+  const opaqueGeneration = slot.alpha === "opaque" || type === "champion_move" || type === "scroll" || type === "zodiac_move";
   return {
     size, canvas,
     aspectRatio: portrait ? "3:4" as const : "1:1" as const,
@@ -211,6 +212,7 @@ function outlineFor(type: StaticArtType, requested?: string): string | undefined
     if (requested !== undefined && normalizeColor(requested) !== "#000000") throw new Error("Champion symbols require a pure black outline.");
     return "#000000";
   }
+  if (type === "zodiac_symbol" && requested === undefined) return "#000000";
   if (requested === undefined) return undefined;
   if (type !== "zodiac_symbol" && type !== "scroll") throw new Error("An outline color applies to symbols and Scrolls only.");
   return normalizeColor(requested);
@@ -225,7 +227,7 @@ function measure(image: PngImage, options: StaticCheckOptions): StaticCheck {
   const colorNumber = (color: string) => Number.parseInt(color.slice(1), 16);
   const colorHex = (color: number) => "#" + color.toString(16).padStart(6, "0");
   const allowed = palette && new Set(normalizePalette(palette).map(colorNumber));
-  if (type === "champion_symbol" && outline) allowed?.add(colorNumber(outline));
+  if (type.endsWith("_symbol") && outline === "#000000") allowed?.add(colorNumber(outline));
   // One bit per possible RGB value keeps an accidental raw-image check bounded.
   const seen = new Uint8Array(1 << 21);
   const colors: string[] = [], unexpected: string[] = [];
@@ -262,13 +264,16 @@ function measure(image: PngImage, options: StaticCheckOptions): StaticCheck {
   const observations: string[] = [];
   const correctSize = sameSize(size, spec.size);
   if (!correctSize) errors.push(`Expected ${spec.size.join("x")} px, received ${size.join("x")} px.`);
-  const clippedPixels = type === "scroll" && correctSize ? clippedScrollPixels(image) : undefined;
+  let clippedPixels: number | undefined;
+  if (correctSize && type === "scroll") clippedPixels = clippedScrollPixels(image);
+  if (correctSize && type === "zodiac_move") clippedPixels = clippedZodiacMovePixels(image);
   if (colorCount === 0) errors.push("The image has no visible pixels.");
   if (spec.alpha === "opaque" && alpha.opaque !== width * height) errors.push("The image must be completely opaque.");
   if (spec.alpha === "transparent" && alpha.transparent === 0) errors.push("The image needs a transparent background.");
   if (spec.alpha === "clear-corners" && alpha.transparentCorners !== 4) errors.push("The image must leave all four corners transparent.");
   if (type.endsWith("_symbol") && alpha.partial) errors.push("Symbol alpha must be binary.");
   if (type === "scroll" && alpha.partial) errors.push("Scroll alpha must be binary.");
+  if (type === "zodiac_move" && alpha.partial) errors.push("Zodiac Move alpha must be binary.");
   if (type === "champion_symbol" && !alpha.transparentCorners) observations.push("Original champion symbols leave at least one transparent corner.");
   if (type === "champion_portrait" && bottom !== height - 1) observations.push("Original champion portraits reach the bottom edge.");
   if (type === "zodiac_symbol" && (left > 0 || top > 0 || right < width - 1 || bottom < height - 1)) {
@@ -333,6 +338,16 @@ export function cropPixels(source: PngImage, [x, y, w, h]: ArtCrop): PngImage {
   return image;
 }
 
+function padZodiacSymbol(source: PngImage, targetSide: number) {
+  const { width, height } = source;
+  // Leave one output pixel on each edge for the symbol stroke.
+  const scale = Math.ceil(Math.max(width, height) / (targetSide - 2));
+  const side = targetSide * scale;
+  const image = newImage(side, side);
+  blitNearest(image, source, Math.floor((side - width) / 2), Math.floor((side - height) / 2), 1);
+  return { image, scale };
+}
+
 function auditGrid(image: PngImage, [columns, rows]: ArtSize) {
   const { width, height, rgba } = image;
   // A pixel belongs to the cell that contains its center, including fractional grids.
@@ -393,8 +408,8 @@ export function validateStaticColors(options: StaticCheckOptions & { chromaKey?:
   const { type, chromaKey } = options;
   const palette = options.palette && normalizePalette(options.palette);
   const outline = outlineFor(type, options.outline);
-  if ((type === "zodiac_symbol" || type === "scroll") && outline && palette && !palette.includes(outline)) {
-    const subject = type === "scroll" ? "Scroll" : "zodiac";
+  if ((type === "scroll" || (type === "zodiac_symbol" && outline !== "#000000")) && outline && palette && !palette.includes(outline)) {
+    const subject = type === "scroll" ? "Scroll" : "Zodiac";
     throw new Error(`Select a ${subject} outline color from the supplied palette.`);
   }
   const key = chromaKey ? validateChromaKey(chromaKey, [...(palette ?? []), ...(outline ? [outline] : [])]) : undefined;
@@ -431,17 +446,23 @@ export async function processStatic(options: ProcessStaticOptions) {
   if (geometry && options.crop) throw new Error("Choose the reference geometry or supply an explicit crop.");
   if (geometry && !sameSize(spec.size, geometry.size)) throw new Error("Reference crop geometry does not match the game slot size.");
   const referenceMapping = geometry && matchReference(actualSize, geometry);
-  const crop = referenceMapping?.crop ?? options.crop ?? centeredCrop(actualSize, spec.size);
+  const requested: ArtCrop = options.crop ?? [0, 0, ...actualSize];
+  const framedSize: ArtSize = [requested[2], requested[3]];
+  const fitSymbol = type === "zodiac_symbol" && !geometry && options.scale === undefined &&
+    !sameSize(framedSize, spec.size) && !sameSize(framedSize, [48, 48]);
+  const crop = fitSymbol ? requested : referenceMapping?.crop ?? options.crop ?? centeredCrop(actualSize, spec.size);
   const [w, h] = spec.size;
-  const scale = crop[2] / w;
-  if (!validCrop(crop, actualSize) || scale < 1 || crop[2] * h !== crop[3] * w) {
+  let scale = crop[2] / w;
+  if (fitSymbol && !validCrop(crop, actualSize)) throw new Error("Supply an in-bounds crop for the Zodiac Symbol.");
+  if (!fitSymbol && (!validCrop(crop, actualSize) || scale < 1 || crop[2] * h !== crop[3] * w)) {
     throw new Error(`Supply an in-bounds crop with a ${w}:${h} ratio and at least ${w}x${h} px.`);
   }
-  if (options.exportPortraitPalette && !Number.isInteger(scale)) {
-    throw new Error("Supply an in-bounds crop that is an integer multiple of 172x212 px.");
+  if (options.exportPortraitPalette && (type === "champion_portrait" || options.crop) && !Number.isInteger(scale)) {
+    throw new Error(`Supply an in-bounds crop that is an integer multiple of ${w}x${h} px.`);
   }
   if (options.scale !== undefined && options.scale !== scale) throw new Error(`The crop requires a scale of ${scale}.`);
   let image = cropPixels(input, crop);
+  if (fitSymbol) ({ image, scale } = padZodiacSymbol(image, w));
   const rawReference = geometry && referenceMapping && {
     actualSize,
     referenceSize: geometry.canvas,
@@ -469,7 +490,7 @@ export async function processStatic(options: ProcessStaticOptions) {
   const before = scale === 1 ? measure(image, checkOptions) : undefined;
   if (before?.ok) return { png: encodePng(image), check: before, mapping, rawReference };
   const needsPalette = palette && (!before || before.paletteMismatches > 0);
-  const reserveOutline = type === "champion_symbol" && before && needsPalette &&
+  const reserveOutline = type.endsWith("_symbol") && before && needsPalette &&
     measure(image, { ...checkOptions, palette: undefined }).ok ? outline : undefined;
   image = await unfakePixels(image, scale, needsPalette ? palette : undefined, signal, reserveOutline);
   cleanAlpha(image, binary);
