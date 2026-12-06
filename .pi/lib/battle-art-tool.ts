@@ -3,7 +3,7 @@ import { realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import {
   ART_REPOSITORY, checkedPath, findBoundMod, getPalette, imageUri, invalidPath, jobPath,
-  MAX_METADATA_BYTES, MAX_REFERENCE_BYTES, modFile, portablePath, prepareImage, publish, readChecked,
+  MAX_METADATA_BYTES, modFile, portablePath, PLAYER_REFERENCE_FILES, readPlayerReference, publish, readChecked,
   readRequired, reserveJob, type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
 import { readPngSize } from "./art-png.ts";
@@ -210,16 +210,15 @@ async function prepareGeneration(workspace: string, mod: string, params: BattleA
   if (!params.prompt?.trim() || Buffer.byteLength(params.prompt) > MAX_METADATA_BYTES / 2) throw new Error("INVALID_PROMPT");
   const page = await pageOf(catalog, params.template, params.page);
   const recipe = getRecipe(workspace, mod, params, page);
-  const identity = params.playerRef === undefined ? undefined
-    : prepareImage(readRequired(workspace, modFile(workspace, mod, params.playerRef, ".png"), MAX_REFERENCE_BYTES));
+  const identity = readPlayerReference(workspace, mod, params.playerRef);
   const files = [
     { name: "template.png", bytes: page.png },
     { name: "palette.txt", bytes: Buffer.from(recipe.palette.join("\n") + "\n") },
   ];
-  if (identity) files.push({ name: "identity.png", bytes: identity });
+  if (identity) files.push(identity);
   const prompt = params.prompt;
   return {
-    files, uploads: (identity ? [page.png, identity] : [page.png]).map(imageUri),
+    files, uploads: (identity ? [page.png, identity.bytes] : [page.png]).map(imageUri),
     receipt: (region) => ({ ...recipe, type: "battle", version: 1, region, prompt, aspectRatio: "3:2", background: "opaque" }),
   };
 }
@@ -246,7 +245,7 @@ async function finishPage(
   publish(workspace, join(job, RESULT), json({ ...pageRecord, source, sourceSize, taskId, mapping, check }));
   if (action === "generate") {
     names.push("raw.png", "task.json", "task-id.txt", "template.png", "palette.txt");
-    if (checkedPath(workspace, join(job, "identity.png"), "file")) names.push("identity.png");
+    names.push(...PLAYER_REFERENCE_FILES.filter(name => checkedPath(workspace, join(job, name), "file")));
   }
   const artifacts = names.map(name => portablePath(workspace, join(job, name)));
   const [path, preview, metadata] = artifacts;

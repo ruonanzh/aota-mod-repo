@@ -180,3 +180,40 @@ test("style IDs apply only to new champion concepts and must identify a bundled 
   assert.equal(events.posts.length, 0);
   assert.equal(events.confirmations, 0);
 });
+
+test("playerRef sends original JPEG and WebP bytes after the bundled style", async t => {
+  const { call, cwd, modDir, events } = conceptFixture(t);
+  for (const [ext, fixture, mime] of [["jpg", "jpg", "jpeg"], ["JPEG", "jpg", "jpeg"], ["WeBP", "webp", "webp"]]) {
+    const bytes = readFileSync(new URL("./fixtures/player-ref/reference." + fixture, import.meta.url));
+    const playerRef = modDir + "/reference." + ext;
+    writeFileSync(join(cwd, playerRef), bytes);
+    const result = await call({ name: "test-" + ext, styleRef: "sorcerer", playerRef, prompt: "Use image 2." });
+    assert.equal(result.details.ok, true);
+    const refs = events.posts.at(-1).body.reference_image_urls;
+    assert.equal(refs.length, 2);
+    assert.match(refs[0], /^data:image\/png;base64,/);
+    assert.equal(refs[1], "data:image/" + mime + ";base64," + bytes.toString("base64"));
+    const archived = join(cwd, modDir, ".preview/concept-art-test-" + ext, "identity." + fixture);
+    assert.deepEqual(readFileSync(archived), bytes);
+  }
+});
+
+test("playerRef rejects mismatched formats, undersized dimensions and oversized files before consent", async t => {
+  const { call, cwd, modDir, guidePng, events } = conceptFixture(t);
+  const jpeg = readFileSync(new URL("./fixtures/player-ref/reference.jpg", import.meta.url));
+  const frame = jpeg.indexOf(Buffer.from([255, 194]));
+  assert(frame > 0);
+  const small = Buffer.from(jpeg);
+  small.writeUInt16BE(31, frame + 7);
+  const webp = readFileSync(new URL("./fixtures/player-ref/reference.webp", import.meta.url));
+  assert.equal(webp.toString("latin1", 12, 16), "VP8L");
+  webp.writeUInt32LE(31 + (30 << 14), 21); // 32 by 31 pixels.
+  for (const [file, data] of [["bad.jpg", guidePng], ["bad.webp", jpeg], ["short.jpg", small],
+    ["short.webp", webp], ["large.jpeg", Buffer.alloc(20_000_001)]]) {
+    const playerRef = modDir + "/" + file;
+    writeFileSync(join(cwd, playerRef), data);
+    await assert.rejects(call({ prompt: "Draw", playerRef }));
+  }
+  assert.equal(events.posts.length, 0);
+  assert.equal(events.confirmations, 0);
+});

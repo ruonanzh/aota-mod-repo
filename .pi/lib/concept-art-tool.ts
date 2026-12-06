@@ -1,7 +1,7 @@
 import { realpathSync } from "node:fs";
 import { join } from "node:path";
 import {
-  ART_REPOSITORY, findBoundMod, imageUri, jobPath, MAX_METADATA_BYTES, MAX_REFERENCE_BYTES, modFile, prepareImage, readChecked, readRequired,
+  ART_REPOSITORY, findBoundMod, imageUri, jobPath, MAX_METADATA_BYTES, MAX_REFERENCE_BYTES, readPlayerReference, readChecked,
   type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
 import {
@@ -45,9 +45,8 @@ export async function runConceptArtTool(
         if (!style) throw new Error("INVALID_REFERENCE");
         files.push({ name: "style.png", bytes: style });
       }
-      const guide = playerRef === undefined ? undefined
-        : prepareImage(readRequired(workspace, modFile(workspace, mod, playerRef, ".png"), MAX_REFERENCE_BYTES));
-      if (guide) files.push({ name: "identity.png", bytes: guide });
+      const guide = readPlayerReference(workspace, mod, playerRef);
+      if (guide) files.push(guide);
       return {
         uploads: files.map(file => imageUri(file.bytes)),
         files,

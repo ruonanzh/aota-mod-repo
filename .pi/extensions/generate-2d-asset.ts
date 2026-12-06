@@ -115,7 +115,7 @@ export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Generate concepts, static artwork and battle pages. For a champion concept, styleRef selects an original portrait for pixel scale and shading. Optional playerRef supplies the character design. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
+    description: "Generate concepts, static artwork and battle pages. For a champion concept, styleRef selects an original portrait for pixel scale and shading. Optional playerRef supplies the player reference image. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
       type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("concept")]),
@@ -129,7 +129,7 @@ export default function artTool(pi: ExtensionAPI) {
       palette: Type.Optional(Type.Union([Type.String(), Type.Array(Type.String())])),
       source: Type.Optional(Type.String()),
       styleRef: Type.Optional(Type.String({ description: "For type=concept, the original champion ID selected from the portrait style index in 2d-champion-portrait." })),
-      playerRef: Type.Optional(Type.String()),
+      playerRef: Type.Optional(Type.String({ description: "Workspace-relative path to a JPG, JPEG, PNG or WebP player reference. Each image sent to Meshy must be at most 20 MB, at least 32 pixels wide and at least 32 pixels high. Copy chat attachments into the .preview/ directory of the bound mod first." })),
       reference: Type.Optional(Type.String()),
       taskId: Type.Optional(Type.String()),
       size: Type.Optional(Type.Array(Type.Integer({ minimum: 1 }), { minItems: 2, maxItems: 2 })),

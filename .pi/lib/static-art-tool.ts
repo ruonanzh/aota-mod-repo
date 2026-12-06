@@ -4,7 +4,7 @@ import { writeGpl } from "./art-gpl.ts";
 import { MAX_IMAGE_PIXELS, readPngSize } from "./art-png.ts";
 import {
   ART_REPOSITORY, checkedPath, findBoundMod, getPalette, imageUri, jobPath, MAX_METADATA_BYTES, MAX_REFERENCE_BYTES,
-  modFile, pathParts, portablePath, prepareImage, publish, readChecked, readRequired, reserveJob,
+  modFile, pathParts, portablePath, PLAYER_REFERENCE_FILES, readPlayerReference, publish, readChecked, readRequired, reserveJob,
   type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
 import { validMeshyTaskId } from "./meshy-image.ts";
@@ -111,9 +111,8 @@ async function prepareGeneration(workspace: string, mod: string, params: StaticA
   if (spec.needsStyleReference && !recipe.palette) throw new Error("PALETTE_REQUIRED");
   const grid = style && prepareStaticReference(style, spec.canvas);
   const swatch = recipe.palette && createPaletteSwatch(recipe.palette);
-  const identity = params.playerRef === undefined ? undefined
-    : prepareImage(readRequired(workspace, modFile(workspace, mod, params.playerRef, ".png"), MAX_REFERENCE_BYTES));
-  const uploads = [grid?.png, swatch, identity].filter((bytes): bytes is Buffer => Buffer.isBuffer(bytes)).map(imageUri);
+  const identity = readPlayerReference(workspace, mod, params.playerRef);
+  const uploads = [grid?.png, swatch, identity?.bytes].filter((bytes): bytes is Buffer => Buffer.isBuffer(bytes)).map(imageUri);
   const geometry = grid && recipe.crop === undefined && recipe.scale === undefined &&
     grid.geometry.size.every((value, index) => value === spec.size[index]) ? grid.geometry : undefined;
   const prompt = params.prompt;
@@ -122,7 +121,7 @@ async function prepareGeneration(workspace: string, mod: string, params: StaticA
     { name: "style-grid.png", bytes: grid?.png },
     { name: "palette.png", bytes: swatch },
     { name: "palette.txt", bytes: recipe.palette && Buffer.from(recipe.palette.join("\n") + "\n") },
-    { name: "identity.png", bytes: identity },
+    ...(identity ? [identity] : []),
   ].filter((file): file is { name: string; bytes: Buffer } => Buffer.isBuffer(file.bytes));
   return {
     files, uploads,
@@ -165,7 +164,7 @@ async function finishAsset(
     source, sourceSize, previewScale, taskId, recipe, mapping, rawReference, check, palettePath: paletteFile,
   }, null, 2) + "\n"));
   const raw = action === "generate" ? source : undefined;
-  const jobArtifacts = action === "generate" ? ["raw.png", "task.json", "task-id.txt", "style.png", "style-grid.png", "palette.txt", "palette.png", "identity.png"] : [];
+  const jobArtifacts = action === "generate" ? ["raw.png", "task.json", "task-id.txt", "style.png", "style-grid.png", "palette.txt", "palette.png", ...PLAYER_REFERENCE_FILES] : [];
   return {
     action, type: recipe.type, ok: check.ok, code: check.ok ? undefined : "CHECK_FAILED", path: portablePath(workspace, path),
     preview: portablePath(workspace, preview), palettePath: paletteFile, comparison: comparison && portablePath(workspace, comparison), raw,

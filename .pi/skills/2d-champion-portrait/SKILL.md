@@ -25,7 +25,7 @@ Replace every value in angle brackets before calling a tool. Use workspace-relat
 | --- | --- |
 | `your_mods/<mod_directory_name>` | The bound mod directory |
 | `<selected_champion_id>` | The style ID selected from the original portrait index below |
-| `<player_reference_png>` | The path to the player's reference PNG |
+| `<player_reference_image>` | Original filename of the player's JPG, JPEG, PNG or WebP image, including its extension |
 | `<approved_concept_png>` | The path returned for the approved concept, or the path to the approved player PNG |
 | `<concept_preview_name>`, `<portrait_preview_name>`, `<face_preview_name>`, `<symbol_preview_name>` | A new preview name for each output |
 | `<portrait_png>`, `<face_icon_png>`, `<symbol_png>` | The PNG paths returned by the portrait, face and symbol calls |
@@ -40,7 +40,7 @@ If the player supplies an approved concept, use that PNG directly. For a new con
 
 ### Original champion portrait style index
 
-Each link opens the actual Meshy style reference for that champion in game build 27106769. Each original 172 × 212 portrait uses 6× nearest-neighbor enlargement to reach 1032 × 1272. The enlarged portrait starts at (60, 132) on a transparent 1152 × 1536 canvas. Pass the linked champion ID as `styleRef`. The tool sends that PNG as image 1. If the player supplies a reference, pass its path as `playerRef`. The tool sends it as image 2.
+Each link opens the actual Meshy style reference for that champion in game build 27106769. Each original 172 × 212 portrait uses 6× nearest-neighbor enlargement to reach 1032 × 1272. The enlarged portrait starts at (60, 132) on a transparent 1152 × 1536 canvas. Pass the linked champion ID as `styleRef`. The tool sends that PNG as image 1. Copy the original chat attachment to `your_mods/<mod_directory_name>/.preview/<player_reference_image>`. Keep its original format. Pass the workspace-relative path to the copy as `playerRef`. The tool sends the player reference as image 2.
 
 | Style ID and enlarged PNG | Original colors, pixel clusters and shading |
 | --- | --- |
@@ -89,7 +89,7 @@ The tool sends `aspect_ratio: "3:4"` and `background: "opaque"`. Inspect the ret
   "modDir": "your_mods/<mod_directory_name>",
   "name": "<concept_preview_name>",
   "styleRef": "<selected_champion_id>",
-  "playerRef": "<player_reference_png>",
+  "playerRef": "your_mods/<mod_directory_name>/.preview/<player_reference_image>",
   "prompt": "Keep the short dark hair, ivory half-mask and midnight coat from image 2. Add silver shears and one teal thread. Draw a waist-up game pixel-art portrait. Match the pixel scale of image 1. Group light and shadow into a few broad, connected shapes. Use small highlights sparingly. Use the character design and colors described above. Turn the face and torso three-quarters toward screen right. Keep the head and signature equipment inside the portrait area. Paint the champion’s solid forms with opaque colors, including their shadows."
 }
 ```

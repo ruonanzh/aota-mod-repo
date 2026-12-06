@@ -132,11 +132,12 @@ test("same-slot reference and independent palette enter Meshy in order, then per
   assert(reference);
   assert.deepEqual(reference.size, [24, 24]);
   writeFileSync(join(root, modDir, "palette.txt"), "#000000\n#FFFFFF\n");
-  writeFileSync(join(root, modDir, "identity.png"), face);
+  const jpeg = readFileSync(new URL("./fixtures/player-ref/reference.jpg", import.meta.url));
+  writeFileSync(join(root, modDir, "identity.jpg"), jpeg);
   events.onConfirm = () => writeFileSync(join(root, modDir, "palette.txt"), "#123456\n");
   events.raw = opaqueSquare;
   const prompt = "Match grain in image 1 and colors in image 2. Show the character in image 3.";
-  const done = await call({ action: "generate", name: "chivalry", type: "upgrade", reference: reference.id, palette: `${modDir}/palette.txt`, playerRef: `${modDir}/identity.png`, prompt });
+  const done = await call({ action: "generate", name: "chivalry", type: "upgrade", reference: reference.id, palette: `${modDir}/palette.txt`, playerRef: `${modDir}/identity.jpg`, prompt });
   assert.equal(done.ok, true);
   const [post] = events.posts;
   assert.equal(post.url, "https://api.meshy.cn/openapi/v2/image-to-image");
@@ -146,7 +147,9 @@ test("same-slot reference and independent palette enter Meshy in order, then per
   assert.equal(referenceBytes.length, 3);
   assert.deepEqual(readPngSize(referenceBytes[0]), { width: 1024, height: 1024 });
   assert(readPngSize(referenceBytes[1]).width >= 32);
-  assert.deepEqual(referenceBytes[2], face);
+  assert.deepEqual(referenceBytes[2], jpeg);
+  assert.match(post.body.reference_image_urls[2], /^data:image\/jpeg;base64,/);
+  assert(done.artifacts.some(path => path.endsWith("/identity.jpg")));
   assert.deepEqual(done.check.colors, ["#ffffff"]);
   assert.equal(done.rawReference.matchesReferenceCanvas, true);
   assert.deepEqual(readPngSize(readFileSync(join(root, done.path))), { width: 24, height: 24 });

@@ -1,9 +1,10 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { randomUUID } from "node:crypto";
 import { linkSync, mkdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname, join, sep } from "node:path";
+import { dirname, extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readGpl } from "./art-gpl.ts";
+import { jpegDimensions, referenceFormat, webpDimensions } from "./player-reference-format.ts";
 import { decodePng } from "./art-png.ts";
 import { pathStat, relativeWithin, resolveModDir } from "./mod-identity.ts";
 import { enlargePng, normalizePalette } from "./static-art.ts";
@@ -145,7 +146,23 @@ export function prepareImage(bytes: Buffer): Buffer {
   return scale > 1 ? enlargePng(bytes, scale) : bytes;
 }
 
+export const PLAYER_REFERENCE_FILES = ["identity.png", "identity.jpg", "identity.webp"] as const;
+
+export function readPlayerReference(workspace: string, mod: string, input?: string) {
+  if (input === undefined) return undefined;
+  const path = modFile(workspace, mod, input);
+  const extension = extname(path).toLowerCase();
+  if (![".png", ".jpg", ".jpeg", ".webp"].includes(extension)) invalidPath();
+  const bytes = readRequired(workspace, path, MAX_REFERENCE_BYTES);
+  const format = referenceFormat(bytes);
+  if (format !== (extension === ".jpg" ? "jpeg" : extension.slice(1))) throw new Error("INVALID_PLAYER_REF");
+  if (format === "png") return { name: "identity.png", bytes: prepareImage(bytes) };
+  const [width, height] = format === "jpeg" ? jpegDimensions(bytes) : webpDimensions(bytes);
+  if (width < 32 || height < 32) throw new Error("REFERENCE_TOO_SMALL");
+  return { name: format === "jpeg" ? "identity.jpg" : "identity.webp", bytes };
+}
+
 export function imageUri(bytes: Buffer): string {
   if (bytes.length > MAX_REFERENCE_BYTES) throw new Error("REFERENCE_TOO_LARGE");
-  return `data:image/png;base64,${bytes.toString("base64")}`;
+  return `data:image/${referenceFormat(bytes)};base64,${bytes.toString("base64")}`;
 }

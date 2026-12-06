@@ -97,8 +97,8 @@ test("paid generation sends the template before the player reference and resumes
   const { reference } = await call({ action: "refs", template: "gladiator", page: 0 });
   const catalog = await loadBattleCatalog(repository);
   events.raw = makeRaw(catalog, "gladiator", 0);
-  const playerRef = `${modDir}/identity.png`;
-  const identityBytes = encodePng({ width: 48, height: 48, rgba: Buffer.alloc(48 * 48 * 4, 255) });
+  const playerRef = `${modDir}/identity.webp`;
+  const identityBytes = readFileSync(new URL("./fixtures/player-ref/reference.webp", import.meta.url));
   writeFileSync(join(root, playerRef), identityBytes);
   const cancel = new AbortController();
   events.onStatus = () => cancel.abort();
@@ -125,6 +125,7 @@ test("paid generation sends the template before the player reference and resumes
   assert.equal(refs.length, 2);
   assert.deepEqual(first, readFileSync(new URL(`../${reference}`, import.meta.url)));
   assert.deepEqual(second, identityBytes);
+  assert.match(refs[1], /^data:image\/webp;base64,/);
   assert.equal(aspect_ratio, "3:2");
   assert.equal(background, "opaque");
   assert.equal(prompt, requestPrompt);
@@ -137,6 +138,7 @@ test("paid generation sends the template before the player reference and resumes
   const done = await call(resume);
   assert.equal(done.ok, true);
   assert.deepEqual(readFileSync(join(root, done.raw)), events.raw);
+  assert(done.artifacts.some(path => path.endsWith("/identity.webp")));
   assert.deepEqual(readPngSize(readFileSync(join(root, done.path))), { width: 240, height: 112 });
   assert.equal((await call(resume)).ok, true);
   assert.equal((await call(params)).code, "EXISTING_TASK");
