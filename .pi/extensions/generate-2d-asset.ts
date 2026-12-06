@@ -27,6 +27,8 @@ function rectangle(value?: number[]): [number, number, number, number] | undefin
 
 function next(code: string, taskId?: string) {
   switch (code) {
+    case "BATTLE_CONCEPT_REQUIRED":
+      return "Pass the approved champion concept as playerRef.";
     case "MESHY_KEY_REQUIRED":
     case "MESHY_CONFIG_INVALID":
     case "TASK_REGION_MISMATCH":
@@ -101,6 +103,9 @@ function renderBattle(result: BattleArtResult): string {
   if (result.action === "refs" && "templates" in result && result.templates) {
     for (const t of result.templates) {
       lines.push(`template: ${t.id} | ${t.frameSize.join("x")} | pages=${t.pageCount} | register=${t.releaseRegisterFrame}`);
+      if (t.role && t.attackStyle) {
+        lines.push(`role: ${t.role} | attack: ${t.attackStyle} | motion: ${t.motion.join(", ")} | clips: ${JSON.stringify(t.actionFrames)}`);
+      }
     }
   }
   if (result.action === "refs") {
@@ -112,7 +117,7 @@ function renderBattle(result: BattleArtResult): string {
   }
   const fields = code === "CREDIT_DECLINED" ? ["reason"] as const : [
     "template", "page", "frameSize", "groundOrigin", "reference", "references", "requiredPages", "clips",
-    "clipDetails", "releaseRegisterFrame", "slots", "path", "metadata", "manifest", "loader", "raw", "preview",
+    "clipDetails", "role", "attackStyle", "motion", "releaseRegisterFrame", "slots", "path", "metadata", "manifest", "loader", "raw", "sourceSize", "preview", "designCard",
     "reason", "taskId", "missingPages", "check",
   ] as const;
   for (const field of fields) {
@@ -134,12 +139,13 @@ export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Generate concepts, static artwork and battle pages. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
+    description: "Generate concepts, static artwork and battle pages. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
       type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("concept"), Type.Literal("zodiac_concept")]),
       template: Type.Optional(Type.String()),
       page: Type.Optional(Type.Integer({ minimum: 0 })),
+      releaseRegisterFrame: Type.Optional(Type.Integer({ minimum: 0, description: "Optional zero-based release frame for a two-sheet battle. If omitted, use the template's release frame." })),
       sources: Type.Optional(Type.Array(Type.String())),
       clips: Type.Optional(Type.Array(Type.String())),
       modDir: Type.Optional(Type.String()),
@@ -166,7 +172,7 @@ export default function artTool(pi: ExtensionAPI) {
       }
       const params = { ...fields, playerRef: fields.playerRef ?? identity };
       if (params.type === "concept" || params.type === "zodiac_concept") {
-        const unsupported = [params.template, params.page, params.sources, params.clips, params.source,
+        const unsupported = [params.template, params.page, params.sources, params.clips, params.source, params.releaseRegisterFrame,
           params.reference, params.palette, params.size, params.crop, params.scale, params.outline, params.chromaKey];
         if (params.action !== "generate" || unsupported.some(value => value !== undefined)) {
           throw new Error("INVALID_CONCEPT_OPTIONS");
@@ -181,7 +187,7 @@ export default function artTool(pi: ExtensionAPI) {
         const result = await runBattleArtTool(pi, ctx, { ...params, type: params.type }, signal, consentDialog);
         return { content: [{ type: "text", text: renderBattle(result) }], details: result };
       }
-      if (params.action === "assemble" || [params.template, params.page, params.sources, params.clips, params.styleRef].some(value => value !== undefined)) {
+      if (params.action === "assemble" || [params.template, params.page, params.sources, params.clips, params.styleRef, params.releaseRegisterFrame].some(value => value !== undefined)) {
         throw new Error("INVALID_STATIC_OPTIONS");
       }
       const result = await runStaticArtTool(pi, ctx, {

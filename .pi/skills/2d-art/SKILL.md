@@ -16,7 +16,8 @@ For champion and common Scrolls, follow [Champion and common Scrolls](../2d-cham
 For Zodiac concepts, portraits and symbols, follow [Zodiac portrait](../2d-zodiac-portrait/SKILL.md).
 For Zodiac Move icons, follow [Zodiac Move](../2d-zodiac-move/SKILL.md).
 For other static artwork, use this section and then follow [Integrate AOTA artwork](#integrate-aota-artwork).
-For champion battle sprites, follow [Create battle animations](#create-battle-animations). For effects, follow [Create Move effects](#create-move-effects).
+For champion battle sprites, follow [Champion battle animation](../2d-champion-battle-animation/SKILL.md).
+For effects, follow [Create Move effects](#create-move-effects).
 
 1. Choose the art slot. Call `generate_2d_asset` with `action=refs` and the slot type.
 2. Choose a same-slot original for composition and pixel grain. Use the player's palette or the approved character palette.
@@ -28,21 +29,6 @@ For champion battle sprites, follow [Create battle animations](#create-battle-an
 8. To resume a recorded generation, supply its task ID and the same preview name.
 
 For a champion face or champion symbol, the player can supply a character reference or request a direct drawing.
-
-## Create battle animations
-
-Use the [Silhouette Tailor example](../../../reference/animation-templates/silhouette-tailor.txt) as the starting prompt.
-
-1. Call `generate_2d_asset` with `type=battle` and `action=refs`. Choose the champion whose motion fits the player's request.
-2. Use Gladiator for a short melee strike, Hunter for a bow shot, or Sorcerer for a spell.
-3. Select the template and inspect its pages, ground origin and release register index. Page numbers start at zero.
-4. Use the original page as the pose reference. The diamond grid shows the ground. Each arrow gives the head and shoulder direction.
-5. Call `action=generate` with the template, page, prompt, palette and a new preview name.
-6. Use the same design and palette across pages. Supply an approved character image when needed.
-7. To process an existing Meshy page, call `action=process` with the template, page, source PNG and palette.
-8. Compare the idle and release register poses against the original at the same origin and scale.
-9. Call `action=assemble` with the processed pages. Supply clip names for a partial set or omit them for all clips.
-10. Use the exported atlas and clip data together. Play the preview and check the clips in the game.
 
 ## Agree on the design
 

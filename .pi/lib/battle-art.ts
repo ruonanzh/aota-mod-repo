@@ -36,6 +36,9 @@ export interface BattleTemplate {
   slots: BattleSlot[];
   clips: Record<string, BattleClip>;
   selection_tags_zh: string[];
+  role?: string;
+  attackStyle?: string;
+  motion?: string;
 }
 
 export interface BattleCatalog {
@@ -148,8 +151,13 @@ export function validateBattleCatalog(value: unknown): BattleCatalog {
   return catalog;
 }
 
-export async function loadBattleCatalog(root: string): Promise<BattleCatalog> {
-  const data = readRequired(root, join(root, templateDirectory, "catalog.json"), MAX_REFERENCE_BYTES);
+export function battleTemplateFormat(templateId?: string): "legacy" | "4x4" {
+  return templateId?.endsWith("_4x4") ? "4x4" : "legacy";
+}
+
+export async function loadBattleCatalog(root: string, format: "legacy" | "4x4" = "legacy"): Promise<BattleCatalog> {
+  const file = format === "4x4" ? "catalog-4x4.json" : "catalog.json";
+  const data = readRequired(root, join(root, templateDirectory, file), MAX_REFERENCE_BYTES);
   return validateBattleCatalog(JSON.parse(data.toString("utf8")));
 }
 
@@ -157,8 +165,8 @@ export function battlePagePath(manifestPath: string): string {
   return `${templateDirectory}/${manifestPath}`;
 }
 
-export async function loadBattlePage(root: string, templateId: string, pageIndex: number): Promise<BattlePage> {
-  const catalog = await loadBattleCatalog(root);
+export async function loadBattlePage(root: string, templateId: string, pageIndex: number, selected?: BattleCatalog): Promise<BattlePage> {
+  const catalog = selected ?? await loadBattleCatalog(root, battleTemplateFormat(templateId));
   if (!Object.hasOwn(catalog.templates, templateId)) throw new Error(`Unknown battle template: ${templateId}.`);
   const template = catalog.templates[templateId];
   if (!natural(pageIndex) || pageIndex >= template.pages.length) {
@@ -179,6 +187,32 @@ export async function loadBattlePage(root: string, templateId: string, pageIndex
   const slots = template.slots.map((slot, index) => ({ ...slot, slot: index }))
     .filter(({ page }) => page === pageIndex).sort((a, b) => a.cell - b.cell);
   return { catalog, templateId, template, pageIndex, path, png, slots };
+}
+
+export function validateBattleReleaseFrame(template: BattleTemplate, value: number): number {
+  if (!natural(value) || value >= template.clips.release_forward.frames.length) throw new Error("INVALID_RELEASE_REGISTER_FRAME");
+  return value;
+}
+
+export function markBattleReleaseFrame(page: BattlePage, frame: number): Buffer {
+  const { template, catalog } = page;
+  if (page.pageIndex !== 0 || frame === template.release_register_frame) return page.png;
+  const image = decodePng(page.png);
+  const [width, height] = catalog.layout.cell;
+  const markerSize = 36;
+  const markerArea = (index: number): ArtCrop => [
+    index % catalog.layout.columns * width + 328,
+    Math.floor(index / catalog.layout.columns) * height + 204,
+    markerSize, markerSize,
+  ];
+  const original = markerArea(template.release_register_frame);
+  const target = markerArea(validateBattleReleaseFrame(template, frame));
+  const marker = cropPixels(image, original);
+  const empty = newImage(markerSize, markerSize);
+  empty.rgba.fill(255);
+  blitNearest(image, empty, original[0], original[1], 1);
+  blitNearest(image, marker, target[0], target[1], 1);
+  return encodePng(image);
 }
 
 export function validateBattleColors(colors: readonly string[], chromaKey?: string) {

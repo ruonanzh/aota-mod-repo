@@ -70,8 +70,8 @@ test("fixed references list action names, slot indices and the zero-based origin
   const { call, ctx } = await fixture(t);
   ctx.modelRegistry.getApiKeyForProvider = () => assert.fail("Listing references must not read the Meshy credential");
   const all = await call({ action: "refs" });
-  assert.equal(all.templates.length, 12);
-  assert(Object.values(all.defaultByMotion).includes("gladiator"));
+  assert.equal(all.templates.filter(template => !template.id.endsWith("_4x4")).length, 12);
+  assert.equal(all.defaultByMotion.melee, "gladiator_4x4");
   assert.equal(all.templates.find(template => template.id === "gladiator").releaseRegisterFrame, 1);
   const selected = await call({ action: "refs", template: "gladiator", page: 0, palette, clips: ["release_forward"] });
   assert.equal(selected.page, 0);
@@ -80,6 +80,83 @@ test("fixed references list action names, slot indices and the zero-based origin
   assert.match(selected.reference, /gladiator\/page-01\.png$/);
   assert.equal(selected.suggestedChromaKey, "#ff00ff");
   await assert.rejects(call({ action: "refs", template: "gladiator", page: -1 }), /INVALID_BATTLE_PAGE/);
+});
+
+test("two-sheet battle refs describe four enlarged defaults and require the approved concept before submission", async t => {
+  const { call, events } = await fixture(t);
+  const all = await call({ action: "refs" });
+  assert.equal(all.defaultByMotion.melee, "gladiator_4x4");
+  for (const id of ["gladiator_4x4", "hunter_4x4", "sorcerer_4x4", "bastion_4x4"]) {
+    const entry = all.templates.find(template => template.id === id);
+    assert.equal(entry.pageCount, 2);
+    assert.equal(entry.clips.length, 7);
+    assert(entry.role && entry.attackStyle && entry.motion.length);
+  }
+  assert(all.templates.some(template => template.id === "gladiator"));
+  const selected = await call({ action: "refs", template: "gladiator_4x4", page: 0 });
+  assert.deepEqual(readPngSize(readFileSync(join(repository, selected.reference))), { width: 1536, height: 1024 });
+  await assert.rejects(call({
+    action: "generate", name: "no-concept", template: "gladiator_4x4", page: 0, palette, prompt: "Draw a short melee strike.",
+  }), /BATTLE_CONCEPT_REQUIRED/);
+  assert.deepEqual(events, { posts: [], gets: 0, downloads: 0, confirms: 0 });
+});
+
+test("two-sheet battle generation sends the marked page, color swatch and approved concept, then assembles a design card", async t => {
+  const { call, root, events } = await fixture(t);
+  const template = "gladiator_4x4";
+  const playerRef = `${modDir}/identity.webp`;
+  const identity = readFileSync(new URL("./fixtures/player-ref/reference.webp", import.meta.url));
+  writeFileSync(join(root, playerRef), identity);
+  const catalog = await loadBattleCatalog(repository, "4x4");
+  const releaseRefs = await call({ action: "refs", template, page: 0 });
+  const defaultReference = readFileSync(join(repository, releaseRefs.reference));
+  assert.equal(releaseRefs.releaseRegisterFrame, 1);
+  events.raw = makeRaw(catalog, template, 0);
+  const release = await call({
+    action: "generate", name: "release", template, page: 0, playerRef, palette, releaseRegisterFrame: 3,
+    prompt: "Draw a short melee strike. Show the release at frame 4.",
+  });
+  assert.equal(release.ok, true, JSON.stringify(release));
+  assert.equal(release.releaseRegisterFrame, 3);
+  const candidates = events.posts[0].reference_image_urls.map(uri => Buffer.from(uri.split(",")[1], "base64"));
+  assert.equal(candidates.length, 3);
+  assert.deepEqual(readPngSize(candidates[0]), { width: 1536, height: 1024 });
+  assert.notDeepEqual(candidates[0], defaultReference);
+  const previousMark = decodePng(defaultReference), movedMark = decodePng(candidates[0]);
+  const sampleMark = (png, cell) => png.rgba.readUInt32BE(4 * ((204 + 20) * png.width + 384 * cell + 328 + 18));
+  assert.notEqual(sampleMark(previousMark, 1), 0xffffffff);
+  assert.equal(sampleMark(movedMark, 1), 0xffffffff);
+  assert.equal(sampleMark(movedMark, 3), sampleMark(previousMark, 1));
+  assert.deepEqual(candidates[0], readFileSync(join(root, modDir, ".preview/battle-art-release/template.png")));
+  assert.deepEqual(candidates[2], identity);
+  const colors = new Set();
+  const swatch = decodePng(candidates[1]).rgba;
+  for (let i = 0; i < swatch.length; i += 4) colors.add(swatch.subarray(i, i + 3).toString("hex"));
+  assert.deepEqual([...colors].sort(), ["102030", "d0e0f0"]);
+  assert.deepEqual(readPngSize(readFileSync(join(root, release.preview))), { width: 2560, height: 1792 });
+  assert.equal((await call({ action: "generate", name: "release", taskId: release.taskId })).ok, true);
+
+  const supportInput = `${modDir}/support.png`;
+  writeFileSync(join(root, supportInput), makeRaw(catalog, template, 1));
+  const support = await call({ action: "process", template, page: 1, palette, source: supportInput, name: "support" });
+  assert.equal(support.ok, true);
+  const args = { action: "assemble", template, name: "tailor", sources: [release.path, support.path] };
+  const invalid = await call({ ...args, name: "invalid-cue", releaseRegisterFrame: 5 });
+  assert.equal(invalid.code, "INVALID_RELEASE_REGISTER_FRAME");
+  const assembled = await call(args);
+  assert.equal(assembled.ok, true, JSON.stringify(assembled));
+  const manifest = JSON.parse(readFileSync(join(root, assembled.manifest), "utf8"));
+  assert.equal(manifest.release_register_frame, 3);
+  assert.equal(Object.keys(manifest.clips).length, 7);
+  assert.match(readFileSync(join(root, assembled.loader), "utf8"), /sprite\.set\("release_register_frame"/);
+  assert.match(assembled.preview, /preview\.png$/, "Pi chat must recognize the animated PNG as an image");
+  assert.match(assembled.designCard, /design-card\.modpage\.html$/);
+  const card = readFileSync(join(root, assembled.designCard), "utf8");
+  assert.match(card, /data:image\/webp;base64,/);
+  assert.match(card, /release_forward/);
+  assert((card.match(/data:image\/png;base64,/g) ?? []).length >= 7);
+  assert.equal((await call({ action: "check", source: assembled.path })).ok, true);
+  assert.equal(events.posts.length, 1);
 });
 
 test("a battle reference directory cannot redirect the uploaded template through a symbolic link", async (t) => {

@@ -40,6 +40,9 @@ interface BattleExportOptions {
   pages: ReadonlyMap<number, Buffer>;
   clips?: readonly string[];
   previewClip?: string;
+  releaseRegisterFrame?: number;
+  applyReleaseRegisterFrame?: boolean;
+  includeClipPreviews?: boolean;
   atlasFilename?: string;
   manifestFilename?: string;
 }
@@ -92,11 +95,19 @@ export function exportBattle({
   pages,
   clips: selection,
   previewClip,
+  releaseRegisterFrame,
+  applyReleaseRegisterFrame = releaseRegisterFrame !== undefined,
+  includeClipPreviews = false,
   atlasFilename = "battle-atlas.png",
   manifestFilename = "battle-animations.json",
 }: BattleExportOptions) {
   const selected = selectClips(catalog, templateId, selection);
   const { template, clips } = selected;
+  const releaseFrame = releaseRegisterFrame === undefined ? template.release_register_frame : releaseRegisterFrame;
+  const lastReleaseFrame = template.clips.release_forward.frames.length - 1;
+  if (!Number.isSafeInteger(releaseFrame) || releaseFrame < 0 || releaseFrame > lastReleaseFrame) {
+    throw new Error(`Battle release register frame must be an integer from 0 to ${lastReleaseFrame}.`);
+  }
   const previewName = previewClip ?? (Object.hasOwn(clips, "release_forward") ? "release_forward" : selected.names[0]);
   if (!Object.hasOwn(clips, previewName)) throw new Error(`Preview clip ${previewName} is not selected for export.`);
   const atlasName = assetBasename(atlasFilename, ".png");
@@ -154,21 +165,39 @@ export function exportBattle({
     ground_origin: template.ground_origin,
     is_single_sided: true,
     facing: template.facing,
-    release_register_frame: template.release_register_frame,
+    release_register_frame: releaseFrame,
     pages: selected.pages,
     preview_clip: previewName,
     clips,
     fallback_clips: Object.keys(template.clips).filter((name) => !Object.hasOwn(clips, name)),
     slots,
   };
-  const clip = clips[previewName];
-  const preview = encodeApng(clip.frames.map(({ slot, weight }) => ({
+  const encodeClip = (clip: BattleClip) => encodeApng(clip.frames.map(({ slot, weight }) => ({
     image: images.get(slot)!, delay: frameDelay(weight, clip.fps),
   })), clip.loop);
-  return { atlas: encodePng(atlas), preview, previewClip: previewName, manifest, loader: buildLoader(manifestName) };
+  const clipPreviews = includeClipPreviews
+    ? Object.fromEntries(Object.entries(clips).map(([name, clip]) => [name, encodeClip(clip)]))
+    : undefined;
+  const preview = clipPreviews?.[previewName] ?? encodeClip(clips[previewName]);
+  const includesRelease = Object.hasOwn(clips, "release_forward");
+  // A complete compact set replaces the champion. Optional one-shots from
+  // the stock pose reference would otherwise flash the old champion on screen.
+  const completeCompactSet = templateId.endsWith("_4x4") && manifest.fallback_clips.length === 0;
+  return {
+    atlas: encodePng(atlas), preview, previewClip: previewName, manifest,
+    loader: buildLoader(manifestName, applyReleaseRegisterFrame && includesRelease, completeCompactSet),
+    ...(clipPreviews && { clipPreviews }),
+  };
 }
 
-function buildLoader(manifestFilename: string): string {
+function buildLoader(manifestFilename: string, applyReleaseRegisterFrame: boolean, completeCompactSet: boolean): string {
+  const setupFrames = completeCompactSet ? `# Use only the complete set of newly generated clips.
+    var frames := SpriteFrames.new()
+    frames.remove_animation("default")` : `# The template retains its native script, geometry, mirror rules and other clips.
+    var frames := sprite.sprite_frames.duplicate() as SpriteFrames`;
+  const setReleaseRegisterFrame = applyReleaseRegisterFrame ? `
+    if "release_register_frame" in sprite:
+        sprite.set("release_register_frame", int(manifest["release_register_frame"]))` : "";
   return `extends RefCounted
 
 const MANIFEST_FILE = ${JSON.stringify(manifestFilename)}
@@ -231,8 +260,7 @@ static func _apply(sprite: AnimatedSprite2D, asset_dir: String, manifest: Dictio
         frame.filter_clip = true
         textures[slot] = frame
 
-    # The template retains its native script, geometry, mirror rules and other clips.
-    var frames := sprite.sprite_frames.duplicate() as SpriteFrames
+    ${setupFrames}
     for name in manifest["clips"]:
         var clip: Dictionary = manifest["clips"][name]
         if frames.has_animation(name):
@@ -243,7 +271,7 @@ static func _apply(sprite: AnimatedSprite2D, asset_dir: String, manifest: Dictio
         frames.set_animation_loop(name, clip["loop"])
         for entry in clip["frames"]:
             frames.add_frame(name, textures[str(int(entry["slot"]))], entry["weight"])
-    sprite.sprite_frames = frames
+    sprite.sprite_frames = frames${setReleaseRegisterFrame}
     return true
 `;
 }
