@@ -99,9 +99,12 @@ test("original upgrades are opaque in all three families and original Scrolls ha
     assert.deepEqual(check.alpha, { opaque: 576, transparent: 0, partial: 0, transparentCorners: 0 }, path);
   }
   const scrolls = await listStaticReferences(root, "scroll");
-  for (const { path } of scrolls) {
+  const originalClipping = { SPELL_CALM: 1, SPELL_AEGIS: 8 };
+  for (const { id, path } of scrolls) {
     const check = checkStatic(await readFile(resolve(root, path)), { type: "scroll" });
-    assert.equal(check.ok, true, path);
+    const expected = originalClipping[id] ?? 0;
+    assert.equal(check.clippedPixels, expected, path);
+    assert.deepEqual(check.errors, expected ? [`The Scroll button clips ${expected} visible pixel(s).`] : [], path);
     assert.equal(check.alpha.transparentCorners, 4, path);
     assert.equal(check.alpha.partial, 0, path);
   }
@@ -166,7 +169,7 @@ test("a Scroll can add and check a palette-colored outline without filling clear
   const options = { type: "scroll", palette: ["#e47c32", "#141e28"], outline: "#141e28" };
   assert.match(checkStatic(source, options).errors.join(" "), /outline/i);
   const output = await processStatic({ ...options, source });
-  assert.equal(output.check.ok, true, output.check.errors.join(" "));
+  assert.deepEqual(output.check.errors, ["The Scroll button clips 8 visible pixel(s)."]);
   assert.equal(output.check.alpha.transparentCorners, 4);
   assert.deepEqual(output.check.colors, ["#141e28", "#e47c32"]);
   const result = decodePng(output.png);
@@ -212,7 +215,7 @@ test("offline processing accepts an explicit face crop and removes a color key b
   const magenta = [255, 0, 255, 255];
   const source = encodeGridPng(image(120, 120, (x, y) => x >= 24 && x < 100 && y >= 26 && y < 105 ? orange : magenta));
   const { png, check } = await processStatic({ type: "scroll", source, crop: [12, 12, 96, 96], palette: ["#e47c32"], chromaKey: "#ff00ff" });
-  assert.equal(check.ok, true, check.errors.join(" "));
+  assert.deepEqual(check.errors, ["The Scroll button clips 546 visible pixel(s)."]);
   const result = decodePng(png);
   assert.deepEqual(at(result, 0, 0), clear);
   assert.deepEqual(at(result, 20, 20), orange);
@@ -286,4 +289,31 @@ test("checking a raw high-color PNG reports exact counts without returning every
   assert.equal(report.colorCount, 128 * 128);
   assert.equal(report.paletteMismatches, 128 * 128 - 1);
   assert(report.colors.length <= 64);
+});
+
+test("Scroll clip counts distinguish adjacent pixels on opposite sides of the game mask", () => {
+  for (const x of [3, 2, 3]) {
+    const source = encodeGridPng(image(48, 48, (px, y) => px === x && y === 24 ? orange : clear));
+    const check = checkStatic(source, { type: "scroll" });
+    assert.equal(check.clippedPixels, x === 3 ? 0 : 1);
+    assert.equal(check.ok, x === 3);
+  }
+  const invalidSize = encodeGridPng(image(24, 24, () => orange));
+  assert.equal(checkStatic(invalidSize, { type: "scroll" }).clippedPixels, undefined);
+});
+
+test("Scroll and Upgrade examples separate the player's subject from their own fixed prompt", async () => {
+  for (const [skill, type] of [["2d-champion-scroll", "scroll"], ["2d-champion-icon", "upgrade"]]) {
+    const doc = await readFile(resolve(root, ".pi/skills", skill, "SKILL.md"), "utf8");
+    const call = [...doc.matchAll(/```json\n([\s\S]*?)\n```/g)].map(m => JSON.parse(m[1])).find(c => c.type === type && c.action === "generate");
+    const [subject, fixed] = call.prompt.split("\n\n");
+    const section = doc.slice(doc.indexOf("**Subject prompt."));
+    assert(section.indexOf("Example subject") >= 0 && section.indexOf("Example subject") < section.indexOf(subject));
+    assert(section.indexOf("Example call for") > section.indexOf(subject));
+    assert(section.indexOf("Example call for") < section.indexOf('```json'));
+    assert(section.includes("Before delivery, check the final icon and card against the player's requested"));
+    assert(doc.includes("```text\n" + fixed + "\n```"));
+    assert.equal(call.playerRef, undefined);
+    assert.equal(fixed.includes("image 3"), type === "scroll");
+  }
 });

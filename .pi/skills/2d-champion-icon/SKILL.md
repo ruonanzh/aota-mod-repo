@@ -94,11 +94,12 @@ The pair category describes team eligibility through `pair_champion_job`. A symb
 | --- | --- | --- |
 | Image 1 | `reference` | The original Upgrade ID from `refs`. Match its composition, pixel scale and shading. |
 | Image 2 | `palette` | The approved champion's `palette.gpl`, which the tool sends as a swatch. |
-| Image 3 | `playerRef` | Optional approved concept image in the bound mod directory. Use it only as a style reference for the chosen accessory. |
 
 ### Build the Upgrade prompt
 
-Write one short English sentence describing one main shape. Choose an emblem, an object or a close-up that suggests the Upgrade. If the shape comes from the champion, crop to that specific feature. If a concept provides the accessory style, pass it as `playerRef` and refer to image 3 in the sentence. Replace the example subject with the player’s Upgrade.
+**Subject prompt.** Write one short English sentence from the player’s request. Choose one symbol, object or close-up that conveys the Upgrade. Use the approved concept locally to identify a feature when needed. Send only the original Upgrade icon and the palette swatch.
+
+Example subjects only. Replace the subject with the player’s Upgrade.
 
 | Category | Example subject |
 | --- | --- |
@@ -106,10 +107,10 @@ Write one short English sentence describing one main shape. Choose an emblem, an
 | Solo | Show one faceted sea-blue crystal for Oasis Crystal. |
 | Pair | Show one angular rune carved into a blue shield plate for Rune of Resonance. |
 
-Append this fixed text verbatim.
+**Fixed Upgrade prompt.** Append this text verbatim after the subject for leader, solo and pair Upgrades.
 
 ```text
-Match the pixels and shading of image 1. Use only image 2’s palette. Fill the square edge to edge.
+Match the pixel scale of image 1. Use image 2’s palette in a few broad shapes. Fill the square with opaque color, including all four corners.
 ```
 
 The tool sends `aspect_ratio: "1:1"` and `background: "opaque"`. The style input uses a 1024 × 1024 guide. Each original pixel becomes a 42 × 42 block in the centered 1008 × 1008 region. The finished icon is the opaque 24 × 24 square.
@@ -118,7 +119,7 @@ See the [19 worked subjects](upgrade-examples.md) for one complete champion set.
 
 ### Generate and check one Upgrade
 
-Replace the placeholders with workspace-relative paths or a fresh preview name. Use the same type for all three categories.
+**Example call for Chivalry.** Replace the subject, reference ID and placeholders. Join the subject and fixed Upgrade text with a blank line in `prompt`. Use `type=upgrade` for all three categories.
 
 ```json
 {
@@ -128,7 +129,7 @@ Replace the placeholders with workspace-relative paths or a fresh preview name. 
   "name": "<upgrade_preview_name>",
   "reference": "CHIVALRY",
   "palette": "<palette_gpl>",
-  "prompt": "Show one brass lighthouse badge for Chivalry.\n\nMatch the pixels and shading of image 1. Use only image 2’s palette. Fill the square edge to edge."
+  "prompt": "Show one brass lighthouse badge for Chivalry.\n\nMatch the pixel scale of image 1. Use image 2’s palette in a few broad shapes. Fill the square with opaque color, including all four corners."
 }
 ```
 
@@ -139,6 +140,8 @@ Replace the placeholders with workspace-relative paths or a fresh preview name. 
 5. If the raw image only needs a crop change, use `action=process` with `type=upgrade`, its `raw` path as `source`. Pass a new name and an in-bounds square `crop`.
 6. If surrounding details hide the symbol, isolate it on a solid palette color and process the edited copy with the same reference and palette.
 7. Check the revised asset again. Treat a failed visual check as pending even when the tool check passes.
+
+Example check call. Use the finished PNG and the player’s palette.
 
 ```json
 {
@@ -154,7 +157,11 @@ For an integrated mod, follow [Package and bind a PNG](../2d-art/SKILL.md#packag
 
 ### Deliver the Upgrade design card
 
+Before delivery, check the final icon and card against the player's requested Upgrade name, effect and design.
+
 Run this command from the workspace root. Pass the preview directory that contains the finished `asset.png`. Use the new preview directory if you reprocessed the raw image. For a manually edited source, add `--raw "<original_meshy_png>"`. Use a provisional name or state that the gameplay effect is pending if the player has yet to provide either.
+
+Example design card command. Use the requested Upgrade name and effect.
 
 ```sh
 node tools/art-card/render.mjs --job "your_mods/<mod_directory_name>/.preview/static-art-<upgrade_preview_name>" --name "<in_game_upgrade_name>" --effect "<gameplay_effect>"

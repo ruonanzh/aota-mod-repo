@@ -51,6 +51,7 @@ function next(code: string, taskId?: string) {
 function render(result: StaticArtResult | Awaited<ReturnType<typeof runConceptArtTool>>): string {
   const code = "code" in result ? result.code : undefined;
   const lines = [result.ok ? `PASS: ${result.action}` : `FAIL: ${code}`];
+  let clippedPixels = 0;
   if (result.action === "refs") {
     lines.push(`type: ${result.type}`, `size: ${result.spec.size.join("x")}`, `canvas: ${result.spec.canvas.join("x")}`);
     if (result.suggestedChromaKey) lines.push(`chromaKey: ${result.suggestedChromaKey}`);
@@ -68,12 +69,20 @@ function render(result: StaticArtResult | Awaited<ReturnType<typeof runConceptAr
       const c = result.check;
       lines.push(`size: ${c.size.join("x")}`, `alpha: ${JSON.stringify(c.alpha)}`);
       lines.push(`colors: ${c.colorCount} (${c.colors.join(", ")})`, `paletteMismatches: ${c.paletteMismatches}`);
+      if ("clippedPixels" in c && typeof c.clippedPixels === "number") {
+        clippedPixels = c.clippedPixels;
+        lines.push(`clippedPixels: ${clippedPixels}`);
+      }
       for (const error of c.errors) lines.push(`check: ${error}`);
       for (const observation of c.observations) lines.push(`observation: ${observation}`);
     }
     if ("rawReference" in result && result.rawReference) lines.push(`grain: ${JSON.stringify(result.rawReference)}`);
   }
-  if (code) lines.push(`NEXT: ${next(code, "taskId" in result ? result.taskId : undefined)}`);
+  if (code) {
+    const instruction = clippedPixels > 0 ? "Add transparent padding around the source artwork, process it again, and check the result."
+      : next(code, "taskId" in result ? result.taskId : undefined);
+    lines.push(`NEXT: ${instruction}`);
+  }
   return lines.join("\n");
 }
 
@@ -115,7 +124,7 @@ export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Generate concepts, static artwork and battle pages. For a champion concept, styleRef selects an original portrait for pixel scale and shading. Optional playerRef supplies the player reference image. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
+    description: "Generate concepts, static artwork and battle pages. For a champion concept, styleRef selects an original portrait for pixel scale and shading. Optional playerRef supplies the player reference image. For Upgrades, the tool sends the enlarged original icon and palette swatch. For Scrolls, the tool sends the enlarged original icon, palette swatch and game clip mask in that order. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
       type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("concept")]),
@@ -129,7 +138,7 @@ export default function artTool(pi: ExtensionAPI) {
       palette: Type.Optional(Type.Union([Type.String(), Type.Array(Type.String())])),
       source: Type.Optional(Type.String()),
       styleRef: Type.Optional(Type.String({ description: "For type=concept, the original champion ID selected from the portrait style index in 2d-champion-portrait." })),
-      playerRef: Type.Optional(Type.String({ description: "Workspace-relative path to a JPG, JPEG, PNG or WebP player reference. Each image sent to Meshy must be at most 20 MB, at least 32 pixels wide and at least 32 pixels high. Copy chat attachments into the .preview/ directory of the bound mod first." })),
+      playerRef: Type.Optional(Type.String({ description: "Workspace-relative path to a JPG, JPEG, PNG or WebP player reference. Each image sent to Meshy must be at most 20 MB, at least 32 pixels wide and at least 32 pixels high. Copy chat attachments into the .preview/ directory of the bound mod first. Omit playerRef for Upgrades and Scrolls." })),
       reference: Type.Optional(Type.String()),
       taskId: Type.Optional(Type.String()),
       size: Type.Optional(Type.Array(Type.Integer({ minimum: 1 }), { minItems: 2, maxItems: 2 })),

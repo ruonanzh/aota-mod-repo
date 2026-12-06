@@ -2,7 +2,7 @@
 
 These examples use one main shape per icon for the harbor knight. Choose the matching original ID from `action=refs`. Append the fixed Upgrade text from [Champion icons](SKILL.md#build-the-upgrade-prompt).
 
-| Original name | Category | Example subject |
+| Original name | Category | Subject prompt (example only) |
 | --- | --- | --- |
 | Chivalry | leader | Show one brass lighthouse badge for Chivalry. |
 | Oasis Crystal | solo | Show one faceted sea-blue crystal for Oasis Crystal. |

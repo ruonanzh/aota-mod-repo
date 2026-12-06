@@ -283,3 +283,14 @@ test("playerRef rejects mismatched formats, undersized dimensions and oversized 
   assert.equal(events.posts.length, 0);
   assert.equal(events.confirmations, 0);
 });
+
+test("new Scroll and Upgrade tasks reject concept inputs before consent or upload", async t => {
+  const { call, events } = conceptFixture(t);
+  for (const type of ["scroll", "upgrade"]) {
+    for (const key of ["identity", "playerRef"]) {
+      await assert.rejects(call({ type, [key]: "missing.png", prompt: "Draw an anchor." }), /PLAYER_REF_UNSUPPORTED/);
+    }
+  }
+  assert.equal(events.confirmations, 0);
+  assert.equal(events.posts.length, 0);
+});

@@ -2,9 +2,9 @@
 
 The rows follow Bastion's default pool order in build `27106769`. Each ID selects its original icon through `generate_2d_asset` with `type=scroll`. Rewrite the example subject for the player's design even when the Scroll name matches. Append the [fixed prompt](SKILL.md#build-the-prompt).
 
-| Scroll | Simplified Chinese | Original reference ID | Example English subject |
+| Scroll | Simplified Chinese | Original reference ID | Subject prompt (example only) |
 | --- | --- | --- | --- |
-| Guard | `守护` | `SPELL_GUARD` | For Guard, show one strike stopped by a short shield rim. |
+| Guard | `守护` | `SPELL_GUARD` | Draw only a blue shield emblem for Guard. |
 | Calm | `镇定` | `SPELL_CALM` | For Calm, show one curse mark breaking apart. |
 | Inspire | `鼓舞` | `SPELL_INSPIRE` | For Inspire, show one pennant snapping forward. |
 | Heroize | `奋勇再战` | `SPELL_HEROIZE` | For Heroize, show one armored boot pushing off for a second step. |

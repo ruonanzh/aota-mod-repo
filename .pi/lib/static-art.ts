@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { addOutline, type Rgb } from "../../tools/art-portrait/outline.ts";
 import { checkDimensions, decodePng, encodePng, readPngSize, type PngImage } from "./art-png.ts";
+import { clippedScrollPixels, scrollClipError } from "./scroll-ui.ts";
 import { unfakePixels, unfakeVisiblePalette } from "./art-unfake.ts";
 
 export type ArtSize = readonly [width: number, height: number];
@@ -199,6 +200,7 @@ export interface StaticCheck {
   colors: string[];
   colorCount: number;
   paletteMismatches: number;
+  clippedPixels?: number;
   alpha: { opaque: number; transparent: number; partial: number; transparentCorners: number };
   bounds: ArtCrop | null;
 }
@@ -259,6 +261,8 @@ function measure(image: PngImage, options: StaticCheckOptions): StaticCheck {
   const observations: string[] = [];
   const correctSize = sameSize(size, spec.size);
   if (!correctSize) errors.push(`Expected ${spec.size.join("x")} px, received ${size.join("x")} px.`);
+  const clippedPixels = type === "scroll" && correctSize ? clippedScrollPixels(image) : undefined;
+  if (clippedPixels) errors.push(scrollClipError(clippedPixels));
   if (colorCount === 0) errors.push("The image has no visible pixels.");
   if (spec.alpha === "opaque" && alpha.opaque !== width * height) errors.push("The image must be completely opaque.");
   if (spec.alpha === "transparent" && alpha.transparent === 0) errors.push("The image needs a transparent background.");
@@ -281,7 +285,7 @@ function measure(image: PngImage, options: StaticCheckOptions): StaticCheck {
   }
   if (paletteMismatches) errors.push(`${paletteMismatches} visible color(s) outside the palette: ${unexpected.join(", ")}.`);
   const bounds: ArtCrop | null = right < 0 ? null : [left, top, right - left + 1, bottom - top + 1];
-  return { ok: errors.length === 0, errors, observations, size, colors: colors.sort(), colorCount, paletteMismatches, alpha, bounds };
+  return { ok: errors.length === 0, errors, observations, size, colors: colors.sort(), colorCount, paletteMismatches, ...(clippedPixels === undefined ? {} : { clippedPixels }), alpha, bounds };
 }
 
 export function checkStatic(source: Buffer, options: StaticCheckOptions): StaticCheck {

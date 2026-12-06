@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -132,24 +133,20 @@ test("same-slot reference and independent palette enter Meshy in order, then per
   assert(reference);
   assert.deepEqual(reference.size, [24, 24]);
   writeFileSync(join(root, modDir, "palette.txt"), "#000000\n#FFFFFF\n");
-  const jpeg = readFileSync(new URL("./fixtures/player-ref/reference.jpg", import.meta.url));
-  writeFileSync(join(root, modDir, "identity.jpg"), jpeg);
   events.onConfirm = () => writeFileSync(join(root, modDir, "palette.txt"), "#123456\n");
   events.raw = opaqueSquare;
-  const prompt = "Match grain in image 1 and colors in image 2. Show the character in image 3.";
-  const done = await call({ action: "generate", name: "chivalry", type: "upgrade", reference: reference.id, palette: `${modDir}/palette.txt`, playerRef: `${modDir}/identity.jpg`, prompt });
+  const prompt = "Show an anchor for the requested Upgrade.";
+  const done = await call({ action: "generate", name: "chivalry", type: "upgrade", reference: reference.id, palette: `${modDir}/palette.txt`, prompt });
   assert.equal(done.ok, true);
   const [post] = events.posts;
   assert.equal(post.url, "https://api.meshy.cn/openapi/v2/image-to-image");
   assert.equal(post.body.prompt, prompt);
   assert.equal(post.body.background, "opaque");
   const referenceBytes = post.body.reference_image_urls.map((uri) => Buffer.from(uri.split(",")[1], "base64"));
-  assert.equal(referenceBytes.length, 3);
+  assert.equal(referenceBytes.length, 2);
   assert.deepEqual(readPngSize(referenceBytes[0]), { width: 1024, height: 1024 });
   assert(readPngSize(referenceBytes[1]).width >= 32);
-  assert.deepEqual(referenceBytes[2], jpeg);
-  assert.match(post.body.reference_image_urls[2], /^data:image\/jpeg;base64,/);
-  assert(done.artifacts.some(path => path.endsWith("/identity.jpg")));
+  assert.equal(done.artifacts.some(path => path.includes("/identity.")), false);
   assert.deepEqual(done.check.colors, ["#ffffff"]);
   assert.equal(done.rawReference.matchesReferenceCanvas, true);
   assert.deepEqual(readPngSize(readFileSync(join(root, done.path))), { width: 24, height: 24 });
@@ -286,7 +283,7 @@ test("champion Move generation requests opaque while the delivered icon still ne
 });
 
 test("Scroll generation requests opaque and still checks the final four corners", async (t) => {
-  const { call, events } = fixture(t);
+  const { call, events, root } = fixture(t);
   events.raw = opaqueSquare;
   const prompt = "Illustrate a shield-shaped shockwave with a warm brown contour.";
   const result = await call({
@@ -295,7 +292,40 @@ test("Scroll generation requests opaque and still checks the final four corners"
   });
   assert.equal(events.posts[0].body.background, "opaque");
   assert.equal(events.posts[0].body.prompt, prompt);
+  const refs = events.posts[0].body.reference_image_urls.map(uri => Buffer.from(uri.split(",")[1], "base64"));
+  assert.equal(refs.length, 3);
+  assert.deepEqual(refs[0], readFileSync(join(root, modDir, ".preview/static-art-shockwave/style-grid.png")));
+  assert.deepEqual(refs[1], readFileSync(join(root, modDir, ".preview/static-art-shockwave/palette.png")));
+  const guide = decodePng(refs[2]);
+  assert.equal(guide.width, 1024);
+  assert.equal(createHash("sha256").update(guide.rgba).digest("hex"), "13aba07869228bf365397e2cf9fbe979f6b414d8e02dcdd32b788935f4da673a");
+  assert(result.check.clippedPixels > 0);
   assert.equal(result.ok, false);
   assert.equal(result.code, "CHECK_FAILED");
   assert.equal(result.check.alpha.transparentCorners, 0);
+});
+
+test("resuming a pre-mask Scroll keeps its receipt and returns the current clipping result", async t => {
+  const { call, events, root } = fixture(t);
+  events.raw = opaqueSquare;
+  const task = await call({
+    type: "scroll", action: "generate", name: "legacy", palette: ["#ffffff"],
+    reference: "SPELL_GUARD", prompt: "Draw a shield."
+  });
+  const path = join(root, modDir, ".preview/static-art-legacy/result.json");
+  const legacy = JSON.parse(readFileSync(path, "utf8"));
+  delete legacy.check.clippedPixels;
+  legacy.check.errors = legacy.check.errors.filter(e => !e.startsWith("The Scroll button clips"));
+  const original = JSON.stringify(legacy, null, 2) + "\n";
+  writeFileSync(path, original);
+  const resume = () => call({ type: "scroll", action: "generate", name: "legacy", taskId: task.taskId });
+  const result = await resume();
+  assert.equal(result.code, "CHECK_FAILED");
+  assert.equal(result.check.clippedPixels, task.check.clippedPixels);
+  assert.equal(readFileSync(path, "utf8"), original);
+  legacy.sourceSize = [1, 1];
+  writeFileSync(path, JSON.stringify(legacy, null, 2) + "\n");
+  assert.equal((await resume()).code, "OUTPUT_CONFLICT");
+  assert.equal(events.posts.length, 1);
+  assert.equal(events.downloads, 1);
 });

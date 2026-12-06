@@ -1,5 +1,6 @@
 import { realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { scrollClipError, scrollMaskPng } from "./scroll-ui.ts";
 import { writeGpl } from "./art-gpl.ts";
 import { MAX_IMAGE_PIXELS, readPngSize } from "./art-png.ts";
 import {
@@ -103,6 +104,10 @@ async function getStyle(type: StaticArtType, reference: string | undefined) {
 
 async function prepareGeneration(workspace: string, mod: string, params: StaticArtParams, recipe: Recipe): Promise<PreparedArtJob<GenerationRecipe>> {
   if (!params.prompt?.trim() || Buffer.byteLength(params.prompt) > MAX_METADATA_BYTES / 2) throw new Error("INVALID_PROMPT");
+  if (params.playerRef !== undefined) {
+    if (recipe.type === "scroll") throw new Error("SCROLL_PLAYER_REF_UNSUPPORTED: Omit playerRef. Scroll generation supplies the game clip mask as image 3.");
+    if (recipe.type === "upgrade") throw new Error("UPGRADE_PLAYER_REF_UNSUPPORTED: Omit playerRef for Upgrade generation.");
+  }
   const selected = await getStyle(recipe.type, params.reference);
   if (recipe.type === "zodiac_portrait" && selected && recipe.size === undefined) recipe.size = selected.size;
   const spec = getStaticSpec(recipe.type, recipe.size);
@@ -112,7 +117,8 @@ async function prepareGeneration(workspace: string, mod: string, params: StaticA
   const grid = style && prepareStaticReference(style, spec.canvas);
   const swatch = recipe.palette && createPaletteSwatch(recipe.palette);
   const identity = readPlayerReference(workspace, mod, params.playerRef);
-  const uploads = [grid?.png, swatch, identity?.bytes].filter((bytes): bytes is Buffer => Buffer.isBuffer(bytes)).map(imageUri);
+  const clipGuide = recipe.type === "scroll" ? prepareStaticReference(scrollMaskPng(), spec.canvas).png : undefined;
+  const uploads = [grid?.png, swatch, clipGuide ?? identity?.bytes].filter((bytes): bytes is Buffer => Buffer.isBuffer(bytes)).map(imageUri);
   const geometry = grid && recipe.crop === undefined && recipe.scale === undefined &&
     grid.geometry.size.every((value, index) => value === spec.size[index]) ? grid.geometry : undefined;
   const prompt = params.prompt;
@@ -121,6 +127,7 @@ async function prepareGeneration(workspace: string, mod: string, params: StaticA
     { name: "style-grid.png", bytes: grid?.png },
     { name: "palette.png", bytes: swatch },
     { name: "palette.txt", bytes: recipe.palette && Buffer.from(recipe.palette.join("\n") + "\n") },
+    { name: "clip-guide.png", bytes: clipGuide },
     ...(identity ? [identity] : []),
   ].filter((file): file is { name: string; bytes: Buffer } => Buffer.isBuffer(file.bytes));
   return {
@@ -160,11 +167,10 @@ async function finishAsset(
   if (comparison && comparisonBytes) publish(workspace, comparison, comparisonBytes);
   const metadata = join(job, "result.json");
   const paletteFile = palettePath && portablePath(workspace, palettePath);
-  publish(workspace, metadata, Buffer.from(JSON.stringify({
-    source, sourceSize, previewScale, taskId, recipe, mapping, rawReference, check, palettePath: paletteFile,
-  }, null, 2) + "\n"));
+  const record = { source, sourceSize, previewScale, taskId, recipe, mapping, rawReference, check, palettePath: paletteFile };
+  publishResult(workspace, metadata, record);
   const raw = action === "generate" ? source : undefined;
-  const jobArtifacts = action === "generate" ? ["raw.png", "task.json", "task-id.txt", "style.png", "style-grid.png", "palette.txt", "palette.png", ...PLAYER_REFERENCE_FILES] : [];
+  const jobArtifacts = action === "generate" ? ["raw.png", "task.json", "task-id.txt", "style.png", "style-grid.png", "palette.txt", "palette.png", "clip-guide.png", ...PLAYER_REFERENCE_FILES] : [];
   return {
     action, type: recipe.type, ok: check.ok, code: check.ok ? undefined : "CHECK_FAILED", path: portablePath(workspace, path),
     preview: portablePath(workspace, preview), palettePath: paletteFile, comparison: comparison && portablePath(workspace, comparison), raw,
@@ -173,6 +179,21 @@ async function finishAsset(
     ].filter((entry): entry is string => entry !== undefined)
       .map((entry) => portablePath(workspace, entry)),
   };
+}
+
+// Older completed jobs have immutable result files that predate the Scroll mask.
+function publishResult(workspace: string, path: string, record: { check: StaticCheck; taskId?: string }) {
+  const serialize = (value: object) => Buffer.from(JSON.stringify(value, null, 2) + "\n");
+  const { clippedPixels, ...previousCheck } = record.check;
+  if (record.taskId && clippedPixels !== undefined) {
+    const saved = readChecked(workspace, path, MAX_METADATA_BYTES);
+    if (saved) {
+      previousCheck.errors = previousCheck.errors.filter(error => error !== scrollClipError(clippedPixels));
+      previousCheck.ok = previousCheck.errors.length === 0;
+      if (saved.equals(serialize({ ...record, check: previousCheck }))) return;
+    }
+  }
+  publish(workspace, path, serialize(record));
 }
 
 function failure(action: Failure["action"], type: StaticArtType, code: string, taskId?: string, raw?: ArtFile, reason?: string): Failure {

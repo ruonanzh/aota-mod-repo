@@ -80,3 +80,59 @@ test("a delivered card embeds the original render, native icons, reference, full
   assert(reprocessed.includes(original.toString("base64")));
   assert(reprocessed.includes(sample.toString("base64")));
 });
+
+test("Scroll card compares both mounted icons at native size and integer zoom and measures the actual asset", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "aota-scroll-card-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const job = "your_mods/sample/.preview/static-art-guard";
+  mkdirSync(join(root, job), { recursive: true });
+  const guard = readFileSync(
+    new URL(
+      "../reference/art-samples/scroll-champion/spell_guard.png",
+      import.meta.url,
+    ),
+  );
+  const aegis = readFileSync(
+    new URL(
+      "../reference/art-samples/scroll-champion/spell_aegis.png",
+      import.meta.url,
+    ),
+  );
+  writeFileSync(join(root, job, "raw.png"), guard);
+  writeFileSync(join(root, job, "asset.png"), aegis);
+  writeFileSync(
+    join(root, job, "result.json"),
+    JSON.stringify({
+      recipe: {
+        type: "scroll",
+        reference: "SPELL_GUARD",
+        palette: ["#123456"],
+      },
+      check: { clippedPixels: 0 },
+    }),
+  );
+  execFileSync(
+    process.execPath,
+    [
+      script,
+      "--job",
+      job,
+      "--name",
+      "Guard",
+      "--effect",
+      "Protect",
+      "--lang",
+      "en",
+    ],
+    { cwd: root },
+  );
+  const html = readFileSync(
+    join(root, job, "design-card.modpage.html"),
+    "utf8",
+  );
+  assert.match(html, /Finished icon on the game Scroll/);
+  assert.match(html, /Original icon on the game Scroll/);
+  assert.match(html, /Clipped pixels in the finished icon[^<]*8/);
+  assert.match(html, /width="54" height="54"/);
+  assert.match(html, /width="216" height="216"/);
+});
