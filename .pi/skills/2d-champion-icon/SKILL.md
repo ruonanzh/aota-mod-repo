@@ -27,7 +27,7 @@ Write one or two English sentences naming the Move and what the champion does. I
 Match the framing, pixel scale and shading of image 1. Use only the colors in image 2. Paint the champion’s solid forms with opaque colors, including their shadows.
 ```
 
-For the harbor knight raising his shield, use this subject.
+Example only. Replace this subject with the player’s champion and action.
 
 ```text
 Draw a game pixel-art icon for Force of Will. Show the champion from image 3 raising his lighthouse shield with resolve.
@@ -37,7 +37,7 @@ The tool sends `aspect_ratio: "1:1"` and `background: "opaque"`. The finished Mo
 
 ### Generate and check one Move
 
-Replace angle-bracket placeholders with workspace-relative paths or a fresh preview name. This example uses Bastion's Force of Will as image 1.
+Replace angle-bracket placeholders with workspace-relative paths or a fresh preview name. Example call. Replace the subject and reference ID. Copy the fixed prompt text as written.
 
 ```json
 {
