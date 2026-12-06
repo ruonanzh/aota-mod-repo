@@ -26,7 +26,8 @@ Replace every value in angle brackets before calling a tool. Use workspace-relat
 | `your_mods/<mod_directory_name>` | The bound mod directory |
 | `<selected_champion_id>` | The style ID selected from the original portrait index below |
 | `<player_reference_image>` | Original filename of the player's JPG, JPEG, PNG or WebP image, including its extension |
-| `<approved_concept_png>` | The path returned for the approved concept, or the path to the approved player PNG |
+| `<approved_concept_png>` | The path to the exact concept PNG that the player approved for the portrait and icons |
+| `<concept_to_revise_png>` | Workspace-relative path to the current concept PNG in the bound mod directory |
 | `<concept_preview_name>`, `<portrait_preview_name>`, `<face_preview_name>`, `<symbol_preview_name>` | A new preview name for each output |
 | `<portrait_png>`, `<face_icon_png>`, `<symbol_png>` | The PNG paths returned by the portrait, face and symbol calls |
 | `<symbol_source_png>` | The finished face icon or a transparent 48 × 48 head study from the finished portrait |
@@ -36,7 +37,7 @@ Replace the example subject text with the player's subject. Copy the fixed conce
 
 ## 1. Establish the concept
 
-If the player supplies an approved concept, use that PNG directly. For a new concept, record the player's appearance, equipment, colors and identifying features. Select one original portrait below whose pixel clusters and shading suit the subject. Open the PNG to check the match. Choose by material, silhouette or lighting across the full roster. The color descriptions below identify the original artwork and illustrate its light and shadow. Use the player's description and player reference to choose the new champion's colors, appearance and equipment.
+If the player names a supplied PNG as the approved concept for the portrait and icons, use that PNG directly. For a new concept, record the player's appearance, equipment, colors and identifying features. Select one original portrait below whose pixel clusters and shading suit the subject. Open the PNG to check the match. Choose by material, silhouette or lighting across the full roster. The color descriptions below identify the original artwork and illustrate its light and shadow. Use the player's description and player reference to choose the new champion's colors, appearance and equipment.
 
 ### Original champion portrait style index
 
@@ -65,7 +66,7 @@ Write the subject in English, then append the fixed text below verbatim. For tex
 Draw a waist-up game pixel-art portrait. Match the pixel scale of image 1. Group light and shadow into a few broad, connected shapes. Use small highlights sparingly. Use the character design and colors described above. Turn the face and torso three-quarters toward screen right. Keep the head and signature equipment inside the portrait area. Paint the champion’s solid forms with opaque colors, including their shadows.
 ```
 
-The tool sends `aspect_ratio: "3:4"` and `background: "opaque"`. Inspect the returned dimensions, transparent space and right-facing three-quarter pose. Use the light and dark background check below before showing the full-size concept for player approval.
+The tool sends `aspect_ratio: "3:4"` and `background: "opaque"`. Inspect the returned dimensions, transparent space and right-facing three-quarter pose. Use the light and dark background check below before presenting the concept for approval.
 
 **Description only, with Bastion selected for the knight's plate armor**
 
@@ -94,13 +95,45 @@ The tool sends `aspect_ratio: "3:4"` and `background: "opaque"`. Inspect the ret
 }
 ```
 
+### Confirm the concept before making game art
+
+This step applies to concepts from text, a player reference image, or both. A player reference image starts the design unless the player explicitly approves it as the final concept.
+
+1. Show the full-size concept PNG with its preview name. If you show several versions, label each one.
+2. Ask which version to use for the portrait and both icons. End the turn and wait for the player's reply.
+3. Start the portrait, palette and icons only after the player explicitly approves a specific image for that work.
+4. If the player asks for changes, follow [Revise or regenerate the concept](#revise-or-regenerate-the-concept). Ask for approval of the new version.
+5. If the reply leaves the choice unclear, ask which version to use. An earlier approval applies only to that image.
+
+### Revise or regenerate the concept
+
+If the player wants to keep the design and change specific details, use the current concept PNG as `playerRef`. Keep the same `styleRef` unless the player requests a different style. In the prompt, identify image 2 as the current concept and specify what to change and what to retain. The tool sends both images to Meshy for a new image-to-image task.
+
+For a fresh interpretation, use the original inputs and the updated brief. For text only, pass the updated prompt and `styleRef`. For a player image, use the original attachment copy as `playerRef` and add the player's changes to the prompt. Choose a different `styleRef` if the requested style changes.
+
+Use a fresh preview name in either case. Use `taskId` only to retrieve the result of the same generation task. Keep the prior preview available for comparison. Repeat the transparency check and show the new concept for approval.
+
+**Example of a revision to the current concept**
+
+```json
+{
+  "action": "generate",
+  "type": "concept",
+  "modDir": "your_mods/<mod_directory_name>",
+  "name": "<concept_preview_name>",
+  "styleRef": "<selected_champion_id>",
+  "playerRef": "<concept_to_revise_png>",
+  "prompt": "Use image 2 as the current concept. Change the cloak to deep navy. Keep the face, half-mask, coat and silver shears from image 2. Draw a waist-up game pixel-art portrait. Match the pixel scale of image 1. Group light and shadow into a few broad, connected shapes. Use small highlights sparingly. Use the character design and colors described above. Turn the face and torso three-quarters toward screen right. Keep the head and signature equipment inside the portrait area. Paint the champion’s solid forms with opaque colors, including their shadows."
+}
+```
+
 ### Check for unintended transparency
 
 Composite the same PNG over a light background (#EBE5D9) and a dark background (#253542). Place both previews side by side. Keep the transparent PNG as the deliverable. Check the concept before approval and the 172 × 212 portrait at native size after unfake. Look inside the silhouette, especially in shadowed materials and overlapping forms. If a solid area takes on the background color, identify the location and correct the concept before accepting the portrait. Respect deliberate openings and any translucency in the player's design. Repeat both previews after a correction.
 
 ## 2. Crop the portrait and record its palette
 
-1. Open the approved concept PNG and choose a crop. Keep the face and shoulders clear against transparency.
+1. Open the exact PNG approved in [Confirm the concept](#confirm-the-concept-before-making-game-art). Keep the face and shoulders clear in the crop.
 2. Use an in-bounds crop of `[x, y, 172*k, 212*k]`. Use the same positive integer `k` for both dimensions.
 3. Call `generate_2d_asset` with `action=process`, `type=champion_portrait`, the approved concept as `source` and the chosen `crop`.
 4. If the player supplies a GIMP Palette, pass its path as `palette`.
