@@ -11,14 +11,19 @@ Use the champion workflow for a champion’s default or conditional Scroll. Use 
 
 For a set, complete this cycle for one icon before calling any tool to generate or process the next icon.
 
-1. Generate or process one PNG and check it.
-2. Render and open its design card. The extension supplies the Markdown for this icon.
+1. Generate or process the icon once. Run `action=check` on the first unfake output (`asset.png` at the returned `path`).
+2. If it passes, use that exact PNG for the design card and delivery. Render and open its design card. The extension supplies the Markdown for this icon.
 3. Put the inline image and card link in the text of your next assistant message, before any tool calls.
 4. In that same message, call the tool for the next icon if one remains. For the last icon, send the pair in your final reply.
 
 Use [the chat image and card format](../how-to-speak/SKILL.md#general-rules).
 
-Repeat this cycle for each completed revision.
+If the check fails, show the current PNG, identify the failed check and suggest a correction.
+If a passing image raises a visual concern, show the PNG and its card before suggesting a change.
+In both cases, wait for the player to approve the proposed change before editing, reprocessing or regenerating that icon.
+This includes background removal, color changes and reframing.
+
+Keep the first output for comparison. Use a fresh preview name for an approved revision and repeat the check and delivery steps.
 
 ## Plan the Scrolls
 
@@ -127,7 +132,7 @@ Match image 1’s pixel scale and shading. Use a few large shapes, broad shadows
 
 ## Process and check either Scroll
 
-Keep `raw` for the original Meshy result. If a backdrop survives processing, isolate the illustration on a transparent copy of the raw PNG. Preserve solid shapes and outline pixels. Call `action=process` with the edited PNG as `source`, the same `type` and `reference`, and a fresh `name`. Pass the approved palette for a champion Scroll. Omit it for a common Scroll. Use the crop recorded under `mapping` in `result.json` if the edit kept the same framing. Use the last accepted `path` for the finished PNG. Run this check on every delivered PNG.
+Keep `raw` for the original Meshy result. After the player approves a correction, work on a copy of the raw PNG. Call `action=process` with that copy as `source`, the same `type` and `reference`, and a fresh `name`. Pass the approved palette for a champion Scroll. Omit it for a common Scroll. Use the crop recorded under `mapping` in `result.json` if the edit kept the same framing. Run this check on the first output and on any revised PNG before delivery.
 
 Example champion check call. Use the finished PNG and the approved champion palette.
 
@@ -156,7 +161,7 @@ Example common check call. Use the finished PNG.
 2. Compare the raw image, finished icon and selected original. View both icons at native size on light and dark backgrounds.
 3. Read `clippedPixels` and inspect the emblem on the original Scroll base at native size. Edge pixels may extend outside the mask.
 4. Inspect an integer nearest-neighbor enlargement for broken edges, stray pixels, unrequested decorative effects or baked-in UI elements.
-5. If clipping obscures the requested design, show the mounted preview and explain what is hidden. If a reframed version is needed, use the saved raw artwork.
+5. If the mask hides part of the design, show the mounted preview and explain what is hidden. Wait for player approval before reframing.
 
 ## Deliver the design card
 
@@ -172,6 +177,6 @@ node tools/art-card/render.mjs --job "<preview_directory>" --name "<scroll_name>
 
 If you processed an edited copy of the raw image, add `--raw "<original_meshy_png>"`.
 
-Open `design-card.modpage.html`. Check that the card shows the raw Meshy image, the selected original and the finished 48 × 48 PNG. Compare the new and original icons on the same 54 × 54 game Scroll base at native size and integer zoom. Check the clipping count. The champion card shows the approved palette. The common card shows the colors used in the finished PNG. If a visual check is pending, show the image and card and identify the issue before another generation.
+Open `design-card.modpage.html`. Check that the card shows the raw Meshy image, the selected original and the finished 48 × 48 PNG. Compare the new and original icons on the same 54 × 54 game Scroll base at native size and integer zoom. Check the clipping count. The champion card shows the approved palette. The common card shows the colors used in the finished PNG. If you propose a visual change, describe it alongside this version’s image and card.
 
 If the player requests integration, bind the checked PNG to `GameSpell.icon_48x48`. Follow [package and bind a PNG](../2d-art/SKILL.md#package-and-bind-a-png). Run `validate_mod` and the isolated game test. Check the intended Scroll button or reward card, its level badge and an unaffected Scroll. Confirm a shared icon loads for each intended variant.

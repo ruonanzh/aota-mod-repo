@@ -9,14 +9,19 @@ description: Reuse, create or check champion Move and Upgrade icons for Attack o
 
 For a set, complete this cycle for one icon before calling any tool to generate or process the next icon.
 
-1. Generate or process one PNG and check it.
-2. Render and open its design card. The extension supplies the Markdown for this icon.
+1. Generate or process the icon once. Run `action=check` on the first unfake output (`asset.png` at the returned `path`).
+2. If it passes, use that exact PNG for the design card and delivery. Render and open its design card. The extension supplies the Markdown for this icon.
 3. Put the inline image and card link in the text of your next assistant message, before any tool calls.
 4. In that same message, call the tool for the next icon if one remains. For the last icon, send the pair in your final reply.
 
 Use [the chat image and card format](../how-to-speak/SKILL.md#general-rules).
 
-Repeat this cycle for each completed revision.
+If the check fails, show the current PNG, identify the failed check and suggest a correction.
+If a passing image raises a visual concern, show the PNG and its card before suggesting a change.
+In both cases, wait for the player to approve the proposed change before editing, reprocessing or regenerating that icon.
+This includes background removal, color changes and reframing.
+
+Keep the first output for comparison. Use a fresh preview name for an approved revision and repeat the check and delivery steps.
 
 ## Champion Move icon
 
@@ -36,7 +41,7 @@ Call `generate_2d_asset` with `action=refs` and `type=champion_move`. Choose an 
 
 ### Build the prompt
 
-Write one or two English sentences naming the Move and what the champion does. Include the equipment needed to read the action. Add a light effect to the subject only if the player explicitly requests it. Append the fixed text below verbatim.
+Write one or two English sentences naming the Move and what the champion does. Include the equipment needed to read the action. Append the fixed text below verbatim.
 
 ```text
 Match the framing, pixel scale and shading of image 1. Use only the colors in image 2. Paint the champion’s solid forms with opaque colors, including their shadows.
@@ -67,7 +72,7 @@ Replace angle-bracket placeholders with workspace-relative paths or a fresh prev
 }
 ```
 
-Inspect the raw PNG and the finished icon on light and dark backgrounds. At native size, check that the champion, action and signature equipment remain readable. Check solid surfaces and shadows for unintended transparency. If Meshy adds an unrequested glow, halo or light trail, flag it for revision. Treat a failed visual check as pending even when the tool check passes.
+Inspect the raw PNG and the finished icon on light and dark backgrounds. At native size, check that the champion, action and signature equipment remain readable. Check solid surfaces and shadows for unintended transparency.
 
 ```json
 {
@@ -150,9 +155,7 @@ See the [19 worked subjects](upgrade-examples.md) for one complete champion set.
 2. Compare the finished icon with the selected original at 24 × 24 and with nearest-neighbor enlargement.
 3. Check that the main shape and Upgrade cue read at native size. Check that the opaque background reaches each edge.
 4. Run the check below. Require 24 × 24, 576 opaque pixels, zero transparent or partial pixels and zero palette mismatches.
-5. If the raw image only needs a crop change, use `action=process` with `type=upgrade`, its `raw` path as `source`. Pass a new name and an in-bounds square `crop`.
-6. If surrounding details hide the symbol, isolate it on a solid palette color and process the edited copy with the same reference and palette.
-7. Check the revised asset again. Treat a failed visual check as pending even when the tool check passes.
+5. If details obscure the symbol in a passing image, show it at native size on the card and explain what is hard to read.
 
 Example check call. Use the finished PNG and the player’s palette.
 
@@ -180,4 +183,4 @@ Example design card command. Use the requested Upgrade name and effect.
 node tools/art-card/render.mjs --job "your_mods/<mod_directory_name>/.preview/static-art-<upgrade_preview_name>" --name "<in_game_upgrade_name>" --effect "<gameplay_effect>"
 ```
 
-Open `design-card.modpage.html` and check the raw Meshy image, finished icon and original icon. Check the native-size views, nearest-neighbor enlargements, name, effect and palette. If a visual check is pending, show the image and card and identify the issue before another generation.
+Open `design-card.modpage.html` and check the raw Meshy image, finished icon and original icon. Check the native-size views, nearest-neighbor enlargements, name, effect and palette. If you propose a visual change, describe it alongside this version’s image and card.
