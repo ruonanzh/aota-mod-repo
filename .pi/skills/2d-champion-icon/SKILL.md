@@ -10,14 +10,15 @@ description: Reuse, create or check champion Move and Upgrade icons for Attack o
 For a set, complete this cycle for one icon before calling any tool to generate or process the next icon.
 
 1. Generate or process the icon once. Run `action=check` on the first unfake output (`asset.png` at the returned `path`).
-2. If it passes, use that exact PNG for the design card and delivery. Render and open its design card. The extension supplies the Markdown for this icon.
-3. Put the inline image and card link in the text of your next assistant message, before any tool calls.
-4. In that same message, call the tool for the next icon if one remains. For the last icon, send the pair in your final reply.
+2. If it passes, use that exact PNG for the card and delivery. List any suggested changes before rendering the card.
+3. Render and open the card. Verify that each proposed change appears in the yellow suggestions section. The extension supplies the Markdown for this icon.
+4. Put the inline image and card link in the text of your next assistant message, before any tool calls.
+5. In that same message, call the tool for the next icon if one remains. For the last icon, send the pair in your final reply.
 
 Use [the chat image and card format](../how-to-speak/SKILL.md#general-rules).
 
 If the check fails, show the current PNG, identify the failed check and suggest a correction.
-If a passing image raises a visual concern, show the PNG and its card before suggesting a change.
+If you recommend a visual change, put the suggestion on the card and show it with the current PNG.
 In both cases, wait for the player to approve the proposed change before editing, reprocessing or regenerating that icon.
 This includes background removal, color changes and reframing.
 
@@ -187,4 +188,4 @@ Example design card command. Use the requested Upgrade name and effect.
 node tools/art-card/render.mjs --job "your_mods/<mod_directory_name>/.preview/static-art-<upgrade_preview_name>" --name "<in_game_upgrade_name>" --effect "<gameplay_effect>"
 ```
 
-Open `design-card.modpage.html` and check the raw Meshy image, finished icon and original icon. Check the native-size views, nearest-neighbor enlargements, name, effect and palette. If you propose a visual change, describe it alongside this version’s image and card.
+Open `design-card.modpage.html` and check the raw Meshy image, finished icon and original icon. Check the native-size views, nearest-neighbor enlargements, name, effect and palette. Include any change you recommend in chat in the suggestions list on this version’s card.
