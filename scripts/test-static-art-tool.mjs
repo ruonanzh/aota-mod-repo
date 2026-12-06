@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { createPaletteSwatch, prepareStaticReference } from "../.pi/lib/static-art.ts";
+import { checkStatic, createPaletteSwatch, padComparison, prepareStaticReference } from "../.pi/lib/static-art.ts";
 import { runConceptArtTool } from "../.pi/lib/concept-art-tool.ts";
 import { runStaticArtTool } from "../.pi/lib/static-art-tool.ts";
 import { decodePng, encodePng, readPngSize } from "../.pi/lib/art-png.ts";
@@ -404,6 +404,52 @@ test("Zodiac Move preflight requires a same-slot original and a palette and refu
   assert.equal(events.posts.length, 0);
 });
 
+test("Zodiac Move trims only the oversized base in an existing PNG and reports blue-frame coverage", async (t) => {
+  const { call, events, root } = fixture(t);
+  const base = 0x423305ff;
+  const gold = 0xe47c32ff;
+  const pixel = (x, y) => 4 * (y * 48 + x);
+  const radius = (x, y) => (x - 23.5) ** 2 + (y - 23.5) ** 2;
+  const rgba = Buffer.alloc(48 * 48 * 4);
+  const expected = Buffer.alloc(rgba.length);
+  let removed = 0;
+  for (let y = 0; y < 48; y++) {
+    for (let x = 0; x < 48; x++) {
+      if (radius(x, y) > 23 ** 2) continue;
+      rgba.writeUInt32BE(base, pixel(x, y));
+      if (radius(x, y) <= 18.5 ** 2) expected.writeUInt32BE(base, pixel(x, y));
+      else removed++;
+    }
+  }
+  for (const [x, y, color] of [[24, 24, gold], [24, 2, gold], [0, 18, base]]) {
+    // The gold protrusion touches the base. The distant dot shares its color.
+    if (rgba.readUInt32BE(pixel(x, y)) === base && radius(x, y) > 18.5 ** 2) removed--;
+    rgba.writeUInt32BE(color, pixel(x, y));
+    expected.writeUInt32BE(color, pixel(x, y));
+  }
+  const source = modDir + "/before.png";
+  const bytes = encodePng({ width: 48, height: 48, rgba });
+  writeFileSync(join(root, source), bytes);
+  const options = { type: "zodiac_move", reference: "SKILL_EARTHSHAKER", palette: ["#423305", "#e47c32"] };
+  const before = await call({ ...options, action: "check", source });
+  const result = await call({ ...options, action: "process", source, name: "trimmed" });
+  assert.equal(result.ok, true);
+  const png = readFileSync(join(root, result.path));
+  const actual = decodePng(png).rgba;
+  assert.equal(actual.readUInt32BE(pixel(24, 2)), gold);
+  assert.equal(actual.readUInt32BE(pixel(0, 18)), base);
+  assert.equal(actual.readUInt32BE(pixel(12, 4)), 0, "a pixel of the oversized flat base should become transparent");
+  assert.deepEqual(actual, expected);
+  assert.equal(result.trimmedBasePixels, removed);
+  assert.equal(result.check.highlightCoveredPixels, 1, "the gold decoration may cover one blue-frame pixel");
+  assert.equal(before.check.highlightCoveredPixels, 300);
+  assert.deepEqual(readFileSync(join(root, source)), bytes);
+  const repeated = await call({ ...options, action: "process", source: result.path, name: "repeated" });
+  assert.equal(repeated.trimmedBasePixels, 0);
+  assert.deepEqual(readFileSync(join(root, repeated.path)), png);
+  assert.deepEqual(events, { posts: [], gets: 0, downloads: 0, confirms: 0 });
+});
+
 test("Zodiac Move sends the selected original, GPL swatch and true mask, then uses the first output", { skip: !nativeUnfake }, async (t) => {
   const { call, events, root } = fixture(t);
   const { references } = await call({ action: "refs", type: "zodiac_move" });
@@ -437,6 +483,49 @@ test("Zodiac Move sends the selected original, GPL swatch and true mask, then us
   assert.deepEqual(uploads[1], createPaletteSwatch(["#000000", "#e47c32"]));
   assert.equal(createHash("sha256").update(decodePng(uploads[2]).rgba).digest("hex"), "d445e2d4af62455ccd8a8e66187206e7cdcc6d068aa8e3a4113e55f660383226");
   assert(result.artifacts.includes(`${modDir}/.preview/static-art-cluster/clip-guide.png`));
+  assert.equal(events.downloads, 1);
+});
+
+test("Zodiac Move generation trims once, and retrieving a historical untrimmed task preserves its artifacts", { skip: !nativeUnfake }, async (t) => {
+  const { call, events, root } = fixture(t);
+  const rgba = Buffer.alloc(48 * 48 * 4);
+  for (let y = 0; y < 48; y++) {
+    for (let x = 0; x < 48; x++) {
+      if ((x - 23.5) ** 2 + (y - 23.5) ** 2 <= 23 ** 2) rgba.writeUInt32BE(0x423305ff, 4 * (y * 48 + x));
+    }
+  }
+  rgba.writeUInt32BE(0xe47c32ff, 4 * (24 * 48 + 24));
+  const untrimmed = encodePng({ width: 48, height: 48, rgba });
+  events.raw = prepareStaticReference(untrimmed, [1024, 1024]).png;
+  const palette = ["#423305", "#e47c32"];
+  const type = "zodiac_move";
+  const name = "historic-disk";
+  const task = await call({ action: "generate", type, name, reference: "SKILL_EARTHSHAKER", palette, prompt: "A bounded disk." });
+  assert.equal(task.ok, true);
+  assert(task.trimmedBasePixels > 0);
+  assert.equal(task.check.highlightCoveredPixels, 0);
+  const resume = () => call({ action: "generate", type, name, taskId: task.taskId });
+  assert.equal((await resume()).trimmedBasePixels, task.trimmedBasePixels);
+
+  const job = join(root, modDir, ".preview", "static-art-" + name);
+  const resultPath = join(job, "result.json");
+  const record = JSON.parse(readFileSync(resultPath, "utf8"));
+  const style = readFileSync(join(job, "style.png"));
+  record.check = checkStatic(untrimmed, { type, palette });
+  delete record.check.highlightCoveredPixels;
+  delete record.trimmedBasePixels;
+  const oldRecord = JSON.stringify(record, null, 2) + "\n";
+  writeFileSync(resultPath, oldRecord);
+  writeFileSync(join(root, task.path), untrimmed);
+  writeFileSync(join(root, task.preview), padComparison(untrimmed, style, record.previewScale));
+  writeFileSync(join(root, task.comparison), padComparison(untrimmed, style));
+  const old = await resume();
+  assert.equal(old.ok, true, old.code);
+  assert.equal(old.trimmedBasePixels, 0);
+  assert.equal(old.check.highlightCoveredPixels, 300);
+  assert.deepEqual(readFileSync(join(root, old.path)), untrimmed);
+  assert.equal(readFileSync(resultPath, "utf8"), oldRecord);
+  assert.equal(events.posts.length, 1);
   assert.equal(events.downloads, 1);
 });
 

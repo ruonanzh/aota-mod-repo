@@ -73,6 +73,10 @@ function render(result: StaticArtResult | Awaited<ReturnType<typeof runConceptAr
       if ("clippedPixels" in c && typeof c.clippedPixels === "number") {
         lines.push(`clippedPixels: ${c.clippedPixels}`);
       }
+      if (typeof c.highlightCoveredPixels === "number") lines.push(`highlightCoveredPixels: ${c.highlightCoveredPixels}`);
+      if ("trimmedBasePixels" in result && typeof result.trimmedBasePixels === "number") {
+        lines.push(`trimmedBasePixels: ${result.trimmedBasePixels}`);
+      }
       for (const error of c.errors) lines.push(`check: ${error}`);
       for (const observation of c.observations) lines.push(`observation: ${observation}`);
     }
@@ -124,7 +128,7 @@ export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Generate concepts, static artwork and battle pages. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
+    description: "Generate concepts, static artwork and battle pages. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims the part of an oversized flat base outside the trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
       type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("concept"), Type.Literal("zodiac_concept")]),

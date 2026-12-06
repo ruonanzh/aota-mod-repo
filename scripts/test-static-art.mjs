@@ -352,9 +352,23 @@ test("Zodiac Move validation measures the normal button mask without clipping th
   assert.match(invalid.errors.join(" "), /alpha must be binary/);
   const counts = { SKILL_HEAVENS_SPEAR: 142, SKILL_CLUSTER_BOMB: 127, SKILL_EARTHSHAKER: 119 };
   for (const { id, path } of await listStaticReferences(root, "zodiac_move")) {
-    const check = checkStatic(await readFile(resolve(root, path)), { type: "zodiac_move" });
+    const original = await readFile(resolve(root, path));
+    const check = checkStatic(original, { type: "zodiac_move" });
     assert.equal(check.clippedPixels, counts[id], id);
     assert.equal(check.ok, true, check.errors.join(" "));
+    const processed = await processStatic({ source: original, type: "zodiac_move" });
+    assert.equal(processed.trimmedBasePixels, 0, id);
+    assert.deepEqual(decodePng(processed.png).rgba, decodePng(original).rgba, id);
+  }
+
+  const ambiguous = [
+    image(48, 48, (x, y) => x >= 2 && x <= 45 && y >= 2 && y <= 45 ? orange : clear),
+    image(48, 48, (x, y) => (x - 23.5) ** 2 + (y - 23.5) ** 2 <= 23 ** 2 ? orange : clear),
+  ];
+  for (const icon of ambiguous) {
+    const unchanged = await processStatic({ source: encodeGridPng(icon), type: "zodiac_move" });
+    assert.equal(unchanged.trimmedBasePixels, 0);
+    assert.deepEqual(decodePng(unchanged.png).rgba, icon.rgba);
   }
 });
 

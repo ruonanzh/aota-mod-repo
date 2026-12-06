@@ -105,9 +105,10 @@ Run the check on the first PNG at `path`. Use the actual path returned for the i
 3. Render a working card with `--draft` using the command below. Open `design-card.draft.modpage.html` and review it.
 4. Compare both normal game buttons at native size and with nearest-neighbor enlargement.
 5. Read `clippedPixels` as a measurement. Check whether the mask hides a feature needed to read the Move.
-6. Record each visual concern and its proposed correction before delivering the card.
+6. Read `highlightCoveredPixels`. Compare the blue frame while you hover over and select the icon in game.
+7. Record each visual concern and its proposed correction before delivering the card.
 
-Original icons can extend past the button mask. Judge the action and subject from the mounted preview. Use the complete first PNG for delivery.
+The tool trims oversized flat bases. Original icons can extend past the button mask. Deliver the first PNG from the tool.
 
 ## Deliver the PNG and design card
 
@@ -133,7 +134,7 @@ Example chat pair. Use the actual workspace-relative paths for both artifacts.
 
 If processing produced only a raw image, show it and explain what blocked the finished PNG.
 
-For an approved local correction, call `action=process` with a fresh `name` and the raw PNG as `source`. Keep the same `type`, original `reference` and `palette`. Pass the approved crop or background key when needed. Check and deliver the new result with a new card. If the source is an edited copy, pass the original Meshy PNG to the renderer with `--raw`.
+For an approved local correction, call `action=process` with a fresh `name` and the raw PNG as `source`. To trim only the base of an existing Move icon, pass the finished 48 × 48 PNG as the source. Keep the same `type`, original `reference` and `palette`. Pass the approved crop or background key when needed. Check and deliver the new result with a new card. If the source is an edited copy, pass the original Meshy PNG to the renderer with `--raw`.
 
 ## Bind the icon
 

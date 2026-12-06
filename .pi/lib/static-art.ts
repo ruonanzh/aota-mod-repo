@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { addOutline, type Rgb } from "../../tools/art-portrait/outline.ts";
 import { checkDimensions, decodePng, encodePng, readPngSize, type PngImage } from "./art-png.ts";
 import { clippedScrollPixels } from "./scroll-ui.ts";
-import { clippedZodiacMovePixels } from "./zodiac-move-ui.ts";
+import { clippedZodiacMovePixels, coveredZodiacMoveHighlightPixels, trimZodiacMoveBase } from "./zodiac-move-ui.ts";
 import { unfakePixels, unfakeVisiblePalette } from "./art-unfake.ts";
 
 export type ArtSize = readonly [width: number, height: number];
@@ -203,6 +203,7 @@ export interface StaticCheck {
   colorCount: number;
   paletteMismatches: number;
   clippedPixels?: number;
+  highlightCoveredPixels?: number;
   alpha: { opaque: number; transparent: number; partial: number; transparentCorners: number };
   bounds: ArtCrop | null;
 }
@@ -266,7 +267,8 @@ function measure(image: PngImage, options: StaticCheckOptions): StaticCheck {
   if (!correctSize) errors.push(`Expected ${spec.size.join("x")} px, received ${size.join("x")} px.`);
   let clippedPixels: number | undefined;
   if (correctSize && type === "scroll") clippedPixels = clippedScrollPixels(image);
-  if (correctSize && type === "zodiac_move") clippedPixels = clippedZodiacMovePixels(image);
+  const isZodiacMove = correctSize && type === "zodiac_move";
+  if (isZodiacMove) clippedPixels = clippedZodiacMovePixels(image);
   if (colorCount === 0) errors.push("The image has no visible pixels.");
   if (spec.alpha === "opaque" && alpha.opaque !== width * height) errors.push("The image must be completely opaque.");
   if (spec.alpha === "transparent" && alpha.transparent === 0) errors.push("The image needs a transparent background.");
@@ -290,7 +292,12 @@ function measure(image: PngImage, options: StaticCheckOptions): StaticCheck {
   }
   if (paletteMismatches) errors.push(`${paletteMismatches} visible color(s) outside the palette: ${unexpected.join(", ")}.`);
   const bounds: ArtCrop | null = right < 0 ? null : [left, top, right - left + 1, bottom - top + 1];
-  return { ok: errors.length === 0, errors, observations, size, colors: colors.sort(), colorCount, paletteMismatches, ...(clippedPixels === undefined ? {} : { clippedPixels }), alpha, bounds };
+  return {
+    ok: errors.length === 0, errors, observations, size, colors: colors.sort(), colorCount, paletteMismatches,
+    ...(clippedPixels === undefined ? {} : { clippedPixels }),
+    ...(isZodiacMove ? { highlightCoveredPixels: coveredZodiacMoveHighlightPixels(image) } : {}),
+    alpha, bounds,
+  };
 }
 
 export function checkStatic(source: Buffer, options: StaticCheckOptions): StaticCheck {
@@ -433,7 +440,23 @@ interface ProcessStaticOptions extends StaticCheckOptions {
   geometry?: StaticGeometry;
   scale?: number;
   exportPortraitPalette?: boolean;
+  recordedZodiacMove?: Buffer;
   signal?: AbortSignal;
+}
+
+function finishStaticPixels(
+  image: PngImage, options: StaticCheckOptions, recordedZodiacMove?: Buffer, check = measure(image, options),
+) {
+  if (options.type !== "zodiac_move") return { png: encodePng(image), check };
+  if (check.ok) {
+    const trim = trimZodiacMoveBase(image);
+    if (trim.removed > 0) {
+      // A paid task that already published the untrimmed asset must remain retrievable.
+      if (recordedZodiacMove?.equals(encodePng(image))) return { png: recordedZodiacMove, check, trimmedBasePixels: 0 };
+      return { png: encodePng(trim.image), check: measure(trim.image, options), trimmedBasePixels: trim.removed };
+    }
+  }
+  return { png: encodePng(image), check, trimmedBasePixels: 0 };
 }
 
 export async function processStatic(options: ProcessStaticOptions) {
@@ -478,23 +501,22 @@ export async function processStatic(options: ProcessStaticOptions) {
     if (colors.length > 0) image = await unfakePixels(image, 1, colors, signal);
     cleanAlpha(image, false);
     const check = measure(image, { ...checkOptions, palette: colors.length ? colors : undefined });
-    return { png: encodePng(image), check, mapping, rawReference, portraitPalette: palette ?? check.colors };
+    return { png: encodePng(image), check, mapping, rawReference, portraitPalette: palette ?? check.colors, trimmedBasePixels: undefined };
   }
   if (scale === 1 && !geometry && !options.crop && !chromaKey) {
     const ready = measure(image, checkOptions);
-    if (ready.ok) return { png: encodePng(image), check: ready, mapping, rawReference };
+    if (ready.ok) return { ...finishStaticPixels(image, checkOptions, options.recordedZodiacMove, ready), mapping, rawReference };
   }
   const binary = spec.alpha !== "opaque" && type !== "champion_portrait";
   cleanAlpha(image, binary, isBackground);
   if (spec.alpha === "opaque" && palette) compositeOver(image, rgb(palette[0]));
   const before = scale === 1 ? measure(image, checkOptions) : undefined;
-  if (before?.ok) return { png: encodePng(image), check: before, mapping, rawReference };
+  if (before?.ok) return { ...finishStaticPixels(image, checkOptions, options.recordedZodiacMove, before), mapping, rawReference };
   const needsPalette = palette && (!before || before.paletteMismatches > 0);
   const reserveOutline = type.endsWith("_symbol") && before && needsPalette &&
     measure(image, { ...checkOptions, palette: undefined }).ok ? outline : undefined;
   image = await unfakePixels(image, scale, needsPalette ? palette : undefined, signal, reserveOutline);
   cleanAlpha(image, binary);
   if (outline) image = addOutline(image, rgb(outline), type === "scroll").image;
-  const check = measure(image, checkOptions);
-  return { png: encodePng(image), check, mapping, rawReference };
+  return { ...finishStaticPixels(image, checkOptions, options.recordedZodiacMove), mapping, rawReference };
 }
