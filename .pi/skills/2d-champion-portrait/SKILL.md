@@ -68,7 +68,7 @@ Draw a waist-up game pixel-art portrait. Match the pixel scale of image 1. Group
 
 The tool sends `aspect_ratio: "3:4"` and `background: "opaque"`. Inspect the returned dimensions, transparent space and right-facing three-quarter pose. Use the light and dark background check below before presenting the concept for approval.
 
-**Description only, with Bastion selected for the knight's plate armor**
+**Example call — description only.** Replace the sample subject with the player’s description and choose a matching `styleRef`.
 
 ```json
 {
@@ -81,7 +81,7 @@ The tool sends `aspect_ratio: "3:4"` and `background: "opaque"`. Inspect the ret
 }
 ```
 
-**Description and player reference**
+**Example call — description and player reference.** Describe what to keep from the player’s image and what to change. Choose a matching `styleRef` and pass the player’s image as `playerRef`.
 
 ```json
 {
