@@ -2,7 +2,7 @@
   "apiVersion": 1,
   "id": "aota_mod_page",
   "name": "Attack of the Astrals mod page",
-  "match": ["your_mods/*/.preview/*.modpage.html", "your_mods/*/.preview/static-art-*/design-card.modpage.html"],
+  "match": ["your_mods/*/**.modpage.html"],
   "entry": "index.html",
   "mode": "edit",
   "description": "Show a generated mod page, collect player comments and choices, and save them."
