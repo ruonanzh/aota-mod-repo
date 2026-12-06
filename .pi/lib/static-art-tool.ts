@@ -252,7 +252,7 @@ export async function runStaticArtTool(
     } else {
       palette = params.palette;
     }
-    const suggestedChromaKey = spec.background === "transparent" ? selectStaticChromaKey(palette) : undefined;
+    const suggestedChromaKey = spec.alpha !== "opaque" ? selectStaticChromaKey(palette) : undefined;
     return { action: "refs", ok: true, type: params.type, spec, references, suggestedChromaKey };
   }
   const workspace = realpathSync(ctx.cwd);

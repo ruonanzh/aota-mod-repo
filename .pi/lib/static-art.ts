@@ -38,7 +38,7 @@ export function getStaticSpec(type: StaticArtType, size: ArtSize = slots[type].s
   return {
     size, canvas,
     aspectRatio: portrait ? "3:4" as const : "1:1" as const,
-    background: slot.alpha === "opaque" ? "opaque" as const : "transparent" as const,
+    background: type === "champion_move" || slot.alpha === "opaque" ? "opaque" as const : "transparent" as const,
     needsStyleReference: slot.needsStyleReference,
     alpha: slot.alpha,
   };

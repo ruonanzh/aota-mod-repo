@@ -271,3 +271,16 @@ test("a local portrait uses a supplied GPL and rejects fractional crops before w
   assert.match(exported, /\b10\s+20\s+30\b/);
   assert.match(exported, /\b80\s+90\s+100\b/);
 });
+
+test("champion Move generation requests opaque while the delivered icon still needs transparent space", async (t) => {
+  const { call, events } = fixture(t);
+  events.raw = opaqueSquare;
+  const result = await call({
+    action: "generate", type: "champion_move", name: "shield",
+    reference: "SKILL_BASTION_SKILL", palette: ["#ffffff"], prompt: "Raise the shield.",
+  });
+  assert.equal(events.posts[0].body.background, "opaque");
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "CHECK_FAILED");
+  assert.equal(result.check.alpha.transparent, 0);
+});
