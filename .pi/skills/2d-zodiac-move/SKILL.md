@@ -7,7 +7,36 @@ description: Create or check Zodiac Move icons using a shared Zodiac palette and
 
 Use this skill when the player requests new Zodiac Move artwork. For a specification question, give `GameSkill.icon_48x48`, 48 × 48 pixels and a matching original sample. For a mod change, follow [mod-creator](../mod-creator/SKILL.md) and work in the bound mod directory. See [Zodiac Move rules and artwork](../../../docs/zodiacs.md).
 
+## Deliver one icon at a time
+
+For a set, complete this cycle before calling a tool to generate or process the next icon.
+
+1. Run `action=check` on the first unfake PNG at the returned `path`.
+2. Review that exact PNG and list any suggested changes before rendering its delivery card.
+3. Open the card and check that all suggestions appear in the yellow suggestions section.
+4. Put the inline image and card link in your next message before any further tool call.
+5. For the last icon, send the pair in your final reply.
+
+Use the Markdown supplied by the extension and follow [the chat image and card format](../how-to-speak/SKILL.md#general-rules). If a check fails, show the current result and explain the failure. If you suggest a visual change, show the current PNG with the suggestion on its card. Wait for the player to approve any revision. Keep the first result. Use a fresh preview name for an approved revision.
+
+## Fill in the examples
+
+Replace every value in angle brackets before calling a tool. Use workspace-relative paths.
+
+| Placeholder | Value |
+| --- | --- |
+| `your_mods/<mod_directory_name>` | The bound mod directory |
+| `<move_preview_name>` | A fresh preview name |
+| `<selected_zodiac_move_id>` | The original ID selected from the `zodiac_move` references |
+| `<palette_gpl>` | The approved Zodiac portrait call's `palettePath` |
+| `<finished_move_png>` | The checked PNG at the generation call's `path` |
+| `<move_name>`, `<gameplay_effect>` | The Move's name and effect in the player's language |
+| `<card_language>` | `en` for English or `zh` for Chinese |
+| `<suggested_change>` | One proposed change in the player's language |
+
 ## Select the references
+
+Reuse a suitable original icon for gameplay tests. Generate new art when the player requests it.
 
 1. Record the Move's in-game name, role, gameplay effect and requested visual subject.
 2. Open the approved Zodiac concept locally. Use the shared `palette.gpl` from [Zodiac portrait](../2d-zodiac-portrait/SKILL.md).
@@ -45,16 +74,16 @@ The tool sends `aspect_ratio: "1:1"` and `background: "opaque"`. The finished ic
 
 ## Generate and check one icon
 
-Example call. Replace the subject, original ID and preview name. Use the actual bound mod directory and approved palette path. Omit `playerRef`.
+**Example call for Crescent Ward.** Replace the subject and placeholders. Join the subject and fixed prompt with a blank line. Omit `playerRef`.
 
 ```json
 {
   "action": "generate",
   "type": "zodiac_move",
-  "modDir": "your_mods/dusk_moth",
-  "name": "crescent_ward_v1",
-  "reference": "SKILL_HEAVENS_SPEAR",
-  "palette": "your_mods/dusk_moth/.preview/static-art-dusk_moth_portrait_v1/palette.gpl",
+  "modDir": "your_mods/<mod_directory_name>",
+  "name": "<move_preview_name>",
+  "reference": "<selected_zodiac_move_id>",
+  "palette": "<palette_gpl>",
   "prompt": "Draw a pixel-art icon for Crescent Ward. Show two violet moth wings folded around a silver crescent.\n\nMatch the framing, pixel scale and shading of image 1. Use the palette in image 2. Use large shapes, broad shadows and sparse highlights. Keep the main shape inside image 3's button mask. Paint solid forms and their shadows with opaque colors."
 }
 ```
@@ -65,9 +94,9 @@ Run the check on the first PNG at `path`. Use the actual path returned for the i
 {
   "action": "check",
   "type": "zodiac_move",
-  "modDir": "your_mods/dusk_moth",
-  "source": "your_mods/dusk_moth/.preview/static-art-crescent_ward_v1/asset.png",
-  "palette": "your_mods/dusk_moth/.preview/static-art-dusk_moth_portrait_v1/palette.gpl"
+  "modDir": "your_mods/<mod_directory_name>",
+  "source": "<finished_move_png>",
+  "palette": "<palette_gpl>"
 }
 ```
 
@@ -82,28 +111,25 @@ Original icons can extend past the button mask. Judge the action and subject fro
 
 ## Deliver the PNG and design card
 
-Run the renderer from the workspace root. Pass the preview directory containing the checked `asset.png`. Use the Move's in-game name, effect and the player's language. Use `--lang en` for English or `--lang zh` for Chinese. When rendering the delivery card, omit `--draft`. If the review identifies concerns, add one `--suggestion "<suggested change>"` for each one.
+Run the renderer from the workspace root. Pass the preview directory containing the checked `asset.png`. Use the Move's in-game name, effect and the player's language. Use `--lang en` for English or `--lang zh` for Chinese. When rendering the delivery card, omit `--draft`. If the review identifies concerns, add one `--suggestion "<suggested_change>"` for each one. The player can select a suggestion in Mod Page Editor and send a comment.
 
-Example command for the first Crescent Ward icon. Replace the example values with the player's Move and the measured concern.
+Example delivery card command. Replace the placeholders with the values for this Move.
 
 ```sh
-node tools/art-card/render.mjs --job "your_mods/dusk_moth/.preview/static-art-crescent_ward_v1" --name "Crescent Ward" --effect "Give an adjacent ally Protect." --lang en --suggestion "Move the crescent inward so its upper tip stays visible in the game button."
+node tools/art-card/render.mjs --job "your_mods/<mod_directory_name>/.preview/static-art-<move_preview_name>" --name "<move_name>" --effect "<gameplay_effect>" --lang "<card_language>"
 ```
 
 1. Open `design-card.modpage.html`. Check the raw image, shared palette, name, effect and both complete icons.
 2. Check both game-button previews at native size and enlarged. Confirm each proposed change appears in the yellow suggestions section.
-3. Show the exact checked PNG inline and link its card in the same chat message.
-4. For a set, deliver this pair before calling a tool for the next icon.
+3. Deliver the checked PNG and card together before starting another icon.
 
 Example chat pair. Use the actual workspace-relative paths for both artifacts.
 
 ```md
-![Crescent Ward icon](your_mods/dusk_moth/.preview/static-art-crescent_ward_v1/asset.png)
+![<move_name> icon](your_mods/<mod_directory_name>/.preview/static-art-<move_preview_name>/asset.png)
 
-[Open the Crescent Ward design card](your_mods/dusk_moth/.preview/static-art-crescent_ward_v1/design-card.modpage.html)
+[Open the <move_name> design card](your_mods/<mod_directory_name>/.preview/static-art-<move_preview_name>/design-card.modpage.html)
 ```
-
-If a check fails, show the current result and explain the failed check. If you identify a visual concern, show the current PNG with its suggested correction on the card. Wait for the player's approval before editing, reprocessing or regenerating it. Keep the first output for comparison.
 
 If processing produced only a raw image, show it and explain what blocked the finished PNG.
 

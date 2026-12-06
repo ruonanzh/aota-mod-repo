@@ -74,7 +74,7 @@ Draw a waist-up game pixel-art portrait. Match the pixel scale of image 1. Group
 
 The tool sends `aspect_ratio: "3:4"` and `background: "opaque"`. Inspect the returned dimensions, transparent space and right-facing three-quarter pose. Use the light and dark background check below before presenting the concept for approval.
 
-**Example call — description only.** Replace the sample subject with the player’s description and choose a matching `styleRef`.
+**Example call — description only.** Replace the sample subject with the player’s description. Set `styleRef` to the ID you select from the original portrait index.
 
 ```json
 {
@@ -82,7 +82,7 @@ The tool sends `aspect_ratio: "3:4"` and `background: "opaque"`. Inspect the ret
   "type": "concept",
   "modDir": "your_mods/<mod_directory_name>",
   "name": "<concept_preview_name>",
-  "styleRef": "bastion",
+  "styleRef": "<selected_champion_id>",
   "prompt": "A young harbor knight with short chestnut hair, light gray steel armor, a sea-blue cloak, a brass lighthouse badge and a small square shield. Draw a waist-up game pixel-art portrait. Match the pixel scale of image 1. Group light and shadow into a few broad, connected shapes. Use small highlights sparingly. Use the character design and colors described above. Turn the face and torso three-quarters toward screen right. Keep the head and signature equipment inside the portrait area. Paint the champion’s solid forms with opaque colors, including their shadows."
 }
 ```
