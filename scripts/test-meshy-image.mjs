@@ -66,6 +66,23 @@ test("uses existing credit confirmation rules and respects cancellation in the d
   assert.equal(confirms, 1);
 });
 
+test("sends Meshy image consent through the structured desktop confirmation", async () => {
+  const requests = [];
+  const ctx = { hasUI: true, ui: {
+    supportsAssetCreditsConfirmation: true,
+    confirm: async () => assert.fail("Desktop should use structured confirmation"),
+    confirmLocalized: async (title, message, localization) => {
+      requests.push({ title, message, localization });
+      return false;
+    },
+  } };
+  assert.equal(await askMeshyPermission(ctx, { confirmBeforeUse: true }, approvedText), false);
+  assert.deepEqual(requests, [{
+    ...approvedText,
+    localization: { id: "asset.credits", provider: "meshy", operation: "image" },
+  }]);
+});
+
 test("submits exact v2 requests and awaits the task receipt before polling", async () => {
   for (const refs of [[], ["https://content.example.test/ref.png", "data:image/png;base64,YQ=="]]) {
     const requests = [];

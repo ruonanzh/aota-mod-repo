@@ -21,6 +21,16 @@ interface CredentialSource {
 
 type TripoOperation = "image" | "model";
 
+type AssetCreditTarget =
+  | { provider: "tripo"; operation: TripoOperation }
+  | { provider: "meshy"; operation: "image" };
+
+type CreditLocalization =
+  | ({ id: "asset.credits" } & AssetCreditTarget)
+  | { id: "tripo.credits"; operation: TripoOperation };
+
+type ConfirmationOptions = { title: string; message: string; signal?: AbortSignal };
+
 interface ConfirmationContext {
   hasUI: boolean;
   signal?: AbortSignal;
@@ -30,10 +40,11 @@ interface ConfirmationContext {
       message: string,
       options?: { signal?: AbortSignal; timeout?: number },
     ): Promise<boolean>;
+    supportsAssetCreditsConfirmation?: true;
     confirmLocalized?(
       title: string,
       message: string,
-      localization: { id: "tripo.credits"; operation: TripoOperation },
+      localization: CreditLocalization,
       options?: { signal?: AbortSignal; timeout?: number },
     ): Promise<boolean>;
   };
@@ -89,15 +100,21 @@ export async function getTripoConfig(
 }
 
 /** Call before a paid operation. The caller decides which operations require permission. */
-export async function askTripoPermission(
+export function askTripoPermission(
   ctx: ConfirmationContext,
   settings: Pick<TripoSettings, "confirmBeforeUse">,
-  options: {
-    message: string;
-    title?: string;
-    signal?: AbortSignal;
-    operation?: TripoOperation;
-  },
+  options: Omit<ConfirmationOptions, "title"> & { title?: string; operation?: TripoOperation },
+): Promise<boolean> {
+  const { title = "Use Tripo API credits?", operation, ...dialog } = options;
+  const target = operation === undefined ? undefined : { provider: "tripo" as const, operation };
+  return askAssetPermission(ctx, settings, { title, ...dialog }, target);
+}
+
+export async function askAssetPermission(
+  ctx: ConfirmationContext,
+  settings: Pick<TripoSettings, "confirmBeforeUse">,
+  options: ConfirmationOptions,
+  target?: AssetCreditTarget,
 ): Promise<boolean> {
   const signals = [ctx.signal, options.signal].filter(
     (signal): signal is AbortSignal => signal !== undefined,
@@ -106,22 +123,21 @@ export async function askTripoPermission(
   if (signal?.aborted) return false;
   if (settings.confirmBeforeUse === false) return true;
   if (!ctx.hasUI) return false;
-  const title = options.title ?? "Use Tripo API credits?";
+  const { title, message } = options;
   const dialogOptions = {
     signal,
     timeout: 120_000,
   };
-  const localized = ctx.ui.confirmLocalized;
+  let localization: CreditLocalization | undefined;
+  if (target && ctx.ui.supportsAssetCreditsConfirmation) {
+    localization = { id: "asset.credits", ...target };
+  } else if (target?.provider === "tripo") {
+    localization = { id: "tripo.credits", operation: target.operation };
+  }
   const confirmed = await (
-    options.operation !== undefined && localized
-      ? localized.call(
-          ctx.ui,
-          title,
-          options.message,
-          { id: "tripo.credits", operation: options.operation },
-          dialogOptions,
-        )
-      : ctx.ui.confirm(title, options.message, dialogOptions)
+    localization && ctx.ui.confirmLocalized
+      ? ctx.ui.confirmLocalized(title, message, localization, dialogOptions)
+      : ctx.ui.confirm(title, message, dialogOptions)
   );
   return confirmed === true && !signal?.aborted;
 }
