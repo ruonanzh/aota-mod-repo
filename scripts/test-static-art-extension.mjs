@@ -304,3 +304,55 @@ test("Scroll references label champion, conditional champion and common entries 
     assert.match(result.content[0].text, new RegExp("reference: " + id + " [^\\n]*pool=" + pool));
   }
 });
+
+test("the agent sees clipped pixels as a measurement alongside independent Scroll validation errors", async t => {
+  const { call, cwd, modDir } = conceptFixture(t);
+  const ref = new URL("../reference/art-samples/scroll-champion/spell_aegis.png", import.meta.url);
+  const source = modDir + "/scroll.png";
+  writeFileSync(join(cwd, source), readFileSync(ref));
+  const check = options => call({ type: "scroll", action: "check", source, ...options });
+  const valid = await check({});
+  assert(valid.details.ok);
+  assert.match(valid.content[0].text, /^PASS: check/);
+  assert.match(valid.content[0].text, /clippedPixels: 8/);
+  assert.doesNotMatch(valid.content[0].text, /NEXT:|padding/);
+  const invalid = await check({ palette: ["#ffffff"] });
+  assert(!invalid.details.ok);
+  assert.match(invalid.content[0].text, /outside the palette/);
+  assert.match(invalid.content[0].text, /clippedPixels: 8/);
+  assert.match(invalid.content[0].text, /NEXT: Check the input image, palette, and reported dimensions/);
+});
+
+test("each finished design card supplies the owning assistant with the Markdown pair at its rendering turn", async t => {
+  const { cwd, ctx, modDir } = conceptFixture(t);
+  const hooks = {}, delivered = [];
+  let tool;
+  register({
+    registerTool: value => { tool = value; },
+    on: (name, handler) => { hooks[name] = handler; },
+    sendMessage: (message, options) => { delivered.push(message); assert.equal(options.triggerTurn, false); },
+  });
+  const source = modDir + "/original.png";
+  writeFileSync(join(cwd, source), readFileSync(new URL("../reference/art-samples/scroll-champion/spell_guard.png", import.meta.url)));
+  ctx.sessionManager.getSessionId = () => "current";
+  const turnEnd = (context = ctx) => hooks.turn_end({ message: { content: [] } }, context);
+  for (const [i, name] of ["star-veil", "compass"].entries()) {
+    const job = modDir + "/.preview/static-art-" + name;
+    const result = await tool.execute("process", { type: "scroll", action: "process", modDir, name, source }, undefined, undefined, ctx);
+    assert(result.details.ok);
+    await turnEnd();
+    assert.equal(delivered.length, i);
+    writeFileSync(join(cwd, job, "design-card.modpage.html"), '<!doctype html><html lang="zh-CN"><title>图标 [A]</title>');
+    await turnEnd({ ...ctx, sessionManager: { ...ctx.sessionManager, getSessionId: () => "other" } });
+    assert.equal(delivered.length, i);
+    await turnEnd();
+    await turnEnd();
+    assert.equal(delivered.length, i + 1);
+    assert.equal(delivered[i].display, false);
+    assert(delivered[i].content.includes("before its tool calls"));
+    assert(delivered[i].content.includes("!["));
+    assert(delivered[i].content.includes("](" + job + "/asset.png)"));
+    assert(delivered[i].content.includes("](" + job + "/design-card.modpage.html)"));
+    assert(delivered[i].content.includes("\\[A\\]"));
+  }
+});

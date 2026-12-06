@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { addOutline, type Rgb } from "../../tools/art-portrait/outline.ts";
 import { checkDimensions, decodePng, encodePng, readPngSize, type PngImage } from "./art-png.ts";
-import { clippedScrollPixels, scrollClipError } from "./scroll-ui.ts";
+import { clippedScrollPixels } from "./scroll-ui.ts";
 import { unfakePixels, unfakeVisiblePalette } from "./art-unfake.ts";
 
 export type ArtSize = readonly [width: number, height: number];
@@ -263,7 +263,6 @@ function measure(image: PngImage, options: StaticCheckOptions): StaticCheck {
   const correctSize = sameSize(size, spec.size);
   if (!correctSize) errors.push(`Expected ${spec.size.join("x")} px, received ${size.join("x")} px.`);
   const clippedPixels = type === "scroll" && correctSize ? clippedScrollPixels(image) : undefined;
-  if (clippedPixels) errors.push(scrollClipError(clippedPixels));
   if (colorCount === 0) errors.push("The image has no visible pixels.");
   if (spec.alpha === "opaque" && alpha.opaque !== width * height) errors.push("The image must be completely opaque.");
   if (spec.alpha === "transparent" && alpha.transparent === 0) errors.push("The image needs a transparent background.");

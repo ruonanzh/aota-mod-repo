@@ -1,6 +1,6 @@
 import { realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { scrollClipError, scrollMaskPng } from "./scroll-ui.ts";
+import { scrollMaskPng } from "./scroll-ui.ts";
 import { writeGpl } from "./art-gpl.ts";
 import { MAX_IMAGE_PIXELS, readPngSize } from "./art-png.ts";
 import {
@@ -186,16 +186,19 @@ async function finishAsset(
   };
 }
 
-// Older completed jobs have immutable result files that predate the Scroll mask.
+// Historical immutable results either omit the mask count or treat clipping as the first check error.
 function publishResult(workspace: string, path: string, record: { check: StaticCheck; taskId?: string }) {
   const serialize = (value: object) => Buffer.from(JSON.stringify(value, null, 2) + "\n");
   const { clippedPixels, ...previousCheck } = record.check;
   if (record.taskId && clippedPixels !== undefined) {
     const saved = readChecked(workspace, path, MAX_METADATA_BYTES);
     if (saved) {
-      previousCheck.errors = previousCheck.errors.filter(error => error !== scrollClipError(clippedPixels));
-      previousCheck.ok = previousCheck.errors.length === 0;
       if (saved.equals(serialize({ ...record, check: previousCheck }))) return;
+      if (clippedPixels > 0) {
+        const errors = [`The Scroll button clips ${clippedPixels} visible pixel(s).`, ...record.check.errors];
+        const oldCheck = { ...record.check, ok: false, errors };
+        if (saved.equals(serialize({ ...record, check: oldCheck }))) return;
+      }
     }
   }
   publish(workspace, path, serialize(record));

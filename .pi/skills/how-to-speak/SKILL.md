@@ -15,6 +15,17 @@ Use these rules for every reply in the Attack of the Astrals mod workspace.
 4. **Use plain words.** Explain the game result without tool names or abbreviations.
 5. **Give paths only when needed.** Use workspace-relative paths inside the workspace and absolute paths outside it.
 6. When you show a picture to the player, put the picture directly in your chat reply. Use Markdown image syntax, for example `![Preview](your_mods/my_mod/.preview/preview.png)`. Use the actual path to the image, relative to the session’s working directory.
+7. Link each design card in the same chat message as its image. Use its actual workspace-relative path.
+
+Example reply for one finished icon. Replace both paths and labels with those of the current icon.
+
+```md
+![星辉护盾成品](your_mods/star_chart_resonance/.preview/static-art-starlight_ward/asset.png)
+
+[打开星辉护盾设计卡](your_mods/star_chart_resonance/.preview/static-art-starlight_ward/design-card.modpage.html)
+```
+
+Keep the full path from `your_mods/` in each target, including the mod name and preview directory. Check that both targets exist from the session’s working directory. Omit duplicate filename lists.
 
 ## Say the game, not the files
 

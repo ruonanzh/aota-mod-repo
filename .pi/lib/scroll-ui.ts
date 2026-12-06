@@ -18,10 +18,6 @@ function alignedMask(icon: PngImage): PngImage {
   return mask ??= decodePng(scrollMaskPng());
 }
 
-export function scrollClipError(count: number): string {
-  return `The Scroll button clips ${count} visible pixel(s).`;
-}
-
 export function clippedScrollPixels(icon: PngImage): number {
   const clip = alignedMask(icon);
   let clipped = 0;

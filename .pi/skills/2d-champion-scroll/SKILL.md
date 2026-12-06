@@ -7,6 +7,19 @@ description: Create, reuse or check champion and common Scroll icons for Attack 
 
 Use the champion workflow for a champion’s default or conditional Scroll. Use the common workflow for a Scroll in the common pool. For a specification question, give the slot, size and a matching original sample. For a mod change, follow [mod-creator](../mod-creator/SKILL.md) and work in the bound mod directory.
 
+## Deliver one icon at a time
+
+For a set, complete this cycle for one icon before calling any tool to generate or process the next icon.
+
+1. Generate or process one PNG and check it.
+2. Render and open its design card. The extension supplies the Markdown for this icon.
+3. Put the inline image and card link in the text of your next assistant message, before any tool calls.
+4. In that same message, call the tool for the next icon if one remains. For the last icon, send the pair in your final reply.
+
+Use [the chat image and card format](../how-to-speak/SKILL.md#general-rules).
+
+Repeat this cycle for each completed revision.
+
 ## Plan the Scrolls
 
 Record each Scroll's name, effect, power level and source. Choose one emblem that conveys the requested effect.
@@ -15,7 +28,7 @@ If the player requests a complete new champion pool without a count, start the p
 
 ## Set the icon specification
 
-Make one icon at a time unless the player requests a set. Each generation uses `aspect_ratio: "1:1"` and `background: "opaque"`. Use workspace-relative paths in the bound mod.
+Each generation uses `aspect_ratio: "1:1"` and `background: "opaque"`. Use workspace-relative paths in the bound mod.
 
 | Deliverable | Specification |
 | --- | --- |
@@ -141,9 +154,9 @@ Example common check call. Use the finished PNG.
 
 1. Check the reported size, visible pixels and four transparent corners. For champion Scrolls, also check the palette. Require `alpha.partial` to equal zero.
 2. Compare the raw image, finished icon and selected original. View both icons at native size on light and dark backgrounds.
-3. Require `clippedPixels` to equal zero. Check that the whole emblem reads on the original Scroll base at native size.
+3. Read `clippedPixels` and inspect the emblem on the original Scroll base at native size. Edge pixels may extend outside the mask.
 4. Inspect an integer nearest-neighbor enlargement for broken edges, stray pixels, unrequested decorative effects or baked-in UI elements.
-5. If the mask clips the emblem, add transparent padding around the raw artwork. Process it with unfake under a fresh name and check again. Preserve the whole emblem.
+5. If clipping obscures the requested design, show the mounted preview and explain what is hidden. If a reframed version is needed, use the saved raw artwork.
 
 ## Deliver the design card
 
@@ -159,6 +172,6 @@ node tools/art-card/render.mjs --job "<preview_directory>" --name "<scroll_name>
 
 If you processed an edited copy of the raw image, add `--raw "<original_meshy_png>"`.
 
-Open `design-card.modpage.html`. Check that the card shows the raw Meshy image, the selected original and the finished 48 × 48 PNG. Compare the new and original icons on the same 54 × 54 game Scroll base at native size and integer zoom. Check the clipping count. The champion card shows the approved palette. The common card shows the colors used in the finished PNG. Deliver a link to the finished PNG and a link to the card for each distinct illustration. If a visual check is pending, deliver both links and identify the issue before another generation.
+Open `design-card.modpage.html`. Check that the card shows the raw Meshy image, the selected original and the finished 48 × 48 PNG. Compare the new and original icons on the same 54 × 54 game Scroll base at native size and integer zoom. Check the clipping count. The champion card shows the approved palette. The common card shows the colors used in the finished PNG. If a visual check is pending, show the image and card and identify the issue before another generation.
 
 If the player requests integration, bind the checked PNG to `GameSpell.icon_48x48`. Follow [package and bind a PNG](../2d-art/SKILL.md#package-and-bind-a-png). Run `validate_mod` and the isolated game test. Check the intended Scroll button or reward card, its level badge and an unaffected Scroll. Confirm a shared icon loads for each intended variant.

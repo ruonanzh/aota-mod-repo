@@ -1,4 +1,5 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { registerIconChatDelivery } from "../lib/icon-chat-delivery.ts";
 import { Type } from "typebox";
 import { runConceptArtTool } from "../lib/concept-art-tool.ts";
 import { STATIC_ART_TYPES } from "../lib/static-art.ts";
@@ -51,7 +52,6 @@ function next(code: string, taskId?: string) {
 function render(result: StaticArtResult | Awaited<ReturnType<typeof runConceptArtTool>>): string {
   const code = "code" in result ? result.code : undefined;
   const lines = [result.ok ? `PASS: ${result.action}` : `FAIL: ${code}`];
-  let clippedPixels = 0;
   if (result.action === "refs") {
     lines.push(`type: ${result.type}`, `size: ${result.spec.size.join("x")}`, `canvas: ${result.spec.canvas.join("x")}`);
     if (result.suggestedChromaKey) lines.push(`chromaKey: ${result.suggestedChromaKey}`);
@@ -71,8 +71,7 @@ function render(result: StaticArtResult | Awaited<ReturnType<typeof runConceptAr
       lines.push(`size: ${c.size.join("x")}`, `alpha: ${JSON.stringify(c.alpha)}`);
       lines.push(`colors: ${c.colorCount} (${c.colors.join(", ")})`, `paletteMismatches: ${c.paletteMismatches}`);
       if ("clippedPixels" in c && typeof c.clippedPixels === "number") {
-        clippedPixels = c.clippedPixels;
-        lines.push(`clippedPixels: ${clippedPixels}`);
+        lines.push(`clippedPixels: ${c.clippedPixels}`);
       }
       for (const error of c.errors) lines.push(`check: ${error}`);
       for (const observation of c.observations) lines.push(`observation: ${observation}`);
@@ -80,8 +79,7 @@ function render(result: StaticArtResult | Awaited<ReturnType<typeof runConceptAr
     if ("rawReference" in result && result.rawReference) lines.push(`grain: ${JSON.stringify(result.rawReference)}`);
   }
   if (code) {
-    const instruction = clippedPixels > 0 ? "Add transparent padding around the source artwork, process it again, and check the result."
-      : next(code, "taskId" in result ? result.taskId : undefined);
+    const instruction = next(code, "taskId" in result ? result.taskId : undefined);
     lines.push(`NEXT: ${instruction}`);
   }
   return lines.join("\n");
@@ -122,6 +120,7 @@ function renderBattle(result: BattleArtResult): string {
 }
 
 export default function artTool(pi: ExtensionAPI) {
+  const trackIcon = registerIconChatDelivery(pi);
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
@@ -178,6 +177,9 @@ export default function artTool(pi: ExtensionAPI) {
       const result = await runStaticArtTool(pi, ctx, {
         ...params, type: params.type, action: params.action, size: pair(params.size), crop: rectangle(params.crop),
       }, signal, consentDialog);
+      if ("path" in result && (result.type === "scroll" || result.type === "upgrade" || result.type === "champion_move")) {
+        trackIcon(ctx, result.path);
+      }
       return { content: [{ type: "text", text: render(result) }], details: result };
     },
   });

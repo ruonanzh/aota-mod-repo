@@ -5,11 +5,24 @@ description: Reuse, create or check champion Move and Upgrade icons for Attack o
 
 # Champion icons
 
+## Deliver one icon at a time
+
+For a set, complete this cycle for one icon before calling any tool to generate or process the next icon.
+
+1. Generate or process one PNG and check it.
+2. Render and open its design card. The extension supplies the Markdown for this icon.
+3. Put the inline image and card link in the text of your next assistant message, before any tool calls.
+4. In that same message, call the tool for the next icon if one remains. For the last icon, send the pair in your final reply.
+
+Use [the chat image and card format](../how-to-speak/SKILL.md#general-rules).
+
+Repeat this cycle for each completed revision.
+
 ## Champion Move icon
 
 For Move+, reuse the base Move icon.
 
-Use the existing game icon when testing gameplay. Generate a new icon when the player requests new art. Start from the approved champion concept and its palette. Make one icon at a time unless the player requests several specific icons together.
+Use the existing game icon when testing gameplay. Generate a new icon when the player requests new art. Start from the approved champion concept and its palette.
 
 ### Select the references
 
@@ -74,7 +87,7 @@ Show the raw Meshy image, finished icon and original Move side by side. Include 
 
 Use this section for leader, solo and pair Upgrade icons. A full champion set has one leader, ten solo and eight pair Upgrades. Each slot uses a 24 × 24 PNG. All 576 pixels must have alpha 255, including the background and four corners. Bind the PNG to the Upgrade's `GameChampionPassive.icon_16x16` field. See [Champion Upgrades](../../../docs/champions.md#champion-upgrades) for the config fields and eligibility rules.
 
-Reuse existing art for gameplay tests. Use the approved champion’s `palette.gpl` for new art. Add light effects only when the player requests them. Make one icon at a time unless the player requests several specific icons together.
+Reuse existing art for gameplay tests. Use the approved champion’s `palette.gpl` for new art. Add light effects only when the player requests them.
 
 ### Select an Upgrade reference
 
@@ -167,4 +180,4 @@ Example design card command. Use the requested Upgrade name and effect.
 node tools/art-card/render.mjs --job "your_mods/<mod_directory_name>/.preview/static-art-<upgrade_preview_name>" --name "<in_game_upgrade_name>" --effect "<gameplay_effect>"
 ```
 
-Open `design-card.modpage.html` and check the raw Meshy image, finished icon and original icon. Check the native-size views, nearest-neighbor enlargements, name, effect and palette. Deliver a link to the finished PNG and a link to the design card. If a visual check is pending, deliver both links and identify the issue before another generation.
+Open `design-card.modpage.html` and check the raw Meshy image, finished icon and original icon. Check the native-size views, nearest-neighbor enlargements, name, effect and palette. If a visual check is pending, show the image and card and identify the issue before another generation.

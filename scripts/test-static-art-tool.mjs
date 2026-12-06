@@ -390,3 +390,27 @@ test("a saved common Scroll with a champion palette resumes its recorded recipe 
   assert.equal(events.posts.length + events.gets + events.confirms, 0);
   assert.equal(readFileSync(join(job, "task.json"), "utf8"), saved);
 });
+
+test("resuming historical Scroll results updates the check without rewriting a saved rejection", async t => {
+  const { call, root, events } = fixture(t);
+  const ref = readFileSync(new URL("../reference/art-samples/scroll-champion/spell_aegis.png", import.meta.url));
+  events.raw = prepareStaticReference(ref, [1024, 1024]).png;
+  const result = await call({ type: "scroll", action: "generate", reference: "SPELL_AEGIS", name: "resume-clip", palette: ["#112233"], prompt: "A shield." });
+  const path = join(root, modDir, ".preview/static-art-resume-clip/result.json");
+  const legacy = JSON.parse(readFileSync(path, "utf8"));
+  assert.equal(legacy.check.clippedPixels, 8);
+  legacy.check.ok = false;
+  legacy.check.errors = ["The Scroll button clips 8 visible pixel(s)."];
+  const saved = JSON.stringify(legacy, null, 2) + "\n";
+  writeFileSync(path, saved);
+  const resume = () => call({ type: "scroll", action: "generate", name: "resume-clip", taskId: result.taskId });
+  const current = await resume();
+  assert(current.ok);
+  assert.deepEqual(current.check.errors, []);
+  assert.equal(current.check.clippedPixels, 8);
+  assert.equal(readFileSync(path, "utf8"), saved);
+  legacy.check.errors.push("Unexpected other change");
+  writeFileSync(path, JSON.stringify(legacy, null, 2) + "\n");
+  assert.equal((await resume()).code, "OUTPUT_CONFLICT");
+  assert.equal(events.posts.length, 1);
+});
