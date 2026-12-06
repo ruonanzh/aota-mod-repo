@@ -56,6 +56,42 @@ test("a delivered card embeds the original render, native icons, reference, full
   assert.match(html, /width="24" height="24"/);
   assert.match(html, /width="192" height="192"/);
   assert(html.includes(sample.toString("base64")));
+  assert.doesNotMatch(html, /<section class="suggestions"/);
+  const cardPath = join(root, job, "design-card.modpage.html");
+  for (const [lang, title] of [
+    ["zh", "修改建议"],
+    ["en", "Suggested changes"],
+  ]) {
+    execFileSync(
+      process.execPath,
+      [
+        ...args,
+        "--lang",
+        lang,
+        "--suggestion",
+        "  Keep <blue> & silver.  ",
+        "--suggestion",
+        " ",
+        "--suggestion",
+        "Enlarge the emblem.",
+      ],
+      { cwd: root },
+    );
+    const card = readFileSync(cardPath, "utf8");
+    assert(card.includes("<h2>" + title + "</h2>"));
+    assert(
+      card.includes(
+        "<ol><li>Keep &lt;blue&gt; &amp; silver.</li><li>Enlarge the emblem.</li></ol>",
+      ),
+    );
+  }
+  execFileSync(process.execPath, [...args, "--suggestion", "   "], {
+    cwd: root,
+  });
+  assert.doesNotMatch(
+    readFileSync(cardPath, "utf8"),
+    /<section class="suggestions"/,
+  );
   // Reprocessing a cutout must still show the original Meshy image on the card.
   unlinkSync(join(root, job, "raw.png"));
   unlinkSync(join(root, job, "style.png"));

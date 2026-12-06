@@ -12,7 +12,7 @@ assert.equal(manifest.id, "aota_mod_page");
 assert.equal(manifest.name, "Attack of the Astrals mod page");
 assert.equal(manifest.mode, "edit");
 assert.equal(manifest.entry, "index.html");
-assert.deepEqual(manifest.match, ["your_mods/*/.preview/*.modpage.html"]);
+assert.deepEqual(manifest.match, ["your_mods/*/.preview/*.modpage.html", "your_mods/*/.preview/static-art-*/design-card.modpage.html"]);
 
 const editor = read("editors/aota_mod_page/editor.js");
 assert.ok(editor.includes('pagePath = typeof data.file?.path === "string"'));

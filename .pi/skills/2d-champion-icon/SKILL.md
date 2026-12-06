@@ -23,6 +23,10 @@ This includes background removal, color changes and reframing.
 
 Keep the first output for comparison. Use a fresh preview name for an approved revision and repeat the check and delivery steps.
 
+If you recommend a change, add one `--suggestion "<suggested_change>"` per item when rendering the card. Write each suggestion in the player’s language. Omit this option when you have no suggestions.
+
+The player can select a suggestion in Mod Page Editor and send a comment. Use the player’s feedback to identify which changes they approve.
+
 ## Champion Move icon
 
 For Move+, reuse the base Move icon.
