@@ -61,8 +61,59 @@ const diskProbe = distances.flatMap((distance, i) =>
   distance > probeRadius[0] ** 2 && distance <= probeRadius[1] ** 2 ? [i] : []);
 const probePixels = new Set(diskProbe);
 const minDiskCoverage = Math.ceil(diskProbe.length * 0.75);
+const minSeparatedCoverage = Math.ceil(diskProbe.length * 2 / 3);
 
-export function trimZodiacMoveBase(icon: PngImage): { image: PngImage; removed: number } {
+function adjacent(i: number): number[] {
+  const x = i % iconSize;
+  const y = Math.floor(i / iconSize);
+  const neighbors: number[] = [];
+  if (x > 0) neighbors.push(i - 1);
+  if (x < iconSize - 1) neighbors.push(i + 1);
+  if (y > 0) neighbors.push(i - iconSize);
+  if (y < iconSize - 1) neighbors.push(i + iconSize);
+  return neighbors;
+}
+
+function expandRegion(region: number[], visited: Uint8Array, accepts: (i: number) => boolean): number[] {
+  for (let next = 0; next < region.length; next++) {
+    for (const neighbor of adjacent(region[next])) {
+      if (visited[neighbor] || !accepts(neighbor)) continue;
+      visited[neighbor] = 1;
+      region.push(neighbor);
+    }
+  }
+  return region;
+}
+
+function exteriorTransparency(pixels: Uint32Array): Uint8Array {
+  const exterior = new Uint8Array(pixels.length);
+  const seeds: number[] = [];
+  for (let i = 0; i < pixels.length; i++) {
+    if ((pixels[i] & 255) !== 0 || adjacent(i).length === 4) continue;
+    exterior[i] = 1;
+    seeds.push(i);
+  }
+  expandRegion(seeds, exterior, i => (pixels[i] & 255) === 0);
+  return exterior;
+}
+
+function eraseOutsideDisk(icon: PngImage, region: Iterable<number>) {
+  const rgba = Buffer.from(icon.rgba);
+  let removed = 0;
+  for (const i of region) {
+    if (distances[i] <= trimRadius ** 2 || !rgba[i * 4 + 3]) continue;
+    rgba.writeUInt32BE(0, i * 4);
+    removed++;
+  }
+  return { image: removed ? { ...icon, rgba } : icon, removed };
+}
+
+export function hardTrimZodiacMove(icon: PngImage) {
+  checkSize(icon);
+  return eraseOutsideDisk(icon, distances.keys());
+}
+
+export function trimZodiacMoveBase(icon: PngImage, allowSeparated = true): { image: PngImage; removed: number } {
   checkSize(icon);
   const unchanged = { image: icon, removed: 0 };
   const pixels = Uint32Array.from(distances, (_, i) => icon.rgba.readUInt32BE(i * 4));
@@ -71,44 +122,42 @@ export function trimZodiacMoveBase(icon: PngImage): { image: PngImage; removed: 
     const color = pixels[i];
     if ((color & 255) === 255) counts.set(color, (counts.get(color) ?? 0) + 1);
   }
-  const diskColor = [...counts].find(([, count]) => count >= minDiskCoverage)?.[0];
+  const minCoverage = allowSeparated ? minSeparatedCoverage : minDiskCoverage;
+  const diskColor = [...counts].find(([, count]) => count >= minCoverage)?.[0];
   if (diskColor === undefined) return unchanged;
   const hasDistinctSubject = pixels.some((color, i) =>
     color !== diskColor && (color & 255) === 255 && distances[i] <= trimRadius ** 2);
   if (!hasDistinctSubject) return unchanged;
 
   const visited = new Uint8Array(pixels.length);
-  // Keep detached decoration even when it shares the disk color.
+  const parts: { region: number[]; onProbe: number }[] = [];
   for (const start of diskProbe) {
     if (visited[start] || pixels[start] !== diskColor) continue;
-    const component = [start];
     visited[start] = 1;
-    let onProbe = 0;
-    for (let next = 0; next < component.length; next++) {
-      const i = component[next];
-      if (probePixels.has(i)) onProbe++;
-      const x = i % iconSize, y = Math.floor(i / iconSize);
-      for (const neighbor of [
-        x > 0 ? i - 1 : -1, x < iconSize - 1 ? i + 1 : -1,
-        y > 0 ? i - iconSize : -1, y < iconSize - 1 ? i + iconSize : -1,
-      ]) {
-        if (neighbor < 0 || visited[neighbor] || pixels[neighbor] !== diskColor) continue;
-        visited[neighbor] = 1;
-        component.push(neighbor);
-      }
+    const region = expandRegion([start], visited, i => pixels[i] === diskColor);
+    const onProbe = region.filter(i => probePixels.has(i)).length;
+    if (onProbe >= minDiskCoverage) {
+      if (region.some(i => distances[i] > maxDiskRadius ** 2)) return unchanged;
+      return eraseOutsideDisk(icon, region);
     }
-    if (onProbe < minDiskCoverage) continue;
-    if (component.some(i => distances[i] > maxDiskRadius ** 2)) return unchanged;
-    const rgba = Buffer.from(icon.rgba);
-    let removed = 0;
-    for (const i of component) {
-      if (distances[i] <= trimRadius ** 2) continue;
-      rgba.writeUInt32BE(0, i * 4);
-      removed++;
-    }
-    return { image: { ...icon, rgba }, removed };
+    parts.push({ region, onProbe });
   }
-  return unchanged;
+  if (!allowSeparated || parts.length < 2) return unchanged;
+
+  // Only combine components that trace the same outer rim. Small internal
+  // pockets and detached same-color specks do not supply a continuous arc.
+  const exterior = exteriorTransparency(pixels);
+  const arcs = parts.flatMap(part => {
+    if (part.onProbe < 3 || part.region.some(i => distances[i] > maxDiskRadius ** 2)) return [];
+    const edge = part.region.filter(i => distances[i] > trimRadius ** 2 && adjacent(i).some(i => exterior[i]));
+    if (edge.length < 4) return [];
+    return [{ ...part, radius: Math.sqrt(Math.max(...edge.map(i => distances[i]))) }];
+  });
+  const strongest = arcs.sort((a, b) => b.onProbe - a.onProbe)[0];
+  if (!strongest) return unchanged;
+  const sameRim = arcs.filter(arc => Math.abs(arc.radius - strongest.radius) <= 1);
+  if (sameRim.length < 2 || sameRim.reduce((sum, part) => sum + part.onProbe, 0) < minSeparatedCoverage) return unchanged;
+  return eraseOutsideDisk(icon, sameRim.flatMap(part => part.region));
 }
 
 export function mountZodiacMove(icon: PngImage): Buffer {

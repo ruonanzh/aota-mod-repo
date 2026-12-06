@@ -69,6 +69,7 @@ type AssetResult = {
   mapping: Processing["mapping"];
   rawReference?: Processing["rawReference"];
   trimmedBasePixels?: number;
+  hardTrimmedPixels?: number;
   code?: "CHECK_FAILED";
   artifacts: ArtFile[];
 };
@@ -167,7 +168,7 @@ async function finishAsset(
     (recipe.type === "zodiac_portrait" && recipe.reference !== undefined));
   const path = join(job, "asset.png");
   const recordedZodiacMove = action === "generate" && recipe.type === "zodiac_move" ? readChecked(workspace, path) : undefined;
-  const { png, check, mapping, rawReference, portraitPalette, trimmedBasePixels } = await processStatic({
+  const { png, check, mapping, rawReference, portraitPalette, trimmedBasePixels, hardTrimmedPixels } = await processStatic({
     ...recipe, source: input, signal, exportPortraitPalette, recordedZodiacMove,
   });
   signal?.throwIfAborted();
@@ -187,14 +188,14 @@ async function finishAsset(
   if (comparison && comparisonBytes) publish(workspace, comparison, comparisonBytes);
   const metadata = join(job, "result.json");
   const paletteFile = palettePath && portablePath(workspace, palettePath);
-  const record = { source, sourceSize, previewScale, taskId, recipe, mapping, rawReference, check, palettePath: paletteFile, trimmedBasePixels };
+  const record = { source, sourceSize, previewScale, taskId, recipe, mapping, rawReference, check, palettePath: paletteFile, trimmedBasePixels, hardTrimmedPixels };
   publishResult(workspace, metadata, record);
   const raw = action === "generate" ? source : undefined;
   const jobArtifacts = action === "generate" ? ["raw.png", "task.json", "task-id.txt", "style.png", "style-grid.png", "palette.txt", "palette.png", "clip-guide.png", ...PLAYER_REFERENCE_FILES] : [];
   return {
     action, type: recipe.type, ok: check.ok, code: check.ok ? undefined : "CHECK_FAILED", path: portablePath(workspace, path),
     preview: portablePath(workspace, preview), palettePath: paletteFile, comparison: comparison && portablePath(workspace, comparison), raw,
-    taskId, source, sourceSize, check, mapping, rawReference, trimmedBasePixels, artifacts: [path, preview, palettePath, comparison, metadata,
+    taskId, source, sourceSize, check, mapping, rawReference, trimmedBasePixels, hardTrimmedPixels, artifacts: [path, preview, palettePath, comparison, metadata,
       ...jobArtifacts.map((name) => join(job, name)).filter((file) => checkedPath(workspace, file, "file")),
     ].filter((entry): entry is string => entry !== undefined)
       .map((entry) => portablePath(workspace, entry)),
@@ -202,15 +203,17 @@ async function finishAsset(
 }
 
 // Historical immutable results either omit the mask count or treat clipping as the first check error.
-function publishResult(workspace: string, path: string, record: { check: StaticCheck; taskId?: string; trimmedBasePixels?: number }) {
+function publishResult(workspace: string, path: string, record: { check: StaticCheck; taskId?: string; trimmedBasePixels?: number; hardTrimmedPixels?: number }) {
   const serialize = (value: object) => Buffer.from(JSON.stringify(value, null, 2) + "\n");
   const { clippedPixels, ...previousCheck } = record.check;
   if (record.taskId && clippedPixels !== undefined) {
     const saved = readChecked(workspace, path, MAX_METADATA_BYTES);
     if (saved) {
-      if (record.check.highlightCoveredPixels !== undefined) {
+      if (record.check.highlightCoveredPixels !== undefined && record.hardTrimmedPixels === 0) {
+        const earlier = { ...record, hardTrimmedPixels: undefined };
+        if (saved.equals(serialize(earlier))) return;
         const { highlightCoveredPixels: _highlight, ...legacyCheck } = record.check;
-        if (saved.equals(serialize({ ...record, check: legacyCheck, trimmedBasePixels: undefined }))) return;
+        if (saved.equals(serialize({ ...earlier, check: legacyCheck, trimmedBasePixels: undefined }))) return;
       }
       if (saved.equals(serialize({ ...record, check: previousCheck }))) return;
       if (clippedPixels > 0) {

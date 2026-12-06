@@ -270,7 +270,11 @@ test("a proportional raw canvas may have fractional cells even when its crop lan
   assert.deepEqual(result.mapping, { crop: [5, 5, 120, 120], scale: 2.5 });
   assert.equal(result.rawReference.mixedCells, 0);
   assert.equal(result.check.ok, true);
-  assert.deepEqual(decodePng(result.png).rgba, sample.rgba);
+  // This intentionally oversized checkerboard now triggers the approved frame fallback.
+  const expected = image(48, 48, (x, y) => (x - 23.5) ** 2 + (y - 23.5) ** 2 <= 18.5 ** 2 ? design(x, y) : clear);
+  assert.equal(result.trimmedBasePixels, 0);
+  assert.equal(result.hardTrimmedPixels, 540);
+  assert.deepEqual(decodePng(result.png).rgba, expected.rgba);
 });
 
 test("processed icons drop low alpha and the tested magenta fringe while upgrades stay opaque", { skip: !native }, async () => {
@@ -367,8 +371,11 @@ test("Zodiac Move validation measures the normal button mask without clipping th
   ];
   for (const icon of ambiguous) {
     const unchanged = await processStatic({ source: encodeGridPng(icon), type: "zodiac_move" });
-    assert.equal(unchanged.trimmedBasePixels, 0);
-    assert.deepEqual(decodePng(unchanged.png).rgba, icon.rgba);
+    assert.equal(unchanged.trimmedBasePixels, 0, "an ambiguous shape should not pass as a flat base");
+    assert(unchanged.hardTrimmedPixels > 0, "the frame is too obscured to deliver this shape without the fallback");
+    assert.equal(unchanged.check.highlightCoveredPixels, 0);
+    assert.equal(decodePng(unchanged.png).rgba.readUInt32BE(4 * (24 * 48 + 24)),
+      icon.rgba.readUInt32BE(4 * (24 * 48 + 24)));
   }
 });
 

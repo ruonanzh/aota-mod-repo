@@ -108,7 +108,10 @@ Run the check on the first PNG at `path`. Use the actual path returned for the i
 6. Read `highlightCoveredPixels`. Compare the blue frame while you hover over and select the icon in game.
 7. Record each visual concern and its proposed correction before delivering the card.
 
-The tool trims oversized flat bases. Original icons can extend past the button mask. Deliver the first PNG from the tool.
+The tool trims connected or separated regions of an oversized flat base.
+The tool applies a round cut if fewer than 200 of 300 blue frame pixels remain visible.
+If `hardTrimmedPixels` is greater than zero, tell the player that the cut can remove parts of the subject or decoration.
+Deliver the first PNG from the tool.
 
 ## Deliver the PNG and design card
 

@@ -450,6 +450,78 @@ test("Zodiac Move trims only the oversized base in an existing PNG and reports b
   assert.deepEqual(events, { posts: [], gets: 0, downloads: 0, confirms: 0 });
 });
 
+test("Zodiac Move trims separated arcs of one base and keeps disconnected decoration", async (t) => {
+  const { call, root } = fixture(t);
+  const base = 0x423305ff;
+  const accent = 0xe47c32ff;
+  const rgba = Buffer.alloc(48 * 48 * 4);
+  const expected = Buffer.alloc(rgba.length);
+  let removed = 0;
+  for (let y = 0; y < 48; y++) {
+    for (let x = 0; x < 48; x++) {
+      const radius = (x - 23.5) ** 2 + (y - 23.5) ** 2;
+      const offset = 4 * (y * 48 + x);
+      if (x === 0 && y === 18) {
+        rgba.writeUInt32BE(base, offset);
+        expected.writeUInt32BE(base, offset);
+      }
+      if (radius > 22 ** 2) continue;
+      const color = x === 23 || y === 23 ? accent : base;
+      rgba.writeUInt32BE(color, offset);
+      if (color === accent || radius <= 18.5 ** 2) expected.writeUInt32BE(color, offset);
+      else removed++;
+    }
+  }
+  const source = modDir + "/split-disk.png";
+  writeFileSync(join(root, source), encodePng({ width: 48, height: 48, rgba }));
+  const result = await call({ action: "process", type: "zodiac_move", source, name: "split-disk",
+    palette: ["#423305", "#e47c32"], reference: "SKILL_HEAVENS_SPEAR" });
+  assert.equal(result.ok, true);
+  const actual = decodePng(readFileSync(join(root, result.path))).rgba;
+  assert.equal(actual.readUInt32BE(4 * (6 * 48 + 12)), 0, "the detached-looking arc still belongs to the same base");
+  assert.deepEqual(actual, expected);
+  assert.equal(result.trimmedBasePixels, removed);
+  assert.equal(result.hardTrimmedPixels, 0);
+});
+
+test("Zodiac Move uses the hard trim below 200 visible blue pixels but keeps exactly 200", async (t) => {
+  const { call, root } = fixture(t);
+  const frame = decodePng(readFileSync(new URL("../reference/art-samples/hud-frame/270-54-54-54.png", import.meta.url)));
+  const blues = new Set([0x6497b9ff, 0x8abbdbff, 0xa8d4f0ff]);
+  const border = [];
+  for (let y = 0; y < 48; y++) {
+    for (let x = 0; x < 48; x++) {
+      if (blues.has(frame.rgba.readUInt32BE(4 * ((y + 3) * 54 + x + 3)))) border.push(4 * (y * 48 + x));
+    }
+  }
+  assert.equal(border.length, 300);
+  const options = { type: "zodiac_move", palette: ["#423305", "#e47c32"], reference: "SKILL_HEAVENS_SPEAR" };
+  for (const covered of [101, 100]) {
+    const rgba = Buffer.alloc(48 * 48 * 4);
+    for (const [n, offset] of border.slice(0, covered).entries()) {
+      rgba.writeUInt32BE(n % 2 === 0 ? 0x423305ff : 0xe47c32ff, offset);
+    }
+    const center = 4 * (48 * 24 + 24);
+    rgba.writeUInt32BE(0xe47c32ff, center);
+    const source = modDir + `/frame-${covered}.png`;
+    writeFileSync(join(root, source), encodePng({ width: 48, height: 48, rgba }));
+    const before = await call({ ...options, action: "check", source });
+    assert.equal(before.check.highlightCoveredPixels, covered);
+    assert.equal(before.hardTrimmedPixels, undefined);
+    const result = await call({ ...options, action: "process", source, name: `frame-${covered}` });
+    assert.equal(result.ok, true);
+    const expected = Buffer.from(rgba);
+    if (covered === 101) for (const offset of border.slice(0, covered)) expected.writeUInt32BE(0, offset);
+    assert.equal(result.check.highlightCoveredPixels, covered === 100 ? 100 : 0);
+    assert.deepEqual(decodePng(readFileSync(join(root, result.path))).rgba, expected);
+    assert.equal(result.trimmedBasePixels, 0);
+    assert.equal(result.hardTrimmedPixels, covered === 100 ? 0 : 101);
+    const repeated = await call({ ...options, action: "process", source: result.path, name: `repeat-${covered}` });
+    assert.equal(repeated.hardTrimmedPixels, 0);
+    assert.deepEqual(readFileSync(join(root, repeated.path)), readFileSync(join(root, result.path)));
+  }
+});
+
 test("Zodiac Move sends the selected original, GPL swatch and true mask, then uses the first output", { skip: !nativeUnfake }, async (t) => {
   const { call, events, root } = fixture(t);
   const { references } = await call({ action: "refs", type: "zodiac_move" });
@@ -512,10 +584,10 @@ test("Zodiac Move generation trims once, and retrieving a historical untrimmed t
   const record = JSON.parse(readFileSync(resultPath, "utf8"));
   const style = readFileSync(join(job, "style.png"));
   record.check = checkStatic(untrimmed, { type, palette });
-  delete record.check.highlightCoveredPixels;
-  delete record.trimmedBasePixels;
-  const oldRecord = JSON.stringify(record, null, 2) + "\n";
-  writeFileSync(resultPath, oldRecord);
+  delete record.hardTrimmedPixels;
+  record.trimmedBasePixels = 0;
+  const previousRecord = JSON.stringify(record, null, 2) + "\n";
+  writeFileSync(resultPath, previousRecord);
   writeFileSync(join(root, task.path), untrimmed);
   writeFileSync(join(root, task.preview), padComparison(untrimmed, style, record.previewScale));
   writeFileSync(join(root, task.comparison), padComparison(untrimmed, style));
@@ -524,6 +596,14 @@ test("Zodiac Move generation trims once, and retrieving a historical untrimmed t
   assert.equal(old.trimmedBasePixels, 0);
   assert.equal(old.check.highlightCoveredPixels, 300);
   assert.deepEqual(readFileSync(join(root, old.path)), untrimmed);
+  assert.equal(old.hardTrimmedPixels, 0);
+  assert.equal(readFileSync(resultPath, "utf8"), previousRecord);
+
+  delete record.check.highlightCoveredPixels;
+  delete record.trimmedBasePixels;
+  const oldRecord = JSON.stringify(record, null, 2) + "\n";
+  writeFileSync(resultPath, oldRecord);
+  assert.equal((await resume()).ok, true);
   assert.equal(readFileSync(resultPath, "utf8"), oldRecord);
   assert.equal(events.posts.length, 1);
   assert.equal(events.downloads, 1);

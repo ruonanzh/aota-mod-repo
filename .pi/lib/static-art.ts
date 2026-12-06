@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { addOutline, type Rgb } from "../../tools/art-portrait/outline.ts";
 import { checkDimensions, decodePng, encodePng, readPngSize, type PngImage } from "./art-png.ts";
 import { clippedScrollPixels } from "./scroll-ui.ts";
-import { clippedZodiacMovePixels, coveredZodiacMoveHighlightPixels, trimZodiacMoveBase } from "./zodiac-move-ui.ts";
+import { clippedZodiacMovePixels, coveredZodiacMoveHighlightPixels, hardTrimZodiacMove, trimZodiacMoveBase } from "./zodiac-move-ui.ts";
 import { unfakePixels, unfakeVisiblePalette } from "./art-unfake.ts";
 
 export type ArtSize = readonly [width: number, height: number];
@@ -447,16 +447,33 @@ interface ProcessStaticOptions extends StaticCheckOptions {
 function finishStaticPixels(
   image: PngImage, options: StaticCheckOptions, recordedZodiacMove?: Buffer, check = measure(image, options),
 ) {
-  if (options.type !== "zodiac_move") return { png: encodePng(image), check };
-  if (check.ok) {
-    const trim = trimZodiacMoveBase(image);
-    if (trim.removed > 0) {
-      // A paid task that already published the untrimmed asset must remain retrievable.
-      if (recordedZodiacMove?.equals(encodePng(image))) return { png: recordedZodiacMove, check, trimmedBasePixels: 0 };
-      return { png: encodePng(trim.image), check: measure(trim.image, options), trimmedBasePixels: trim.removed };
+  const png = encodePng(image);
+  if (options.type !== "zodiac_move") return { png, check };
+  const unchanged = { png, check, trimmedBasePixels: 0, hardTrimmedPixels: 0 };
+  if (!check.ok) return unchanged;
+
+  // Resume never replaces an asset published by either earlier trim policy.
+  if (recordedZodiacMove?.equals(png)) return unchanged;
+  if (recordedZodiacMove) {
+    const legacy = trimZodiacMoveBase(image, false);
+    if (legacy.removed && recordedZodiacMove.equals(encodePng(legacy.image))) {
+      return { ...unchanged, png: recordedZodiacMove, check: measure(legacy.image, options), trimmedBasePixels: legacy.removed };
     }
   }
-  return { png: encodePng(image), check, trimmedBasePixels: 0 };
+
+  const trim = trimZodiacMoveBase(image);
+  const candidate = trim.removed ? measure(trim.image, options) : check;
+  const candidatePng = trim.removed ? encodePng(trim.image) : png;
+  const blueFramePixels = 300;
+  const minVisibleFramePixels = 200;
+  if (blueFramePixels - (candidate.highlightCoveredPixels ?? 0) >= minVisibleFramePixels) {
+    return { png: candidatePng, check: candidate, trimmedBasePixels: trim.removed, hardTrimmedPixels: 0 };
+  }
+  const hard = hardTrimZodiacMove(trim.image);
+  return {
+    png: encodePng(hard.image), check: measure(hard.image, options),
+    trimmedBasePixels: trim.removed, hardTrimmedPixels: hard.removed,
+  };
 }
 
 export async function processStatic(options: ProcessStaticOptions) {
@@ -501,7 +518,7 @@ export async function processStatic(options: ProcessStaticOptions) {
     if (colors.length > 0) image = await unfakePixels(image, 1, colors, signal);
     cleanAlpha(image, false);
     const check = measure(image, { ...checkOptions, palette: colors.length ? colors : undefined });
-    return { png: encodePng(image), check, mapping, rawReference, portraitPalette: palette ?? check.colors, trimmedBasePixels: undefined };
+    return { png: encodePng(image), check, mapping, rawReference, portraitPalette: palette ?? check.colors, trimmedBasePixels: undefined, hardTrimmedPixels: undefined };
   }
   if (scale === 1 && !geometry && !options.crop && !chromaKey) {
     const ready = measure(image, checkOptions);
