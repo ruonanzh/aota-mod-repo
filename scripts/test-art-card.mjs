@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { decodePng, encodePng } from "../.pi/lib/art-png.ts";
 import {
   mkdtempSync,
   mkdirSync,
@@ -135,4 +136,59 @@ test("Scroll card compares both mounted icons at native size and integer zoom an
   assert.match(html, /Clipped pixels in the finished icon[^<]*8/);
   assert.match(html, /width="54" height="54"/);
   assert.match(html, /width="216" height="216"/);
+});
+
+test("common Scroll cards show all visible output colors or the palette saved by an older task", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "aota-common-card-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const job = "your_mods/sample/.preview/static-art-sacrifice";
+  const dir = join(root, job);
+  mkdirSync(dir, { recursive: true });
+  const sample = readFileSync(
+    new URL(
+      "../reference/art-samples/scroll-common/spell_sacrifice_1.png",
+      import.meta.url,
+    ),
+  );
+  const { rgba } = decodePng(sample);
+  const visible = new Set();
+  for (let at = 0; at < rgba.length; at += 4) {
+    if (rgba[at + 3]) {
+      rgba[at] = at % 251;
+      visible.add("#" + rgba.toString("hex", at, at + 3).toUpperCase());
+    } else {
+      rgba.set([1, 2, 3], at);
+    }
+  }
+  assert(visible.size > 64);
+  writeFileSync(
+    join(dir, "asset.png"),
+    encodePng({ width: 48, height: 48, rgba }),
+  );
+  writeFileSync(join(dir, "raw.png"), sample);
+  for (const palette of [undefined, ["#654321"]]) {
+    writeFileSync(
+      join(dir, "result.json"),
+      JSON.stringify({
+        recipe: { type: "scroll", reference: "SPELL_SACRIFICE_1", palette },
+      }),
+    );
+    execFileSync(
+      process.execPath,
+      [script, "--job", job, "--name", "献祭", "--effect", "测试"],
+      { cwd: root },
+    );
+    const html = readFileSync(join(dir, "design-card.modpage.html"), "utf8");
+    assert(html.includes(palette ? "角色色板" : "成品用色"));
+    assert.deepEqual(
+      new Set(
+        Array.from(
+          html.matchAll(/<\/span>(#[A-F0-9]{6})<\/code>/g),
+          (m) => m[1],
+        ),
+      ),
+      palette ? new Set(palette) : visible,
+    );
+    assert(html.includes("成品被裁像素 · 0"));
+  }
 });

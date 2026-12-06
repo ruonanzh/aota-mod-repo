@@ -99,21 +99,26 @@ async function getStyle(type: StaticArtType, reference: string | undefined) {
   const available = await listStaticReferences(ART_REPOSITORY, type);
   const selected = available.find((ref) => ref.id === reference || ref.path === reference);
   if (!selected) throw new Error("INVALID_REFERENCE");
-  return { bytes: readRequired(ART_REPOSITORY, join(ART_REPOSITORY, ...pathParts(selected.path)), MAX_REFERENCE_BYTES), size: selected.size };
+  return { bytes: readRequired(ART_REPOSITORY, join(ART_REPOSITORY, ...pathParts(selected.path)), MAX_REFERENCE_BYTES), size: selected.size, pool: selected.pool };
 }
 
-async function prepareGeneration(workspace: string, mod: string, params: StaticArtParams, recipe: Recipe): Promise<PreparedArtJob<GenerationRecipe>> {
+async function prepareGeneration(workspace: string, mod: string, params: StaticArtParams): Promise<PreparedArtJob<GenerationRecipe>> {
   if (!params.prompt?.trim() || Buffer.byteLength(params.prompt) > MAX_METADATA_BYTES / 2) throw new Error("INVALID_PROMPT");
   if (params.playerRef !== undefined) {
-    if (recipe.type === "scroll") throw new Error("SCROLL_PLAYER_REF_UNSUPPORTED: Omit playerRef. Scroll generation supplies the game clip mask as image 3.");
-    if (recipe.type === "upgrade") throw new Error("UPGRADE_PLAYER_REF_UNSUPPORTED: Omit playerRef for Upgrade generation.");
+    if (params.type === "scroll") throw new Error("SCROLL_PLAYER_REF_UNSUPPORTED: Omit playerRef. Scroll generation supplies the game clip mask.");
+    if (params.type === "upgrade") throw new Error("UPGRADE_PLAYER_REF_UNSUPPORTED: Omit playerRef for Upgrade generation.");
   }
-  const selected = await getStyle(recipe.type, params.reference);
+  const selected = await getStyle(params.type, params.reference);
+  const commonScroll = selected?.pool === "common";
+  if (commonScroll && params.palette !== undefined) {
+    throw new Error("COMMON_SCROLL_PALETTE_UNSUPPORTED: Omit palette for a common Scroll. Use the subject prompt for requested colors.");
+  }
+  const recipe = getRecipe(params, getPalette(workspace, mod, params.palette));
   if (recipe.type === "zodiac_portrait" && selected && recipe.size === undefined) recipe.size = selected.size;
   const spec = getStaticSpec(recipe.type, recipe.size);
   const style = selected?.bytes;
   if (spec.needsStyleReference && !style) throw new Error("REFERENCE_REQUIRED");
-  if (spec.needsStyleReference && !recipe.palette) throw new Error("PALETTE_REQUIRED");
+  if (spec.needsStyleReference && !commonScroll && !recipe.palette) throw new Error("PALETTE_REQUIRED");
   const grid = style && prepareStaticReference(style, spec.canvas);
   const swatch = recipe.palette && createPaletteSwatch(recipe.palette);
   const identity = readPlayerReference(workspace, mod, params.playerRef);
@@ -216,7 +221,7 @@ async function generate(
   if (params.source !== undefined) throw new Error("INVALID_GENERATE_SOURCE");
   return runPaidArtJob({
     pi, ctx, workspace, job, taskId, signal, dialog,
-    prepare: () => prepareGeneration(workspace, mod, params, getRecipe(params, getPalette(workspace, mod, params.palette))),
+    prepare: () => prepareGeneration(workspace, mod, params),
     restore: () => {
       const recipe = readRecipe(workspace, job);
       if (recipe && recipe.type !== type) throw new Error("TASK_MISMATCH");

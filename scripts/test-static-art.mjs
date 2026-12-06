@@ -303,17 +303,23 @@ test("Scroll clip counts distinguish adjacent pixels on opposite sides of the ga
 });
 
 test("Scroll and Upgrade examples separate the player's subject from their own fixed prompt", async () => {
-  for (const [skill, type] of [["2d-champion-scroll", "scroll"], ["2d-champion-icon", "upgrade"]]) {
+  const detail = "Use a few large shapes, broad shadows and sparse highlights.";
+  for (const [skill, reference] of [["2d-champion-scroll", "SPELL_GUARD"], ["2d-champion-scroll", "SPELL_SACRIFICE_1"], ["2d-champion-icon", "CHIVALRY"]]) {
     const doc = await readFile(resolve(root, ".pi/skills", skill, "SKILL.md"), "utf8");
-    const call = [...doc.matchAll(/```json\n([\s\S]*?)\n```/g)].map(m => JSON.parse(m[1])).find(c => c.type === type && c.action === "generate");
+    const call = [...doc.matchAll(/```json\n([\s\S]*?)\n```/g)].map(m => JSON.parse(m[1])).find(c => c.reference === reference && c.action === "generate");
     const [subject, fixed] = call.prompt.split("\n\n");
-    const section = doc.slice(doc.indexOf("**Subject prompt."));
+    const section = doc.split("**Subject prompt.").slice(1).find(part => part.includes(subject));
+    assert(section);
     assert(section.indexOf("Example subject") >= 0 && section.indexOf("Example subject") < section.indexOf(subject));
     assert(section.indexOf("Example call for") > section.indexOf(subject));
     assert(section.indexOf("Example call for") < section.indexOf('```json'));
-    assert(section.includes("Before delivery, check the final icon and card against the player's requested"));
+    assert(doc.includes("Before delivery, check the final icon and card against the player's requested"));
     assert(doc.includes("```text\n" + fixed + "\n```"));
     assert.equal(call.playerRef, undefined);
-    assert.equal(fixed.includes("image 3"), type === "scroll");
+    assert.equal(fixed.split(detail).length, 2);
+    assert(!subject.includes(detail));
+    assert.equal(fixed.includes("image 3"), reference === "SPELL_GUARD");
+    assert.equal(fixed.includes("palette"), reference !== "SPELL_SACRIFICE_1");
+    assert.equal(call.palette === undefined, reference === "SPELL_SACRIFICE_1");
   }
 });

@@ -79,7 +79,19 @@ if (!raw) {
 }
 const { width, height } = readPngSize(asset);
 const zoom = width <= 24 ? 8 : 4;
-const colors = normalizePalette(palette);
+const scrollIcon = type === "scroll" ? decodePng(asset) : undefined;
+const showFinishedColors = ref.pool === "common" && palette === undefined;
+const colors = showFinishedColors
+  ? visibleColors(scrollIcon)
+  : normalizePalette(palette);
+
+function visibleColors({ rgba }) {
+  const colors = new Set();
+  for (let at = 0; at < rgba.length; at += 4) {
+    if (rgba[at + 3] !== 0) colors.add("#" + rgba.toString("hex", at, at + 3));
+  }
+  return [...colors].sort();
+}
 const zh = values.lang === "zh";
 const tr = (cn, en) => (zh ? cn : en);
 const escape = (text) =>
@@ -99,17 +111,16 @@ function iconViews(bytes, title) {
   <div class="native"><span>${view}</span><span>${view}</span> 1×</div></section>`;
 }
 function scrollComparison() {
-  if (type !== "scroll") return "";
-  const finished = decodePng(asset);
+  if (!scrollIcon) return "";
   const mounted = iconViews(
-    mountScroll(finished),
+    mountScroll(scrollIcon),
     tr("成品叠回原版卷轴", "Finished icon on the game Scroll"),
   );
   const mountedOriginal = iconViews(
     mountScroll(decodePng(original)),
     tr("游戏原版卷轴", "Original icon on the game Scroll"),
   );
-  return `<div class="views">${mounted}${mountedOriginal}</div><p>${tr("成品被裁像素", "Clipped pixels in the finished icon")} · ${clippedScrollPixels(finished)}</p>`;
+  return `<div class="views">${mounted}${mountedOriginal}</div><p>${tr("成品被裁像素", "Clipped pixels in the finished icon")} · ${clippedScrollPixels(scrollIcon)}</p>`;
 }
 const content = `<!doctype html><html lang="${zh ? "zh-CN" : "en"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(values.name)}</title><style>
@@ -117,7 +128,7 @@ const content = `<!doctype html><html lang="${zh ? "zh-CN" : "en"}"><meta charse
 <h1>${escape(values.name)}</h1><p>${tr("游戏效果", "Gameplay effect")} · ${escape(values.effect)}</p>
 <div class="views"><section><h2>${tr("生成原图", "Generated source")}</h2><div class="large">${img(raw, rawWidth, Math.round((rawWidth * rawSize.height) / rawSize.width), "Meshy")}</div><p>${rawSize.width} × ${rawSize.height}</p></section>
 ${iconViews(asset, tr("成品", "Finished icon"))}${iconViews(original, tr("游戏原版 · ", "Original · ") + (zh ? ref.nameZh : ref.id))}</div>
-${scrollComparison()}<h2>${tr("角色色板", "Champion palette")}</h2><div class="palette">${colors.map((c) => `<code><span class="chip" style="background:${c}"></span>${c.toUpperCase()}</code>`).join("")}</div></html>`;
+${scrollComparison()}<h2>${showFinishedColors ? tr("成品用色", "Colors in the finished icon") : tr("角色色板", "Champion palette")}</h2><div class="palette">${colors.map((c) => `<code><span class="chip" style="background:${c}"></span>${c.toUpperCase()}</code>`).join("")}</div></html>`;
 const output = join(job, "design-card.modpage.html");
 checkedPath(root, output, "file");
 const temporary = join(job, `card-${randomUUID()}.tmp`);

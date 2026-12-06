@@ -56,7 +56,8 @@ function render(result: StaticArtResult | Awaited<ReturnType<typeof runConceptAr
     lines.push(`type: ${result.type}`, `size: ${result.spec.size.join("x")}`, `canvas: ${result.spec.canvas.join("x")}`);
     if (result.suggestedChromaKey) lines.push(`chromaKey: ${result.suggestedChromaKey}`);
     for (const ref of result.references) {
-      lines.push(`reference: ${ref.id} | ${ref.path} | ${ref.size.join("x")} | scale=${ref.geometry.scale} crop=${ref.geometry.crop.join(",")}`);
+      const pool = ref.pool ? ` pool=${ref.pool}` : "";
+      lines.push(`reference: ${ref.id} | ${ref.path} | ${ref.size.join("x")} | scale=${ref.geometry.scale} crop=${ref.geometry.crop.join(",")}${pool}`);
     }
   } else {
     for (const field of ["path", "source", "raw", "preview", "comparison", "palettePath", "taskId", "reason"] as const) {
@@ -124,7 +125,7 @@ export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Generate concepts, static artwork and battle pages. For a champion concept, styleRef selects an original portrait for pixel scale and shading. Optional playerRef supplies the player reference image. For Upgrades, the tool sends the enlarged original icon and palette swatch. For Scrolls, the tool sends the enlarged original icon, palette swatch and game clip mask in that order. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
+    description: "Generate concepts, static artwork and battle pages. For a champion concept, styleRef selects an original portrait for pixel scale and shading. Optional playerRef supplies the player reference image. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
       type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("concept")]),
@@ -135,11 +136,11 @@ export default function artTool(pi: ExtensionAPI) {
       modDir: Type.Optional(Type.String()),
       name: Type.Optional(Type.String()),
       prompt: Type.Optional(Type.String()),
-      palette: Type.Optional(Type.Union([Type.String(), Type.Array(Type.String())])),
+      palette: Type.Optional(Type.Union([Type.String(), Type.Array(Type.String())], { description: "For champion Scrolls, pass the approved champion palette. For common Scrolls, omit palette." })),
       source: Type.Optional(Type.String()),
       styleRef: Type.Optional(Type.String({ description: "For type=concept, the original champion ID selected from the portrait style index in 2d-champion-portrait." })),
       playerRef: Type.Optional(Type.String({ description: "Workspace-relative path to a JPG, JPEG, PNG or WebP player reference. Each image sent to Meshy must be at most 20 MB, at least 32 pixels wide and at least 32 pixels high. Copy chat attachments into the .preview/ directory of the bound mod first. Omit playerRef for Upgrades and Scrolls." })),
-      reference: Type.Optional(Type.String()),
+      reference: Type.Optional(Type.String({ description: "For Scrolls, choose an original from the same pool. The reference selects the champion or common workflow." })),
       taskId: Type.Optional(Type.String()),
       size: Type.Optional(Type.Array(Type.Integer({ minimum: 1 }), { minItems: 2, maxItems: 2 })),
       crop: Type.Optional(Type.Array(Type.Integer({ minimum: 0 }), { minItems: 4, maxItems: 4 })),

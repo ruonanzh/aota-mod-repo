@@ -72,6 +72,7 @@ export async function listStaticReferences(root: string, type: StaticArtType) {
     if (!sameSize(size, sample.size)) throw new Error(`Reference PNG does not match its source dimensions: ${path}`);
     return {
       id: sample.resource_id, path, size, resource: sample.resource, binding: sample.binding,
+      ...(type === "scroll" ? { pool: sample.file.startsWith("scroll-common/") ? "common" as const : "champion" as const } : {}),
       region: sample.region, texture: sample.texture, nameZh: sample.name_zh, steamBuild: manifest.steam_build,
     };
   }));

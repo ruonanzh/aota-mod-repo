@@ -294,3 +294,13 @@ test("new Scroll and Upgrade tasks reject concept inputs before consent or uploa
   assert.equal(events.confirmations, 0);
   assert.equal(events.posts.length, 0);
 });
+
+test("Scroll references label champion, conditional champion and common entries in the agent response", async () => {
+  let tool;
+  register({ registerTool(definition) { tool = definition; } });
+  const result = await tool.execute("pool", { action: "refs", type: "scroll" }, undefined, undefined, { cwd: resolve(import.meta.dirname, "..") });
+  for (const [id, pool] of [["SPELL_GUARD", "champion"], ["SPELL_WHITE_WIND", "champion"], ["SPELL_SACRIFICE_1", "common"]]) {
+    assert.equal(result.details.references.find(ref => ref.id === id).pool, pool);
+    assert.match(result.content[0].text, new RegExp("reference: " + id + " [^\\n]*pool=" + pool));
+  }
+});

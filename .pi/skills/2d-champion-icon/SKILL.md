@@ -110,7 +110,7 @@ Example subjects only. Replace the subject with the player’s Upgrade.
 **Fixed Upgrade prompt.** Append this text verbatim after the subject for leader, solo and pair Upgrades.
 
 ```text
-Match the pixel scale of image 1. Use image 2’s palette in a few broad shapes. Fill the square with opaque color, including all four corners.
+Match the pixel scale of image 1. Use image 2’s palette. Use a few large shapes, broad shadows and sparse highlights. Fill the square with opaque color, including all four corners.
 ```
 
 The tool sends `aspect_ratio: "1:1"` and `background: "opaque"`. The style input uses a 1024 × 1024 guide. Each original pixel becomes a 42 × 42 block in the centered 1008 × 1008 region. The finished icon is the opaque 24 × 24 square.
@@ -129,7 +129,7 @@ See the [19 worked subjects](upgrade-examples.md) for one complete champion set.
   "name": "<upgrade_preview_name>",
   "reference": "CHIVALRY",
   "palette": "<palette_gpl>",
-  "prompt": "Show one brass lighthouse badge for Chivalry.\n\nMatch the pixel scale of image 1. Use image 2’s palette in a few broad shapes. Fill the square with opaque color, including all four corners."
+  "prompt": "Show one brass lighthouse badge for Chivalry.\n\nMatch the pixel scale of image 1. Use image 2’s palette. Use a few large shapes, broad shadows and sparse highlights. Fill the square with opaque color, including all four corners."
 }
 ```
 

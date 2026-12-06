@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { prepareStaticReference } from "../.pi/lib/static-art.ts";
 import { runStaticArtTool } from "../.pi/lib/static-art-tool.ts";
 import { decodePng, encodePng, readPngSize } from "../.pi/lib/art-png.ts";
 
@@ -328,4 +329,64 @@ test("resuming a pre-mask Scroll keeps its receipt and returns the current clipp
   assert.equal((await resume()).code, "OUTPUT_CONFLICT");
   assert.equal(events.posts.length, 1);
   assert.equal(events.downloads, 1);
+});
+
+test("common Scroll jobs send only their enlarged source and the real mask, including when the reference is a path", async t => {
+  const { call, root, events } = fixture(t);
+  const options = { type: "scroll", action: "generate", prompt: "Draw one emblem for the requested Scroll." };
+  const refs = (await call({ type: "scroll", action: "refs" })).references;
+  for (const [index, id] of ["SPELL_CHALLENGE_1", "SPELL_CHALLENGE_2", "SPELL_SACRIFICE_1"].entries()) {
+    const ref = refs.find(item => item.id === id);
+    const reference = index === 1 ? ref.path : id;
+    const source = readFileSync(new URL("../" + ref.path, import.meta.url));
+    const grid = prepareStaticReference(source, [1024, 1024]).png;
+    events.raw = grid;
+    const name = id.toLowerCase();
+    const result = await call({ ...options, name, reference });
+    assert.deepEqual(result.check.errors, []);
+    assert.equal(result.check.clippedPixels, 0);
+    const images = events.posts[index].body.reference_image_urls.map(uri => Buffer.from(uri.split(",")[1], "base64"));
+    assert.equal(images.length, 2);
+    assert.deepEqual(images[0], grid);
+    assert.equal(createHash("sha256").update(decodePng(images[1]).rgba).digest("hex"), "13aba07869228bf365397e2cf9fbe979f6b414d8e02dcdd32b788935f4da673a");
+    assert(!result.artifacts.some(file => /\/(palette\.(png|txt)|identity\.png)$/.test(file)));
+    assert((await call({ type: "scroll", action: "generate", name, taskId: result.taskId })).ok);
+    const local = await call({ type: "scroll", action: "process", name: name + "_reprocess", source: result.raw });
+    assert.equal(local.check.clippedPixels, 0);
+    const recipe = JSON.parse(readFileSync(join(root, modDir, ".preview/static-art-" + name + "_reprocess/result.json"))).recipe;
+    assert.equal(recipe.reference, reference);
+    assert.equal(recipe.palette, undefined);
+  }
+  assert.equal(events.posts.length, 3);
+});
+
+test("Scroll pool validation runs before reading a forbidden swatch or requesting credits", async t => {
+  const { call, events } = fixture(t);
+  const options = { type: "scroll", action: "generate", name: "verify", prompt: "Draw an emblem." };
+  await assert.rejects(call({ ...options, reference: "SPELL_SACRIFICE_1", palette: modDir + "/missing.gpl" }), /COMMON_SCROLL_PALETTE_UNSUPPORTED/);
+  for (const reference of ["SPELL_GUARD", "SPELL_WHITE_WIND"]) {
+    await assert.rejects(call({ ...options, reference }), /PALETTE_REQUIRED/);
+  }
+  assert.equal(events.confirms, 0);
+  assert.equal(events.posts.length, 0);
+});
+
+test("a saved common Scroll with a champion palette resumes its recorded recipe without a new submission", async t => {
+  const { call, root, events } = fixture(t);
+  const original = readFileSync(new URL("../reference/art-samples/scroll-common/spell_sacrifice_1.png", import.meta.url));
+  const { png, geometry } = prepareStaticReference(original, [1024, 1024]);
+  const job = join(root, modDir, ".preview/static-art-old");
+  mkdirSync(job, { recursive: true });
+  const saved = JSON.stringify({
+    version: 1, type: "scroll", region: "cn", reference: "SPELL_SACRIFICE_1", palette: ["#112233"],
+    prompt: "A previously approved icon.", aspectRatio: "1:1", background: "opaque", geometry,
+  });
+  writeFileSync(join(job, "task.json"), saved);
+  writeFileSync(join(job, "task-id.txt"), "fixture-123");
+  writeFileSync(join(job, "raw.png"), png);
+  const resumed = await call({ type: "scroll", action: "generate", name: "old", taskId: "fixture-123" });
+  assert(resumed.ok);
+  assert.deepEqual(resumed.check.colors, ["#112233"]);
+  assert.equal(events.posts.length + events.gets + events.confirms, 0);
+  assert.equal(readFileSync(join(job, "task.json"), "utf8"), saved);
 });
