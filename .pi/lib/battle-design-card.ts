@@ -2,10 +2,11 @@ import { basename, dirname, join } from "node:path";
 import {
   checkedPath, imageUri, MAX_REFERENCE_BYTES, modFile, PLAYER_REFERENCE_FILES, readChecked,
 } from "./art-tool-files.ts";
-import { decodePng, encodePng, readPngSize } from "./art-png.ts";
+import { decodePng, encodePng, readPngSize, type PngImage } from "./art-png.ts";
 import type { BattleTemplate } from "./battle-art.ts";
 import type { BattleExportManifest } from "./battle-export.ts";
-import { cropPixels, normalizePalette } from "./static-art.ts";
+import { blitNearest, cropPixels, newImage, normalizePalette, validCrop } from "./static-art.ts";
+import { BATTLE_FRAME_SIZE, BATTLE_GROUND_ORIGIN } from "./champion-battle-geometry.ts";
 
 export const BATTLE_DESIGN_CARD = "design-card.modpage.html";
 
@@ -18,6 +19,16 @@ function originalTemplateId(templateId: string) {
 export function readBattleOriginalSheet(repository: string, templateId: string) {
   const id = originalTemplateId(templateId);
   return readChecked(repository, join(repository, "reference", "art-samples", "champion-spritesheet", `${id}.png`), MAX_REFERENCE_BYTES);
+}
+
+export function alignedBastionFrame(sheet: PngImage, bastion: BattleTemplate, slot: number): PngImage {
+  const original = cropPixels(sheet, bastion.slots[slot].source_region);
+  const canvas = newImage(...BATTLE_FRAME_SIZE);
+  const [x, y] = BATTLE_GROUND_ORIGIN;
+  const [ox, oy] = bastion.ground_origin;
+  if (!validCrop([x - ox, y - oy, original.width, original.height], BATTLE_FRAME_SIZE)) throw new Error("INVALID_STATIC_POSE_REFERENCE");
+  blitNearest(canvas, original, x - ox, y - oy, 1);
+  return canvas;
 }
 
 export function readBattleOriginalPreviews(repository: string, templateId: string, clips: readonly string[]) {

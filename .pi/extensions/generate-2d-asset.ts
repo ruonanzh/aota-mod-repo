@@ -5,6 +5,7 @@ import { runConceptArtTool } from "../lib/concept-art-tool.ts";
 import { STATIC_ART_TYPES } from "../lib/static-art.ts";
 import { runStaticArtTool, type StaticArtResult } from "../lib/static-art-tool.ts";
 
+import { runBattleVideoTool, VIDEO_CLIPS, type BattleVideoResult } from "../lib/battle-video-tool.ts";
 import { runBattleArtTool, type BattleArtResult } from "../lib/battle-art-tool.ts";
 import {
   checkSingleBattleFrame, checkStaticPose, runSingleBattleFrameTool, runStaticPoseTool, SINGLE_BATTLE_CLIPS,
@@ -27,6 +28,27 @@ const singleBattleFrameDialog = {
   message: "Generate one battle frame with Ark? This sends the prompt and one reference image to the selected Ark site and may incur a charge.",
 };
 
+const battleVideoDialog = {
+  title: "Use Ark generation credits?",
+  message: "Generate one battle video with Ark? This sends the prompt and the approved starting frame in both image roles and may incur a charge.",
+};
+
+function renderVideo(result: BattleVideoResult): string {
+  const lines = [result.ok ? `PASS: ${result.action}` : `FAIL: ${result.code}`, "type: battle_video", `clip: ${result.clip}`];
+  for (const key of ["taskId", "raw", "path", "preview", "gif", "receipt", "request", "firstFrame", "frames", "sampledFrames", "tailFrame", "tailCheck", "releaseRegisterFrame", "check"] as const) {
+    if (!Object.hasOwn(result, key)) continue;
+    const value = (result as Record<string, unknown>)[key];
+    if (value !== undefined) lines.push(`${key}: ${typeof value === "string" ? value : JSON.stringify(value)}`);
+  }
+  if (!result.ok) {
+    if (["ARK_GENERATION_CANCELLED_BY_PLAYER", "ARK_GENERATION_NOT_CONFIRMED"].includes(result.code)) return renderPoseFailure(lines, result);
+    lines.push(result.code === "VIDEO_DECODER_REQUIRED"
+      ? "NEXT: Make ffmpeg and ffprobe available to Pi Desktop and retry."
+      : "NEXT: Review the saved job and the reported error before submitting another task.");
+  }
+  return lines.join("\n");
+}
+
 function renderPoseCheck(result: StaticPoseCheckResult | SingleBattleFrameCheckResult): string {
   const { size, alpha, paletteMismatches, bounds, issues } = result.check;
   const lines = [result.ok ? "PASS: check" : "FAIL: CHECK_FAILED", `type: ${result.type}`];
@@ -36,7 +58,7 @@ function renderPoseCheck(result: StaticPoseCheckResult | SingleBattleFrameCheckR
     `bounds: ${JSON.stringify(bounds)}`);
   if (!result.ok) {
     const messages: Record<string, string> = {
-      size: "The pose must be 80x56 pixels.",
+      size: "The pose must be 80x68 pixels.",
       empty: "The pose has no visible pixels.",
       background: "The pose needs a transparent background.",
       partial_alpha: "The pose has partially transparent pixels.",
@@ -53,7 +75,7 @@ function renderStaticPose(result: StaticPoseResult): string {
   if (result.ok) {
     lines.push("Starting frame for player approval. The raw field identifies the 1200x1020 PNG before unfake.",
       `raw: ${result.raw}`,
-      "Game-size pose: this 80x56 PNG shows the unfake result. Use its path as source for check.",
+      "Game-size pose: this 80x68 PNG shows the unfake result. Use its path as source for check.",
       `path: ${result.path}`,
       "Comparison preview: the game-size pose beside the original game sprite.",
       `preview: ${result.preview}`,
@@ -89,11 +111,6 @@ function renderPoseFailure(lines: string[], result: { code: string; raw?: string
     case "ARK_KEY_REQUIRED":
     case "ARK_CONFIG_INVALID":
       nextStep = "Check the Ark site and API key in app settings.";
-      break;
-    case "STATIC_POSE_CROP_CLIPS":
-    case "BATTLE_FRAME_CROP_CLIPS":
-      lines.push("The fixed top crop would remove visible artwork.");
-      nextStep = "Show the full-resolution original to the player before generating another version.";
       break;
     case "STATIC_POSE_SIZE_MISMATCH":
     case "BATTLE_FRAME_SIZE_MISMATCH":
@@ -234,21 +251,21 @@ export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Generate concepts, static artwork, static battle poses, single battle frames and battle pages. For static_pose, the tool automatically sends the 1200x1020 Bastion idle reference as image 1 and the approved concept from playerRef as image 2. Include <palette_colors> once in the prompt for substitution from palette. For static_pose, raw identifies the 1200x1020 PNG before unfake. Once the player approves that version, use it as the approved starting frame. The tool crops the top 180 pixels and returns the 80x56 unfake result in path. If the crop would cut visible artwork, it returns a failure with raw for review. Use path as source for check with the approved palette. The preview field contains the game-size comparison. For single_battle_frame, select a game clip and generate one frame with Ark. The tool sends firstFrame as the only image reference and sends prompt as supplied. The palette applies to local processing. The tool keys out magenta and checks the top 180 pixels before cropping. On success, raw is the full-resolution action PNG and path is the 80x56 unfake result. The preview shows the action and starting frame at the same scale and ground origin. Use process to process an existing 1200x1020 action PNG without an Ark request. Use check with the 80x56 PNG as source to check size, alpha and palette. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
+    description: "Generate concepts, static artwork, static battle poses, single battle frames and battle pages. For static_pose, the tool automatically sends the 1200x1020 Bastion idle reference as image 1 and the approved concept from playerRef as image 2. Include <palette_colors> once in the prompt for substitution from palette. For static_pose, raw identifies the 1200x1020 PNG before unfake. Once the player approves that version, use it as the approved starting frame. The tool keeps the full canvas and returns the 80x68 unfake result in path. Use path as source for check with the approved palette. The preview field contains the game-size comparison. For single_battle_frame, select a game clip and generate one frame with Ark. The tool sends firstFrame as the only image reference and sends prompt as supplied. The palette applies to local processing. The tool keys out magenta across the full 1200x1020 canvas. On success, raw is the full-resolution action PNG and path is the 80x68 unfake result. The preview shows the action and starting frame at the same scale and ground origin. Use process to process an existing 1200x1020 action PNG without an Ark request. Use check with the 80x68 PNG as source to check size, alpha and palette. For battle_video, generate one idle_forward, release_forward or cast_forward clip with Ark. Send the approved 1200x1020 starting frame as both first_frame and last_frame. The tool saves the source video, eight 80x68 frames, a 640x68 atlas and an animated preview. Use process with a source MP4 for offline extraction. Use check with the saved job name to resume a submitted task. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
-      type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("static_pose"), Type.Literal("single_battle_frame"), Type.Literal("concept"), Type.Literal("zodiac_concept")]),
+      type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("static_pose"), Type.Literal("single_battle_frame"), Type.Literal("battle_video"), Type.Literal("concept"), Type.Literal("zodiac_concept")]),
       template: Type.Optional(Type.String()),
       page: Type.Optional(Type.Integer({ minimum: 0 })),
-      releaseRegisterFrame: Type.Optional(Type.Integer({ minimum: 0, description: "Optional zero-based release frame for a two-sheet battle. If omitted, use the template's release frame." })),
+      releaseRegisterFrame: Type.Optional(Type.Integer({ minimum: 0, description: "Zero-based release frame. For two-sheet battles, the template supplies the default. For battle_video, use a reviewed index from 0 through 7 for release_forward." })),
       sources: Type.Optional(Type.Array(Type.String())),
       clips: Type.Optional(Type.Array(Type.String())),
-      clip: Type.Optional(Type.Union(SINGLE_BATTLE_CLIPS.map(value => Type.Literal(value)), { description: "For single_battle_frame, select dash_forward, mitigate_forward, damage_forward or dead_forward." })),
-      firstFrame: Type.Optional(Type.String({ description: "For single_battle_frame generate or process, pass the approved starting frame. Use the exact workspace-relative path returned in raw by static_pose." })),
+      clip: Type.Optional(Type.Union([...SINGLE_BATTLE_CLIPS, ...VIDEO_CLIPS].map(value => Type.Literal(value)), { description: "For single_battle_frame, select dash_forward, mitigate_forward, damage_forward or dead_forward. For battle_video, select idle_forward, release_forward or cast_forward." })),
+      firstFrame: Type.Optional(Type.String({ description: "For single_battle_frame or battle_video generation and local processing, pass the approved starting frame. Use the exact workspace-relative path returned in raw by static_pose." })),
       modDir: Type.Optional(Type.String()),
       name: Type.Optional(Type.String()),
       prompt: Type.Optional(Type.String()),
-      palette: Type.Optional(Type.Union([Type.String(), Type.Array(Type.String())], { description: "For static poses, single battle frames and champion Scrolls, pass the approved champion palette. For common Scrolls, omit palette." })),
+      palette: Type.Optional(Type.Union([Type.String(), Type.Array(Type.String())], { description: "For static poses, single battle frames, battle videos and champion Scrolls, pass the approved champion palette. For common Scrolls, omit palette." })),
       source: Type.Optional(Type.String()),
       styleRef: Type.Optional(Type.String({ description: "For a champion concept, use the original champion ID. For a Zodiac concept, use the original ID from zodiac_portrait references." })),
       playerRef: Type.Optional(Type.String({ description: "Workspace-relative path to a JPG, JPEG, PNG or WebP player reference. Each image sent to Meshy must be at most 20 MB, at least 32 pixels wide and at least 32 pixels high. Copy chat attachments into the .preview/ directory of the bound mod first. For a static pose, pass the approved champion concept here. Omit playerRef for Upgrades, Scrolls and Zodiac Moves." })),
@@ -268,6 +285,22 @@ export default function artTool(pi: ExtensionAPI) {
         throw new Error("INVALID_PLAYER_REF");
       }
       const params = { ...fields, playerRef: fields.playerRef ?? identity };
+      if (params.type === "battle_video") {
+        const clip = VIDEO_CLIPS.find(value => value === params.clip);
+        if (!clip) throw new Error("INVALID_BATTLE_VIDEO_CLIP");
+        const { action, releaseRegisterFrame } = params;
+        const unsupported = [params.template, params.page, params.sources, params.clips, params.playerRef, params.reference,
+          params.styleRef, params.size, params.crop, params.scale, params.outline, params.chromaKey];
+        if (unsupported.some(value => value !== undefined) || (action !== "generate" && action !== "process" && action !== "check") ||
+          (action !== "generate" && params.prompt !== undefined) || (action === "generate" && params.source !== undefined) ||
+          (action === "check" && params.firstFrame !== undefined) ||
+          (releaseRegisterFrame !== undefined && (action !== "process" || clip !== "release_forward" ||
+            !Number.isInteger(releaseRegisterFrame) || releaseRegisterFrame < 0 || releaseRegisterFrame >= 8))) {
+          throw new Error("INVALID_BATTLE_VIDEO_OPTIONS");
+        }
+        const result = await runBattleVideoTool(pi, ctx, { ...params, clip, action }, signal, battleVideoDialog);
+        return { content: [{ type: "text", text: renderVideo(result) }], details: result };
+      }
       if (params.type === "single_battle_frame") {
         const clip = SINGLE_BATTLE_CLIPS.find(value => value === params.clip);
         if (!clip) throw new Error("INVALID_BATTLE_FRAME_CLIP");

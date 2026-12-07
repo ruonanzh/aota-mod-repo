@@ -13,7 +13,7 @@ Use this skill when the player wants a static battle pose, an idle, release, or 
 
 | Input | What to use |
 | --- | --- |
-| Image 1 | The tool automatically supplies the Bastion idle frame for stance and pixel scale. |
+| Image 1 | The tool automatically supplies the first Bastion idle frame at 15x nearest-neighbor scale on the 1200 by 1020 canvas. |
 | Image 2 | The approved champion concept at its original size |
 | Subject | Optional requirements the player adds to the approved champion concept |
 | Palette | The color values from the approved GIMP Palette |
@@ -80,7 +80,7 @@ Use `generate_2d_asset` to generate the static pose.
 5. Ask the player to approve the 1200 by 1020 PNG returned in `raw` by `type=static_pose`.
 6. Record that exact workspace-relative path as the **approved starting frame** for this champion.
 
-The same `static_pose` result gives the 80 by 56 game-size pose in `path` and the comparison image in `preview`.
+The same `static_pose` result gives the 80 by 68 game-size pose in `path` and the comparison image in `preview`.
 If the player supplies the approved starting frame as an attachment, copy the original PNG into the bound mod's `.preview/` directory.
 Use the workspace-relative path of that copy.
 
@@ -176,7 +176,7 @@ Use a fresh preview name. Reuse the approved starting frame and palette.
 1. Review `preview`. Compare the action's facing, scale, and placement with the approved starting frame.
 2. After each successful check, render and open a card with the single-frame actions ready for review.
 3. Show the current `raw`, `path`, and updated card in the same reply. Use full workspace-relative paths.
-4. If the crop fails, show `raw` and wait for the player to confirm how to revise the pose.
+4. If artwork touches the canvas edge, show `raw` and ask the player to review the affected detail.
 
 **Example card command.** Pass one `--job` for each action ready for review. Put the latest action job last.
 Replace the angle-bracket values with the bound mod directory, tool output directories, and champion name.
@@ -235,6 +235,12 @@ Animate one preparation cycle. Draw the shield close and lower the body into a b
 Keep the champion facing diagonally down-left and the isometric camera fixed. Match the starting frame’s character design, size, pixel scale, and solid magenta background.
 ```
 
+**Fixed cast-only instruction.** Append this sentence to every `cast_forward` prompt.
+
+```text
+Do not show any projectiles.
+```
+
 ### Examples of player requests and final prompts
 
 These are examples. Use the current player's words and the approved champion design to write the motion.
@@ -267,8 +273,30 @@ Have the star painter unfold her star chart, hold it open for a moment, then fol
 ```
 
 ```text
-Unfold the star chart, hold it open briefly, then fold it and return to the starting stance. Keep the champion facing diagonally down-left and the isometric camera fixed. Match the starting frame’s character design, size, pixel scale, and solid magenta background.
+Unfold the star chart, hold it open briefly, then fold it and return to the starting stance. Keep the champion facing diagonally down-left and the isometric camera fixed. Match the starting frame’s character design, size, pixel scale, and solid magenta background. Do not show any projectiles.
 ```
+
+### Generate or process the clip
+
+Use `generate_2d_asset` with `type=battle_video`. Supply the assembled English prompt and the approved starting frame.
+
+**Example generation.** Select the requested clip and replace the placeholders with the bound mod, preview name, starting frame, palette, and prompt.
+
+```json
+{
+  "action": "generate",
+  "type": "battle_video",
+  "clip": "idle_forward",
+  "modDir": "your_mods/<mod_directory_name>",
+  "name": "<clip_preview_name>",
+  "firstFrame": "<approved_static_pose_raw_path>",
+  "palette": "<approved_palette_path>",
+  "prompt": "<assembled_clip_prompt>"
+}
+```
+
+To process an existing MP4 locally, use `action=process` with its workspace-relative `source` path and omit `prompt`.
+To resume a submitted task, use `action=check` with the original mod directory, clip and preview name.
 
 ### Extract and review the eight frames
 
@@ -276,20 +304,44 @@ Unfold the star chart, hold it open briefly, then fold it and return to the star
 2. Decode the full video and count its frames. Let `N` be the count.
 3. Take `round(i * (N - 1) / 8)` for each integer `i` from zero through seven.
 4. Reserve source frame `N - 1` for comparison with source frame zero. Export only the eight calculated indices.
-5. Resize every frame to 1200 by 1020 with nearest-neighbor sampling. Key out magenta and check the top 180 rows.
-6. Use the same crop for the entire clip. Remove the top 180 rows.
-7. Use unfake and the approved palette to export eight transparent 80 by 56 PNGs.
+5. Normalize the entire source canvas to 1200 by 1020 with nearest-neighbor sampling.
+6. Key out magenta. Keep the same ground origin, scale and placement throughout the clip.
+7. Use unfake with the approved palette to export eight transparent 80 by 68 PNGs.
 8. Check the foot positions against the approved starting frame. Compare the last source frame with the first source frame.
 9. For idle and cast, compare the eighth exported frame with the first at the loop boundary.
 10. For release, identify one exported frame showing the Move's release cue. Record its zero-based index as `release_register_frame`.
 11. For release, honor a player override. Report the display frame number and its zero-based index.
-12. Show the original MP4 and the eight-frame GIF to the player.
+12. Show the MP4, animated preview and design card together using their full workspace-relative paths.
 
 Idle and cast loop in game. Release plays once. A release preview can repeat for inspection.
 In the Lampkeeper example, the shield strikes on display frame 5, index 4. Choose the cue from each champion's exported action.
 
 Use 250 milliseconds per exported frame for a two-second preview. Use full workspace-relative paths in the reply.
-If the crop would remove visible artwork, show the original MP4 and ask the player how to revise the motion.
+If artwork meets the source video boundary, review the original before suggesting a change.
+
+**Example clip card.** Use the completed video job directory, the champion name, and any player-facing suggestions.
+
+```sh
+node tools/art-card/render-battle-clip.mjs --job "your_mods/<mod_directory_name>/.preview/<video_job>" --name "<champion_name>"
+```
+
+## Bind the complete battle sprite
+
+Use all seven reviewed clips from the same approved starting frame and palette.
+Each frame uses an 80 by 68 canvas. The ground origin is `(38, 50)` and the sprite offset is `(2, -16)`.
+
+**Example assembly.** Replace each job placeholder with its workspace-relative preview directory. Use the reviewed release index or the player's override.
+
+```sh
+node tools/battle-assemble/run.mjs --mod-dir "your_mods/<mod_directory_name>" --template "<native_template_id>" \
+  --idle "<idle_job>" --cast "<cast_job>" --release "<release_job>" --dash "<dash_job>" \
+  --damage "<damage_job>" --mitigate "<mitigate_job>" --dead "<dead_job>" \
+  --out "<assembly_name>" --release-register-frame <reviewed_index>
+```
+
+Stage `battle-atlas.png`, `battle-animations.json` and `battle-loader.gd` together in the mod's battle asset directory.
+Assign the scene returned by `build_prefab(asset_dir)` to the custom job's `sprite_prefab` before registration.
+Check left and right facing, animation transitions, and the release cue in game.
 
 ## Design card feedback
 

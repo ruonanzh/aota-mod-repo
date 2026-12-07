@@ -7,10 +7,12 @@ import {
 import { decodePng, encodePng, readPngSize } from "../../.pi/lib/art-png.ts";
 import { loadBattleCatalog } from "../../.pi/lib/battle-art.ts";
 import {
-  BATTLE_DESIGN_CARD, escapeCardText, inspectionPng, readBattleOriginalSheet, renderBattleCardSuggestions,
+  BATTLE_DESIGN_CARD, alignedBastionFrame, escapeCardText, inspectionPng, readBattleOriginalSheet, renderBattleCardSuggestions,
 } from "../../.pi/lib/battle-design-card.ts";
 import { SINGLE_BATTLE_CLIPS } from "../../.pi/lib/static-pose-tool.ts";
-import { blitNearest, cropPixels, newImage, normalizePalette } from "../../.pi/lib/static-art.ts";
+import { blitNearest, newImage, normalizePalette } from "../../.pi/lib/static-art.ts";
+
+import { BATTLE_FRAME_SIZE, BATTLE_GROUND_ORIGIN } from "../../.pi/lib/champion-battle-geometry.ts";
 
 const { values } = parseArgs({ options: {
   job: { type: "string", multiple: true },
@@ -46,6 +48,15 @@ const requireSize = (png, width, height) => {
   if (size.width !== width || size.height !== height) throw new Error("INVALID_BATTLE_REVIEW_IMAGE");
   return png;
 };
+function reviewFrame(png) {
+  const size = readPngSize(png);
+  if (size.width === 80 && size.height === 56) {
+    const canvas = newImage(...BATTLE_FRAME_SIZE);
+    blitNearest(canvas, decodePng(png), 0, BATTLE_FRAME_SIZE[1] - size.height, 1);
+    return encodePng(canvas);
+  }
+  return requireSize(png, ...BATTLE_FRAME_SIZE);
+}
 const labels = {
   dash_forward: ["冲锋", "Charge"], mitigate_forward: ["防御", "Guard"],
   damage_forward: ["受击", "Hit"], dead_forward: ["倒地", "Fallen"],
@@ -68,22 +79,17 @@ for (const { folder } of jobs) {
   palette ??= colors;
   firstFrame ??= reference;
   const raw = localReceipt ? localPng(record.source) : pngAt(folder, "raw.png");
-  frames.set(clip, { raw: requireSize(raw, 1200, 1020), finished: requireSize(pngAt(folder, "asset.png"), 80, 56) });
+  frames.set(clip, { raw: requireSize(raw, 1200, 1020), finished: reviewFrame(pngAt(folder, "asset.png")) });
 }
 const reference = pose ? localPng(firstFrame) : requireSize(localPng(firstFrame), 1200, 1020);
 const { templates } = await loadBattleCatalog(ART_REPOSITORY);
 const bastion = templates.bastion;
-const ground = templates.gladiator.ground_origin;
+const ground = BATTLE_GROUND_ORIGIN;
 const atlas = decodePng(readBattleOriginalSheet(ART_REPOSITORY, "bastion"));
 
 function originalFrame(clip) {
   const [{ slot }] = bastion.clips[clip].frames;
-  const frame = cropPixels(atlas, bastion.slots[slot].source_region);
-  const canvas = newImage(80, 56);
-  const [x, y] = ground;
-  const [ox, oy] = bastion.ground_origin;
-  blitNearest(canvas, frame, x - ox, y - oy, 1);
-  return encodePng(canvas);
+  return encodePng(alignedBastionFrame(atlas, bastion, slot));
 }
 
 const zh = values.lang === "zh";
@@ -98,7 +104,7 @@ const sections = (pose ? ["idle_forward"] : SINGLE_BATTLE_CLIPS).filter(clip => 
   const heading = pose ? tr("确认这一版起始帧", "Review this starting frame") : labels[clip][zh ? 0 : 1];
   return `<section class="action" data-clip="${clip}"><h2>${heading}</h2>${pose ? "" : `<p><code>${clip}</code></p>`}
 <div class="views">${figure(inspectionPng(frame.raw, 480), tr("方舟原图 · 1200 × 1020", "Ark original · 1200 × 1020"))}
-${figure(frame.finished, pose ? tr("unfake 预览 · 80 × 56", "unfake preview · 80 × 56") : tr("unfake 成品 · 80 × 56", "unfake frame · 80 × 56"), true)}
+${figure(frame.finished, pose ? tr("unfake 预览 · 80 × 68", "unfake preview · 80 × 68") : tr("unfake 成品 · 80 × 68", "unfake frame · 80 × 68"), true)}
 ${figure(originalFrame(clip), tr("堡垒原版 · 同一地面原点", "Original Bastion · same ground origin"), true)}</div></section>`;
 }).join("\n");
 const [groundX, groundY] = ground;
@@ -111,7 +117,7 @@ body:has(> .battle-review){margin:0;background:#111827}
 .battle-review :is(figcaption,p){color:#c7ccd8}.battle-review :is(.setup,.action){margin:1rem 0;padding:1rem;background:#1d2940;border:1px solid #405570}
 .battle-review .setup{display:grid;grid-template-columns:minmax(0,12rem) 1fr;gap:1rem}.battle-review .views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;align-items:center}
 .battle-review figure{margin:0}.battle-review img{display:block;width:100%;height:auto}.battle-review figcaption{margin-top:.35rem;font-size:.875rem}
-.battle-review .sprite{width:min(100%,240px);background:linear-gradient(to bottom,transparent calc(${100*groundY/56}% - .5px),#72939e ${100*groundY/56}%,transparent calc(${100*groundY/56}% + .5px)),linear-gradient(to right,transparent calc(${100*groundX/80}% - .5px),#60818b ${100*groundX/80}%,transparent calc(${100*groundX/80}% + .5px)),#334951}
+.battle-review .sprite{width:min(100%,240px);background:linear-gradient(to bottom,transparent calc(${100*groundY/BATTLE_FRAME_SIZE[1]}% - .5px),#72939e ${100*groundY/BATTLE_FRAME_SIZE[1]}%,transparent calc(${100*groundY/BATTLE_FRAME_SIZE[1]}% + .5px)),linear-gradient(to right,transparent calc(${100*groundX/BATTLE_FRAME_SIZE[0]}% - .5px),#60818b ${100*groundX/BATTLE_FRAME_SIZE[0]}%,transparent calc(${100*groundX/BATTLE_FRAME_SIZE[0]}% + .5px)),#334951}
 .battle-review .sprite img{image-rendering:pixelated}.battle-review .colors{display:flex;flex-wrap:wrap;gap:.55rem;list-style:none;padding:0;margin:0}
 .battle-review .colors span{display:block;margin-bottom:.2rem;height:1.2rem;border:1px solid #829493}.battle-review .colors li{font-size:.85rem}
 .battle-review .suggestions{margin:1.4rem 0;padding:1rem;background:#372b17;color:#fff0c5;border-left:4px solid #f4c561}.battle-review .suggestions h2{color:#ffdc85}.battle-review .suggestions ol{margin:.2rem 0 0;padding-left:1.5rem}.battle-review .suggestions li+li{margin-top:.3rem}

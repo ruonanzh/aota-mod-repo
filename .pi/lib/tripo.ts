@@ -24,7 +24,7 @@ type TripoOperation = "image" | "model";
 type AssetCreditTarget =
   | { provider: "tripo"; operation: TripoOperation }
   | { provider: "meshy"; operation: "image" }
-  | { provider: "ark"; operation: "image"; referenceImageCount: number };
+  | { provider: "ark"; operation: "image" | "video"; referenceImageCount: number };
 
 type CreditLocalization =
   | ({ id: "asset.credits" } & AssetCreditTarget)

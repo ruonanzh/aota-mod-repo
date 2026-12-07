@@ -324,7 +324,7 @@ test("battle review cards preserve the starting frame and each cumulative action
   const receipt = (job, name, data) => file(`${job}/${name}.json`, JSON.stringify(data));
   const card = (job) => readFileSync(join(root, job, "design-card.modpage.html"), "utf8");
   const raw = encodePng({ width: 1200, height: 1020, rgba: Buffer.alloc(1200 * 1020 * 4) });
-  const asset = encodePng({ width: 80, height: 56, rgba: Buffer.alloc(80 * 56 * 4) });
+  const asset = encodePng({ width: 80, height: 68, rgba: Buffer.alloc(80 * 68 * 4) });
   for (const job of [pose, dash, guard]) {
     mkdirSync(join(root, job), { recursive: true });
     file(`${job}/asset.png`, asset);
@@ -343,7 +343,7 @@ test("battle review cards preserve the starting frame and each cumulative action
   assert.equal(run("--job", pose), `${pose}/design-card.modpage.html`);
   assert.match(card(pose), /Lamp &lt;Keeper&gt;.*起始帧/s);
   assert.match(card(pose), /1200 × 1020/);
-  assert.match(card(pose), /80 × 56/);
+  assert.match(card(pose), /80 × 68/);
   assert.match(card(pose), /角色设计稿/);
   assert.doesNotMatch(card(pose), /<section class="suggestions"/);
   assert.equal(run("--job", dash), `${dash}/design-card.modpage.html`);
@@ -358,4 +358,28 @@ test("battle review cards preserve the starting frame and each cumulative action
   assert.match(later, /Suggested changes[\s\S]*Raise &lt;shield&gt; &amp; hold\./);
   assert.equal(card(dash), earlier);
   assert.throws(() => run("--job", pose, "--job", guard), /INVALID_BATTLE_REVIEW_JOBS/);
+});
+
+test("eight-frame card compares the same-slot Bastion animation and preserves a reviewed release index", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "aota-clip-card-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const job = "your_mods/sample/.preview/battle-video-release_forward-test";
+  mkdirSync(join(root, job), { recursive: true });
+  const file = (name, bytes) => writeFileSync(join(root, job, name), bytes);
+  const png = encodePng({ width: 80, height: 68, rgba: Buffer.alloc(80 * 68 * 4) });
+  const frames = Array.from({ length: 8 }, (_, i) => `${job}/frame-0${i+1}.png`);
+  for (const frame of frames) writeFileSync(join(root, frame), png);
+  file("preview.apng", png); file("source.mp4", Buffer.from("fixture"));
+  file("approved.png", encodePng({width:1200,height:1020,rgba:Buffer.alloc(1200*1020*4)}));
+  file("process.json", JSON.stringify({kind:"battle-video",version:1,clip:"release_forward",firstFrame:job+"/approved.png",palette:["#123456"],
+    frames, frameSize:[80,68], preview:job+"/preview.apng", raw:job+"/source.mp4", sampledFrames:[0,12,24,36,48,60,72,84], tailFrame:96}));
+  file("release-register.json", JSON.stringify({kind:"battle-video-release-register",version:1,clip:"release_forward",releaseRegisterFrame:4}));
+  const render = fileURLToPath(new URL("../tools/art-card/render-battle-clip.mjs", import.meta.url));
+  execFileSync(process.execPath, [render,"--job",job,"--name","Lamp <Keeper>","--lang","en","--suggestion","Keep <shield>"], {cwd:root,stdio:"pipe"});
+  const card = readFileSync(join(root,job,"design-card.modpage.html"),"utf8");
+  assert.equal((card.match(/data-export-frame=/g) ?? []).length,8);
+  assert.match(card,/Lamp &lt;Keeper&gt;/);
+  assert.match(card,/Frame 5 · index 4 · source 48 · Release cue/);
+  assert.match(card,/Original Bastion/);
+  assert.match(card,/Keep &lt;shield&gt;/);
 });

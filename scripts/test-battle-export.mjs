@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { crc32, deflateSync, inflateSync } from "node:zlib";
 import { decodePng, encodePng } from "../.pi/lib/art-png.ts";
 import { loadBattlePage, markBattleReleaseFrame } from "../.pi/lib/battle-art.ts";
-import { exportBattle, requiredBattlePages } from "../.pi/lib/battle-export.ts";
+import { exportBattle, exportChampionBattle, requiredBattlePages } from "../.pi/lib/battle-export.ts";
 import { cropPixels } from "../.pi/lib/static-art.ts";
 
 const catalog = JSON.parse(readFileSync(new URL("../reference/animation-templates/catalog.json", import.meta.url), "utf8"));
@@ -187,6 +188,157 @@ test("a complete two-sheet export installs only the seven new clips while a part
   assert.doesNotMatch(partial.loader, /sprite.set\("release_register_frame"/);
 });
 
+const videoClips = ["idle_forward", "cast_forward", "release_forward"];
+const singleClips = ["dash_forward", "damage_forward", "mitigate_forward", "dead_forward"];
+const framePalette = [...videoClips, ...singleClips].flatMap((_, clip) => Array.from({ length: 8 }, (_, frame) =>
+  [2, 50].map((row) => "#" + Buffer.from([clip + 1, frame + 1, row]).toString("hex"))).flat());
+
+function tallFrames(clip, count) {
+  const width = 80 * count;
+  const rgba = Buffer.alloc(width * 68 * 4);
+  for (let frame = 0; frame < count; frame++) {
+    for (const row of [2, 50]) rgba.set([clip + 1, frame + 1, row, 255], (row * width + frame * 80 + 38) * 4);
+  }
+  return encodePng({ width, height: 68, rgba });
+}
+
+function championOptions(templateId = "sorcerer") {
+  return {
+    catalog, templateId, releaseRegisterFrame: 7, palette: framePalette,
+    videos: Object.fromEntries(videoClips.map((clip, index) => [clip, { atlas: tallFrames(index, 8), fps: 4 }])),
+    singles: Object.fromEntries(singleClips.map((clip, index) => [clip, tallFrames(index + 3, 1)])),
+  };
+}
+
+test("a champion frame export packs every row at 80x68 and preserves the top, anchor and playback order", () => {
+  const input = championOptions();
+  const { atlas, manifest, preview, clipPreviews } = exportChampionBattle(input);
+  assert.equal(manifest.scene, catalog.templates.sorcerer.scene);
+  assert.deepEqual(manifest.frame_size, [80, 68]);
+  assert.deepEqual(manifest.ground_origin, [38, 50]);
+  assert.deepEqual(manifest.sprite_offset, [2, -16]);
+  assert.deepEqual(manifest.atlas_size, [640, 272]);
+  assert.deepEqual(manifest.fallback_clips, []);
+  assert.equal(manifest.release_register_frame, 7);
+  assert.equal(manifest.preview_clip, "release_forward");
+  assert.equal(preview, clipPreviews.release_forward);
+  const packed = decodePng(atlas);
+  for (const [index, name] of [...videoClips, ...singleClips].entries()) {
+    const { frames, fps, loop } = manifest.clips[name];
+    assert.equal(frames.length, index < 3 ? 8 : 1);
+    const native = catalog.templates.sorcerer.clips[name];
+    assert.equal(fps, index < 3 ? 4 : native.fps);
+    assert.equal(loop, index < 3 ? name !== "release_forward" : native.loop);
+    const animation = readAnimation(clipPreviews[name]);
+    assert.equal(animation.plays, loop ? 0 : 1);
+    assert.deepEqual(animation.frames.map(({ delay }) => delay), frames.map(({ weight }) => weight / fps));
+    for (const [frame, { slot, weight }] of frames.entries()) {
+      assert.equal(weight, index < 3 ? 1 : native.frames.reduce((sum, entry) => sum + entry.weight, 0));
+      const region = manifest.slots[slot].region;
+      assert.deepEqual(region.slice(2), [80, 68]);
+      const source = decodePng(index < 3 ? input.videos[name].atlas : input.singles[name]);
+      assert.deepEqual(cropPixels(packed, region), cropPixels(source, [frame * 80, 0, 80, 68]));
+    }
+  }
+});
+
+test("a champion frame export rejects incomplete, malformed or empty inputs and invalid release timing", () => {
+  const input = championOptions();
+  assert.throws(() => exportChampionBattle({ ...input, releaseRegisterFrame: undefined }), /release register frame.*0.*7/i);
+  assert.throws(() => exportChampionBattle({ ...input, releaseRegisterFrame: 8 }), /release register frame.*0.*7/i);
+  assert.throws(() => exportChampionBattle({ ...input, singles: { ...input.singles, dead_forward: undefined } }), /missing.*dead_forward/i);
+  assert.throws(() => exportChampionBattle({ ...input, singles: { ...input.singles, dead_forward: tallFrames(6, 2) } }), /dead_forward.*80x68/i);
+  const atlas = decodePng(input.videos.cast_forward.atlas);
+  atlas.rgba[(2 * atlas.width + 38) * 4 + 3] = 128;
+  assert.throws(() => exportChampionBattle({ ...input, videos: { ...input.videos, cast_forward: { atlas: encodePng(atlas), fps: 4 } } }), /cast_forward.*frame 0.*partial_alpha/i);
+  atlas.rgba[(50 * atlas.width + 38) * 4 + 3] = 0;
+  atlas.rgba[(2 * atlas.width + 38) * 4 + 3] = 0;
+  assert.throws(() => exportChampionBattle({ ...input, videos: { ...input.videos, cast_forward: { atlas: encodePng(atlas), fps: 4 } } }), /cast_forward.*frame 0.*empty/i);
+  assert.throws(() => exportChampionBattle({ ...input, palette: ["#abcdef"] }), /idle_forward.*frame 0.*palette/i);
+});
+
+test("single poses retain exceptional native loops and the duration of multi-frame native poses", () => {
+  for (const [templateId, name] of [["bombard", "dead_forward"], ["sorcerer", "damage_forward"], ["butcher", "dash_forward"]]) {
+    const native = catalog.templates[templateId].clips[name];
+    const { manifest } = exportChampionBattle(championOptions(templateId));
+    const clip = manifest.clips[name];
+    assert.equal(clip.loop, native.loop);
+    assert.equal(clip.fps, native.fps);
+    assert.equal(clip.frames.length, 1);
+    assert.equal(clip.frames[0].weight, native.frames.reduce((sum, frame) => sum + frame.weight, 0));
+  }
+});
+
+test("the assembly command requires seven matching local receipts and an explicitly reviewed release index", (t) => {
+  const workspace = mkdtempSync(join(tmpdir(), "aota-battle-assemble-"));
+  t.after(() => rmSync(workspace, { recursive: true, force: true }));
+  const modDir = "your_mods/guard";
+  const preview = `${modDir}/.preview`;
+  mkdirSync(join(workspace, preview, "static-pose-idle"), { recursive: true });
+  const firstFrame = `${preview}/static-pose-idle/raw.png`;
+  const approved = encodePng({ width: 1200, height: 1020, rgba: Buffer.alloc(1200 * 1020 * 4, 255) });
+  writeFileSync(join(workspace, firstFrame), approved);
+  const firstFrameSha256 = createHash("sha256").update(approved).digest("hex");
+  const palette = framePalette;
+  const args = [];
+  const sources = {};
+  for (const [i, clip] of [...videoClips, ...singleClips].entries()) {
+    const slot = clip.replace(/_forward$/, "");
+    const video = i < videoClips.length;
+    const source = `${preview}/${video ? `battle-video-${clip}-` : "single-battle-frame-"}${slot}`;
+    const dir = join(workspace, source);
+    sources[clip] = dir;
+    args.push(`--${slot}`, source);
+    mkdirSync(dir);
+    if (video) {
+      const atlas = `${source}/atlas.png`;
+      writeFileSync(join(workspace, atlas), tallFrames(i, 8));
+      writeFileSync(join(dir, "process.json"), JSON.stringify({
+        kind: "battle-video", version: 1, clip, atlas, palette, firstFrame, firstFrameSha256, fps: 4,
+        frameSize: [80, 68], groundOrigin: [38, 50], spriteOffset: [2, -16],
+      }));
+    } else {
+      writeFileSync(join(dir, "asset.png"), tallFrames(i, 1));
+      const receipt = i === 3
+        ? { clip, references: [firstFrame], palette, size: "1200x1020" }
+        : { action: "process", type: "single_battle_frame", clip, firstFrame, firstFrameSha256, palette };
+      writeFileSync(join(dir, i === 3 ? "request.json" : "process.json"), JSON.stringify(receipt));
+    }
+  }
+  const run = (out, ...extra) => spawnSync(process.execPath, [
+    fileURLToPath(new URL("../tools/battle-assemble/run.mjs", import.meta.url)), "--mod-dir", modDir,
+    "--template", "sorcerer", "--out", out, ...args, ...extra,
+  ], { cwd: workspace, encoding: "utf8" });
+  assert.match(run("guard").stderr, /reviewed.*release.*0.*7/i);
+  assert(!existsSync(join(workspace, preview, "champion-battle-guard")));
+  const accepted = run("guard", "--release-register-frame", "0");
+  assert.equal(accepted.status, 0, accepted.stderr);
+  const output = join(workspace, accepted.stdout.trim());
+  const manifest = JSON.parse(readFileSync(join(output, "battle-animations.json")));
+  assert.equal(manifest.release_register_frame, 0);
+  assert.deepEqual(manifest.sprite_offset, [2, -16]);
+  assert.equal(JSON.parse(readFileSync(join(output, "result.json"))).firstFrameSha256, firstFrameSha256);
+  assert.match(run("guard", "--release-register-frame", "2").stderr, /output exists/i);
+  writeFileSync(join(sources.release_forward, "release-register.json"), JSON.stringify({
+    kind: "battle-video-release-register", version: 1, clip: "release_forward", releaseRegisterFrame: 7,
+  }));
+  const reviewed = run("second");
+  assert.equal(reviewed.status, 0, reviewed.stderr);
+  assert.equal(JSON.parse(readFileSync(join(workspace, reviewed.stdout.trim(), "battle-animations.json"))).release_register_frame, 7);
+  const damageReceipt = join(sources.damage_forward, "process.json");
+  const damage = JSON.parse(readFileSync(damageReceipt));
+  writeFileSync(damageReceipt, JSON.stringify({ ...damage, clip: "dead_forward" }));
+  assert.match(run("wrong").stderr, /damage_forward.*receipt/i);
+  writeFileSync(damageReceipt, JSON.stringify({ ...damage, palette: ["#abcdef"] }));
+  assert.match(run("wrong").stderr, /damage_forward.*palette/i);
+  writeFileSync(damageReceipt, JSON.stringify({ ...damage, firstFrameSha256: "b".repeat(64) }));
+  assert.match(run("stale").stderr, /damage_forward.*first frame.*changed/i);
+  const changed = Buffer.from(approved);
+  changed[changed.length - 1] ^= 1;
+  writeFileSync(join(workspace, firstFrame), changed);
+  assert.match(run("changed").stderr, /idle_forward.*first frame.*changed/i);
+});
+
 test("the battle card command embeds seven clips and matched originals in one editable page", async (t) => {
   const root = mkdtempSync(join(tmpdir(), "aota-battle-card-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -306,6 +458,73 @@ test("missing pages, malformed page dimensions and empty used cells fail instead
 
 const godot = process.env.GODOT_BIN || ["/Applications/Godot.app/Contents/MacOS/Godot", "/opt/homebrew/bin/godot", "/usr/bin/godot"]
   .find(existsSync);
+
+test("Godot loads the full tall prefab before the native sprite caches its X offset", { skip: !godot }, (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "aota-tall-prefab-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const { atlas, manifest, loader } = exportChampionBattle(championOptions());
+  writeFileSync(join(directory, manifest.atlas), atlas);
+  writeFileSync(join(directory, "battle-animations.json"), JSON.stringify({ ...manifest, scene: "res://native.tscn" }));
+  writeFileSync(join(directory, "battle-loader.gd"), loader);
+  writeFileSync(join(directory, "project.godot"), `config_version=5\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n`);
+  writeFileSync(join(directory, "native.gd"), `extends AnimatedSprite2D
+@export var release_register_frame: int = 1
+@export var visual_top_offset := Vector2(0, -28)
+@onready var starting_x := offset.x
+
+func change_facing(mirrored: bool) -> void:
+    flip_h = mirrored
+    offset.x = -starting_x if mirrored else starting_x
+`);
+  writeFileSync(join(directory, "native.tscn"), `[gd_scene load_steps=3 format=3]
+[ext_resource type="Script" path="res://native.gd" id="1"]
+[sub_resource type="SpriteFrames" id="frames"]
+animations = [{"frames": [], "loop": true, "name": "victory_forward", "speed": 5.0}]
+[node name="NativeSprite" type="AnimatedSprite2D"]
+offset = Vector2(1, -9)
+sprite_frames = SubResource("frames")
+animation = &"victory_forward"
+script = ExtResource("1")
+`);
+  writeFileSync(join(directory, "check.gd"), `extends SceneTree
+
+func _initialize() -> void:
+    call_deferred("check")
+
+func check() -> void:
+    var loader := preload("res://battle-loader.gd")
+    var prefab := loader.build_prefab("res://")
+    if prefab == null:
+        quit(1)
+        return
+    var sprite := prefab.instantiate() as AnimatedSprite2D
+    if sprite.offset != Vector2(2, -16) or sprite.animation != &"idle_forward" or sprite.get("release_register_frame") != 7:
+        quit(2)
+        return
+    root.add_child(sprite)
+    var frames := sprite.sprite_frames
+    if frames.has_animation("victory_forward") or frames.get_animation_names().size() != 7 or sprite.get("visual_top_offset") != Vector2(0, -28):
+        quit(3)
+        return
+    for mirrored in [false, true, false]:
+        sprite.change_facing(mirrored)
+        if sprite.offset != Vector2(-2 if mirrored else 2, -16) or sprite.flip_h != mirrored:
+            quit(4)
+            return
+    var frame := frames.get_frame_texture("release_forward", 7) as AtlasTexture
+    if frame == null or frame.region.size != Vector2(80, 68) or frame.get_image().get_pixel(38, 2).a != 1.0 or not frame.filter_clip:
+        quit(5)
+        return
+    print("Tall prefab verified")
+    sprite.free()
+    quit()
+`);
+  const run = spawnSync(godot, ["--headless", "--path", directory, "--log-file", join(directory, "godot.log"), "--script", "check.gd"], {
+    encoding: "utf8", timeout: 15_000,
+  });
+  assert.equal(run.status, 0, `${run.error ?? ""}\n${run.stdout}\n${run.stderr}`);
+  assert.match(run.stdout, /Tall prefab verified/);
+});
 
 test("Godot can load the loose PNG without importing it and preserve an original clip", { skip: !godot }, () => {
   const directory = mkdtempSync(join(tmpdir(), "aota-battle-export-"));

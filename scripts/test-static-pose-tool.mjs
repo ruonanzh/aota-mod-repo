@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
@@ -6,6 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 import register from "../.pi/extensions/generate-2d-asset.ts";
 import { decodePng, encodePng, readPngSize } from "../.pi/lib/art-png.ts";
+import { blitNearest, newImage } from "../.pi/lib/static-art.ts";
 import { checkStaticPose, runStaticPoseTool, STATIC_POSE_REFERENCE } from "../.pi/lib/static-pose-tool.ts";
 
 const dialog = { title: "Fixture", message: "Fixture" };
@@ -60,11 +62,19 @@ function fixture(t, approved = true) {
     runStaticPoseTool({ getSettings: () => ({}) }, ctx, { ...params, ...patch }, signal, dialog, dependencies) };
 }
 
-test("sends the full-size Bastion reference and crops the same top margin from the comparison", async t => {
-  const { cwd, concept, calls, confirms, run } = fixture(t);
+test("Bastion reference preserves every original idle pixel and aligns the game ground origin", () => {
+  const original = decodePng(readFileSync(new URL("../reference/art-samples/animation/idle_forward/bastion.apng", import.meta.url)));
+  assert.deepEqual([original.width, original.height], [56, 48]);
+  const frame = newImage(1200, 1020);
+  blitNearest(frame, original, (38 - 28) * 15, (50 - 36) * 15, 15);
+  const reference = decodePng(ref);
+  assert.deepEqual([reference.width, reference.height], [1200, 1020]);
+  assert.equal(reference.rgba.equals(frame.rgba), true);
+});
+
+test("sends the full-size Bastion reference and compares both complete 80x68 frames", async t => {
+  const { cwd, concept, calls, confirms, reply, run } = fixture(t);
   const firstReference = decodePng(ref);
-  assert.deepEqual([firstReference.width, firstReference.height], [1200, 1020]);
-  assert(firstReference.rgba.subarray(0, 180 * firstReference.width * 4).every((value, index) => index % 4 !== 3 || value === 0));
   const result = await run();
   assert.equal(confirms(), 1);
   assert.equal(calls.length, 1);
@@ -83,17 +93,18 @@ test("sends the full-size Bastion reference and crops the same top margin from t
   });
   assert.equal(result.ok, true);
   assert.equal(result.reference, STATIC_POSE_REFERENCE);
-  assert.deepEqual(readPngSize(readFileSync(join(cwd, result.raw))), { width: 1200, height: 1020 });
+  assert.deepEqual(readFileSync(join(cwd, result.raw)), reply.png);
+  assert.deepEqual(result.size, [80, 68]);
   const frame = decodePng(readFileSync(join(cwd, result.path)));
-  assert.deepEqual([frame.width, frame.height], [80, 56]);
+  assert.deepEqual([frame.width, frame.height], [80, 68]);
   assert.deepEqual([...frame.rgba.subarray(0, 4)], [0, 0, 0, 0]);
-  assert.deepEqual([...frame.rgba.subarray((12 * 80 + 31) * 4, (12 * 80 + 31) * 4 + 4)], [17, 24, 39, 255]);
+  assert.deepEqual([...frame.rgba.subarray((24 * 80 + 31) * 4, (24 * 80 + 31) * 4 + 4)], [17, 24, 39, 255]);
   const preview = decodePng(readFileSync(join(cwd, result.preview)));
-  assert.deepEqual([preview.width, preview.height], [648, 224]);
+  assert.deepEqual([preview.width, preview.height], [648, 272]);
   const original = firstReference;
-  for (let y = 0; y < 56; y++) {
+  for (let y = 0; y < 68; y++) {
     for (let x = 0; x < 80; x++) {
-      const expected = ((180 + y * 15 + 7) * original.width + x * 15 + 7) * 4;
+      const expected = ((y * 15 + 7) * original.width + x * 15 + 7) * 4;
       const actual = (y * 4 * preview.width + 328 + x * 4) * 4;
       assert.equal(preview.rgba[actual + 3], original.rgba[expected + 3]);
       if (original.rgba[expected + 3] !== 0) {
@@ -129,15 +140,18 @@ test("preserves a valid but wrong-size Ark original and prevents a repeat submis
   assert.equal(calls.length, 1);
 });
 
-test("preserves the full original if the fixed top crop would cut into visible artwork", async t => {
+test("retains palette artwork in the source's upper 180 rows", async t => {
   const { cwd, reply, run } = fixture(t);
   const image = decodePng(reply.png);
-  image.rgba.set([17, 24, 39, 255], (150 * image.width + 570) * 4);
+  for (let y = 135; y < 165; y++) {
+    for (let x = 570; x < 600; x++) image.rgba.set([233, 226, 214, 255], (y * image.width + x) * 4);
+  }
   reply.png = encodePng(image);
   const result = await run();
-  assert.equal(result.code, "STATIC_POSE_CROP_CLIPS");
+  assert.equal(result.ok, true);
   assert.deepEqual(readFileSync(join(cwd, result.raw)), reply.png);
-  assert.equal(existsSync(join(cwd, "your_mods/sample/.preview/static-pose-pose/asset.png")), false);
+  const frame = decodePng(readFileSync(join(cwd, result.path)));
+  assert.equal(frame.rgba.readUInt32BE((9 * frame.width + 38) * 4), 0xe9e2d6ff);
 });
 
 test("keeps failed HTTP responses out of results and retains the request receipt", async t => {
@@ -152,24 +166,27 @@ test("keeps failed HTTP responses out of results and retains the request receipt
   assert.equal(calls.length, 1);
 });
 
-test("checks the existing pose locally and reports the template origin separately from the silhouette", async t => {
+test("checks the existing pose locally and reports the ground origin separately from the silhouette", async t => {
   const { cwd, ctx, params, calls, confirms } = fixture(t);
   const source = params.modDir + "/.preview/check.png";
-  const rgba = Buffer.alloc(80 * 56 * 4);
+  const rgba = Buffer.alloc(80 * 68 * 4);
   rgba.set([17, 24, 39, 255], (45 * 80 + 30) * 4);
-  const bytes = encodePng({ width: 80, height: 56, rgba });
+  const bytes = encodePng({ width: 80, height: 68, rgba });
   writeFileSync(join(cwd, source), bytes);
   t.mock.method(globalThis, "fetch", () => assert.fail("A pose check must not use the network"));
   const result = await checkStaticPose(ctx, { modDir: params.modDir, source, palette: params.palette });
   assert.equal(result.ok, true);
   assert.equal(result.source, source);
-  assert.deepEqual(result.groundOrigin, [38, 38]);
+  assert.deepEqual(result.groundOrigin, [38, 50]);
   assert.deepEqual(result.check.bounds, [30, 45, 1, 1]);
-  assert.deepEqual(result.check.alpha, { opaque: 1, transparent: 4479, partial: 0 });
+  assert.deepEqual(result.check.alpha, { opaque: 1, transparent: 5439, partial: 0 });
   assert.equal(result.check.paletteMismatches, 0);
   assert.deepEqual(readFileSync(join(cwd, source)), bytes);
   assert.deepEqual(calls, []);
   assert.equal(confirms(), 0);
+  writeFileSync(join(cwd, source), encodePng({ width: 80, height: 56, rgba: rgba.subarray(0, 80 * 56 * 4) }));
+  const oldSize = await checkStaticPose(ctx, { source, palette: params.palette });
+  assert.deepEqual(oldSize.check.issues, ["size"]);
 });
 
 test("reports wrong size, partial alpha, missing transparency and out-of-palette pixels", async t => {
@@ -185,7 +202,7 @@ test("reports wrong size, partial alpha, missing transparency and out-of-palette
   assert.deepEqual(result.check.issues, ["size", "background", "partial_alpha", "palette"]);
   await assert.rejects(checkStaticPose(ctx, { modDir: params.modDir, palette: params.palette }), /STATIC_POSE_SOURCE_REQUIRED/);
   await assert.rejects(checkStaticPose(ctx, { modDir: params.modDir, source }), /PALETTE_REQUIRED/);
-  writeFileSync(join(cwd, source), encodePng({ width: 80, height: 56, rgba: Buffer.alloc(80 * 56 * 4) }));
+  writeFileSync(join(cwd, source), encodePng({ width: 80, height: 68, rgba: Buffer.alloc(80 * 68 * 4) }));
   const empty = await checkStaticPose(ctx, { modDir: params.modDir, source, palette: params.palette });
   assert.deepEqual(empty.check.issues, ["empty"]);
   assert.equal(empty.check.bounds, null);
@@ -271,7 +288,7 @@ test("the registered static_pose entry reads the active Pi credential and forbid
     }, undefined, undefined, ctx);
     assert.equal(checked.details.ok, true);
     assert.match(checked.content[0].text, /^PASS: check\ntype: static_pose\n/);
-    assert.match(checked.content[0].text, /groundOrigin: \[38,38\]/);
+    assert.match(checked.content[0].text, /groundOrigin: \[38,50\]/);
 
     await assert.rejects(tool.execute("static-pose-align", {
       action: "process", type: "static_pose", modDir: params.modDir, name: "aligned",
@@ -323,16 +340,17 @@ test("single battle frame: preserve the approved input and exact prompt in a one
     });
     assert.deepEqual(readFileSync(join(cwd, result.details.raw)), reply.png);
     assert.match(result.content[0].text, /^PASS: generate\ntype: single_battle_frame\nclip: mitigate_forward\n/);
-    assert.deepEqual(readPngSize(readFileSync(join(cwd, result.details.path))), { width: 80, height: 56 });
+    assert.deepEqual(readPngSize(readFileSync(join(cwd, result.details.path))), { width: 80, height: 68 });
     const receipt = JSON.parse(readFileSync(join(cwd, result.details.receipt), "utf8"));
     assert.equal(receipt.clip, input.clip);
     assert.deepEqual(receipt.references, [firstFrame]);
+    assert.equal(receipt.firstFrameSha256, createHash("sha256").update(approved).digest("hex"));
     assert.equal(receipt.prompt, prompt);
     assert.equal((await call()).details.code, "OUTPUT_EXISTS");
     assert.equal(calls.length, 1);
   });
 
-test("single battle frame: process and check locally, and preserve the full raw on a failed crop", async t => {
+test("single battle frame: processes past full-resolution sources and keeps art inside the upper band", async t => {
   const { cwd, ctx, params } = fixture(t);
   const modDir = params.modDir;
   const firstFrame = modDir + "/.preview/approved.png";
@@ -362,17 +380,18 @@ test("single battle frame: process and check locally, and preserve the full raw 
   const receipt = JSON.parse(readFileSync(join(cwd, result.details.receipt), "utf8"));
   assert.equal(receipt.clip, "dash_forward");
   assert.equal(receipt.source, source);
+  assert.equal(receipt.firstFrameSha256, createHash("sha256").update(approved).digest("hex"));
   const preview = decodePng(readFileSync(join(cwd, result.details.preview)));
-  assert.deepEqual([preview.width, preview.height], [648, 224]);
+  assert.deepEqual([preview.width, preview.height], [648, 272]);
   const alphaAt = (x, y) => preview.rgba[(y * preview.width + x) * 4 + 3];
-  assert.equal(alphaAt(26 * 4, 22 * 4), 255);
-  assert.equal(alphaAt(328 + 26 * 4, 22 * 4), 0);
-  assert.equal(alphaAt(28 * 4, 22 * 4), 255);
-  assert.equal(alphaAt(328 + 28 * 4, 22 * 4), 255);
+  assert.equal(alphaAt(26 * 4, 34 * 4), 255);
+  assert.equal(alphaAt(328 + 26 * 4, 34 * 4), 0);
+  assert.equal(alphaAt(28 * 4, 34 * 4), 255);
+  assert.equal(alphaAt(328 + 28 * 4, 34 * 4), 255);
   const checked = await call({ action: "check", source: result.details.path });
   assert.equal(checked.details.ok, true);
   assert.match(checked.content[0].text, /^PASS: check\ntype: single_battle_frame\nclip: dash_forward\n/);
-  assert.deepEqual(checked.details.groundOrigin, [38, 38]);
+  assert.deepEqual(checked.details.groundOrigin, [38, 50]);
   assert.equal(checked.details.check.alpha.partial, 0);
   assert.equal(checked.details.check.paletteMismatches, 0);
   assert.deepEqual(readFileSync(join(cwd, source)), raw);
@@ -384,13 +403,15 @@ test("single battle frame: process and check locally, and preserve the full raw 
   const wrongSize = await process({ source: invalidSource, name: "wrong-size" });
   assert.equal(wrongSize.details.code, "BATTLE_FRAME_SIZE_MISMATCH");
   assert.equal(wrongSize.details.raw, invalidSource);
-  action.rgba.set([17, 24, 39, 255], (150 * action.width + 570) * 4);
-  const clippedRaw = encodePng(action);
-  writeFileSync(join(cwd, invalidSource), clippedRaw);
-  const clipped = await process({ source: invalidSource, name: "clipped" });
-  assert.equal(clipped.details.code, "BATTLE_FRAME_CROP_CLIPS");
-  assert.equal(clipped.details.raw, invalidSource);
-  assert.equal(clipped.details.path, undefined);
-  assert.match(clipped.content[0].text, /The fixed top crop would remove visible artwork\.\nNEXT:/);
-  assert.deepEqual(readFileSync(join(cwd, invalidSource)), clippedRaw);
+  await assert.rejects(process({ firstFrame: invalidSource, name: "wrong-first-size" }), /INVALID_BATTLE_FRAME_FIRST_FRAME/);
+  for (let y = 135; y < 165; y++) {
+    for (let x = 570; x < 600; x++) action.rgba.set([233, 226, 214, 255], (y * action.width + x) * 4);
+  }
+  const actionBytes = encodePng(action);
+  writeFileSync(join(cwd, invalidSource), actionBytes);
+  const resultWithUpperArt = await process({ source: invalidSource, firstFrame: invalidSource, name: "upper-art" });
+  assert.equal(resultWithUpperArt.details.ok, true);
+  const frame = decodePng(readFileSync(join(cwd, resultWithUpperArt.details.path)));
+  assert.equal(frame.rgba.readUInt32BE((9 * frame.width + 38) * 4), 0xe9e2d6ff);
+  assert.deepEqual(readFileSync(join(cwd, invalidSource)), actionBytes);
 });
