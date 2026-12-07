@@ -43,6 +43,51 @@ Call `generate_2d_asset` with `type=battle` and `action=refs`. Open the template
 
 The two-sheet template gives the action, frame count, cell locations, foot origin, facing and release register frame. Read the template values before building a prompt. The player may request a different release frame.
 
+## Prepare the static pose
+
+### Choose the inputs
+
+Use the approved champion concept and its GIMP Palette. Choose a battle template that matches the champion's role and equipment.
+
+| Input | What to use |
+| --- | --- |
+| Image 1 | The original idle first frame from the selected battle template |
+| Image 2 | The approved champion concept at its original size |
+| Subject | The champion name and the body or equipment details that must read at game size |
+| Palette | The color values from the approved GIMP Palette |
+
+Enlarge image 1 with nearest-neighbor sampling. Use the same canvas size for image 1 and the generated image. Use a supported integer multiple of the template's frame size.
+
+For Gladiator, enlarge the original 80 × 56 frame to 1200 × 840. Request a 1200 × 840 image.
+
+### Build the static pose prompt
+
+**Subject example.** Replace this text with the champion's design and the player's requirements.
+
+```text
+The Silhouette Tailor has a short, stocky build with broad shoulders, thick arms, short legs and wide boots. Keep the open shears readable as two broad blades.
+```
+
+**Fixed prompt.** Append this text to the subject.
+
+```text
+Draw one full-body isometric pixel-art battle sprite. Match image 1's isometric view and ready stance. Turn the face, chest and toes diagonally down-left. Match the pixel block size in image 1. Use image 2 for the outfit, face details and equipment. Keep both feet planted.
+```
+
+**Palette and edge colors.** Append this block after the fixed prompt. Replace `<palette_colors>` with the hexadecimal colors from the approved GIMP Palette.
+
+```text
+Use only these colors: <palette_colors>. Use darker shades of each material's own color for thin, broken outlines. Reserve the darkest color for deep shadows and overlaps. Use a solid #FF00FF background.
+```
+
+### Check the pose and obtain approval
+
+1. Remove the background color. Apply unfake with the same palette and the template's frame size.
+2. Check that every visible pixel uses a color from the approved palette. Check that the background is transparent.
+3. Compare the pose with the original at the same scale. Check the body proportions, facing, equipment silhouette and foot placement.
+4. Show the original reference and the processed pose to the player. Ask the player to approve a specific version.
+5. Start the remaining animations after the player approves the static pose.
+
 ## Use two sheets
 
 Use two 1536 × 1024 reference sheets. Each sheet has four rows and four columns of 384 × 256 cells.
