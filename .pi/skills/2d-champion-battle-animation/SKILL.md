@@ -31,7 +31,7 @@ Keep the open shears readable as two broad blades.
 **Fixed prompt.** Copy this text after the optional subject.
 
 ```text
-Draw one full-body isometric pixel-art battle sprite. Give the champion a short, stocky build with broad shoulders, thick arms, short legs and wide boots. Match image 1's isometric view and ready stance. Turn the face, chest and toes diagonally down-left. Match the pixel block size in image 1. Use image 2 for the outfit, face details and equipment. Keep both feet planted. Keep the champion's head below the top 20% of the canvas.
+Leave a wide empty band of background above the head: keep the top 30 percent of the canvas completely empty. Draw one full-body isometric pixel-art battle sprite. Give the champion a short, stocky build with broad shoulders, thick arms, short legs and wide boots. Match image 1's isometric view and ready stance. Turn the face, chest and toes diagonally down-left. Match the pixel block size in image 1. Use image 2 for the outfit, face details and equipment. Keep both feet planted.
 ```
 
 **Palette and edge colors.** Append this block after the fixed prompt. Keep `<palette_colors>` in the prompt.
