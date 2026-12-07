@@ -1,11 +1,11 @@
 ---
 name: 2d-champion-battle-animation
-description: Create a champion's static battle pose and single-frame charge, guard, hit, and fallen poses. Use the approved starting frame for the actions.
+description: Create a champion's static battle pose, eight-frame idle loop, and single-frame charge, guard, hit, and fallen poses.
 ---
 
 # Champion battle animation
 
-Use this skill when the player wants a static battle pose or a single-frame action for their champion.
+Use this skill when the player wants a static battle pose, an idle loop, or a single-frame action for their champion.
 
 ## Prepare the static pose
 
@@ -183,6 +183,37 @@ node tools/art-card/render-battle-review.mjs \
   --job "your_mods/<mod_directory_name>/.preview/<latest_action_job>" \
   --name "<champion_name>"
 ```
+
+## Create the idle loop
+
+Start after the player approves the full-resolution starting frame. Use this loop for `idle_forward`.
+Use the same approved 1200 by 1020 PNG for `first_frame` and `last_frame`.
+Request one four-second Seedance video at `480p` with `ratio=adaptive` and audio disabled.
+
+### Build the idle prompt
+
+**Optional subject.** Add only the player's extra requirements for the idle motion. Omit this part if the player gives none.
+
+**Fixed idle prompt.** Copy this block after the optional subject.
+
+```text
+Animate exactly one gentle breathing cycle. Let the torso rise slightly, then settle back into the starting pose by the end. Keep both feet planted and the champion facing diagonally down-left. Keep the isometric camera fixed. Maintain the character design, size, pixel scale, and solid magenta background of the starting frame.
+```
+
+### Extract and review the idle frames
+
+1. Keep the original MP4 in the bound mod's `.preview/` directory.
+2. Decode the full video and count its frames. Let `N` be the count.
+3. Take `round(i * (N - 1) / 8)` for each integer `i` from zero through seven.
+4. Keep frame `N - 1` for the seam check. Exclude it from the exported loop.
+5. Resize every frame to 1200 by 1020 with nearest-neighbor sampling. Key out magenta and check the top 180 rows.
+6. Use the same crop for the entire loop. Remove the top 180 rows.
+7. Use unfake and the approved palette to export eight transparent 80 by 56 PNGs.
+8. Check the foot positions against the approved starting frame. Compare the last source frame with the first source frame.
+9. Compare the eighth exported frame with the first. Show the MP4 and the looping GIF to the player.
+
+Use 250 milliseconds per exported frame for a two-second loop. Use full workspace-relative paths in the reply.
+If the crop would remove visible artwork, show the original MP4 and ask the player how to revise the motion.
 
 ## Design card feedback
 
