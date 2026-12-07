@@ -343,9 +343,16 @@ node tools/battle-assemble/run.mjs --mod-dir "your_mods/<mod_directory_name>" --
   --out "<assembly_name>" --release-register-frame <reviewed_index>
 ```
 
-Stage `battle-atlas.png`, `battle-animations.json` and `battle-loader.gd` together in the mod's battle asset directory.
-Assign the scene returned by `build_prefab(asset_dir)` to the custom job's `sprite_prefab` before registration.
+Copy `battle-atlas.png`, `battle-animations.json` and `battle-loader.gd` together under `data/gdpatch/mods/<mod_id>/art/battle/`.
+Load the packaged loader and call `build_prefab(asset_dir)` with `res://gdpatch/mods/<mod_id>/art/battle/` as `asset_dir`.
+Assign the returned scene to the custom job's `sprite_prefab` before registration. See [Arena Warden](../../../reference/arena_warden/data/gdpatch/mods/arena_warden/mod.gd) for the registration hook.
 Check left and right facing, animation transitions, and the release cue in game.
+
+### Replace one action
+
+The [assembly command](../../../tools/battle-assemble/run.mjs) requires seven clips. For one replacement, inspect the target champion's sprite scene and the [loader implementation](../../lib/battle-export.ts).
+Use a champion-specific copy of `SpriteFrames`. Replace the requested clip and align its frames to the existing sprite's ground origin.
+Check the transition to an unchanged clip in both facing directions. See [Battle sprites](../../../docs/champions.md#battle-sprites) for native sizes, offsets, and mirroring.
 
 ## Design card feedback
 

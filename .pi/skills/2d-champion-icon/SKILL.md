@@ -97,6 +97,13 @@ Inspect the raw PNG and the finished icon on light and dark backgrounds. At nati
 
 Show the raw Meshy image, finished icon and original Move side by side. Include nearest-neighbor enlargements and native-size views of both icons. Label the card with the in-game Move name, its gameplay effect and the champion's palette. Deliver the finished PNG with the card.
 
+### Bind and check the Move icon
+
+For integration, follow [Package and bind a PNG](../2d-art/SKILL.md#package-and-bind-a-png). Assign the checked 48 × 48 texture to the intended `GameSkill.icon_48x48`.
+For a champion-specific change, see how [Arena Warden](../../../reference/arena_warden/data/gdpatch/mods/arena_warden/mod.gd) copies `skill_data` before registration.
+In an isolated game, compare the battle HUD and Codex icons with the packaged PNG. Check an unaffected Move too.
+See [Icons per champion](../../../docs/champions.md#icons-per-champion) for the game scripts that read these fields.
+
 ## Champion Upgrade icons
 
 Use this section for leader, solo and pair Upgrade icons. A full champion set has one leader, ten solo and eight pair Upgrades. Each slot uses a 24 × 24 PNG. All 576 pixels must have alpha 255, including the background and four corners. Bind the PNG to the Upgrade's `GameChampionPassive.icon_16x16` field. See [Champion Upgrades](../../../docs/champions.md#champion-upgrades) for the config fields and eligibility rules.
