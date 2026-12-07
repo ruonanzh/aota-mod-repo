@@ -113,12 +113,53 @@ Use the champion in image 1. Keep the design, equipment, colors and pixel scale.
 
 ### Generate and review the frame
 
-Use the Ark image workflow that accepts a single reference. Request a 1200 by 1020 PNG to match the starting frame.
-If single-reference generation is unavailable, ask the player for a full-resolution action PNG that follows the same specification.
-Keep the raw PNG and the finished frame under the bound mod's `.preview/` directory.
+Use `generate_2d_asset` with `type=single_battle_frame`.
 
-1. Key out the magenta background. Check that the top 180 rows contain no visible artwork after keying.
-2. If the crop would cut artwork, show the raw image and ask the player how to revise the pose.
-3. If the crop passes, remove the top 180 rows. Use unfake with the approved palette to produce the 80 by 56 frame.
-4. Check the frame dimensions, palette, and binary alpha. Compare its facing, scale, and ground position with the approved starting frame.
-5. Show the raw PNG and finished frame using full workspace-relative paths. Use the same scale and ground origin for comparisons.
+**Example generation.** This example uses the charge slot. Select `clip` from the table for the requested action.
+Replace the angle-bracket values for the bound mod, preview name, approved starting frame, approved palette, and assembled prompt.
+
+```json
+{
+  "action": "generate",
+  "type": "single_battle_frame",
+  "clip": "dash_forward",
+  "modDir": "your_mods/<mod_directory_name>",
+  "name": "<action_preview_name>",
+  "firstFrame": "your_mods/<mod_directory_name>/.preview/<approved_starting_frame_png>",
+  "palette": "your_mods/<mod_directory_name>/.preview/<palette_gpl>",
+  "prompt": "<assembled_action_prompt>"
+}
+```
+
+**Example check.** Use the same clip and palette. Replace `<finished_frame_path>` with the returned `path`.
+
+```json
+{
+  "action": "check",
+  "type": "single_battle_frame",
+  "clip": "dash_forward",
+  "modDir": "your_mods/<mod_directory_name>",
+  "source": "<finished_frame_path>",
+  "palette": "your_mods/<mod_directory_name>/.preview/<palette_gpl>"
+}
+```
+
+**Example local processing.** If the player wants to reuse a full-resolution action PNG, use its path as `source`.
+Use a fresh preview name. Reuse the approved starting frame and palette.
+
+```json
+{
+  "action": "process",
+  "type": "single_battle_frame",
+  "clip": "dash_forward",
+  "modDir": "your_mods/<mod_directory_name>",
+  "name": "<new_action_preview_name>",
+  "firstFrame": "your_mods/<mod_directory_name>/.preview/<approved_starting_frame_png>",
+  "source": "<full_resolution_action_png>",
+  "palette": "your_mods/<mod_directory_name>/.preview/<palette_gpl>"
+}
+```
+
+1. Review `preview`. Compare the action's facing, scale, and placement with the approved starting frame.
+2. Show `raw` and `path` to the player. Use full workspace-relative paths.
+3. If the crop fails, show `raw` and wait for the player to confirm how to revise the pose.

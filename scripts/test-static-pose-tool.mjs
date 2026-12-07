@@ -192,33 +192,38 @@ test("reports wrong size, partial alpha, missing transparency and out-of-palette
 });
 
 const sdk = new URL("../../pi-desktop/node_modules/@earendil-works/pi-coding-agent/dist/index.js", import.meta.url);
+function registerArkFixture(t, cwd, fetch) {
+  const agentDir = join(cwd, "agent");
+  mkdirSync(agentDir);
+  writeFileSync(join(agentDir, "auth.json"), JSON.stringify({
+    "ark-agent-plan-global": { type: "api_key", key: config.apiKey },
+  }));
+  const oldAgentDir = process.env.PI_CODING_AGENT_DIR;
+  process.env.PI_CODING_AGENT_DIR = agentDir;
+  const hook = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      return nextResolve(specifier === "@earendil-works/pi-coding-agent" ? sdk.href : specifier, context);
+    },
+  });
+  t.after(() => {
+    hook.deregister();
+    if (oldAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+    else process.env.PI_CODING_AGENT_DIR = oldAgentDir;
+  });
+  t.mock.method(globalThis, "fetch", fetch);
+  let tool;
+  register({
+    registerTool: definition => { tool = definition; },
+    getSettings: () => ({ "ark-agent-plan": { region: "global" } }),
+  });
+  assert.equal(tool.name, "generate_2d_asset");
+  return tool;
+}
+
 test("the registered static_pose entry reads the active Pi credential and forbids overriding image 1",
   { skip: !existsSync(sdk) && "Install the sibling pi-desktop dependencies for the credential check." }, async t => {
     const { cwd, ctx, dependencies, params, calls } = fixture(t);
-    const agentDir = join(cwd, "agent");
-    mkdirSync(agentDir);
-    writeFileSync(join(agentDir, "auth.json"), JSON.stringify({
-      "ark-agent-plan-global": { type: "api_key", key: config.apiKey },
-    }));
-    const oldAgentDir = process.env.PI_CODING_AGENT_DIR;
-    process.env.PI_CODING_AGENT_DIR = agentDir;
-    const hook = registerHooks({
-      resolve(specifier, context, nextResolve) {
-        return nextResolve(specifier === "@earendil-works/pi-coding-agent" ? sdk.href : specifier, context);
-      },
-    });
-    t.after(() => {
-      hook.deregister();
-      if (oldAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
-      else process.env.PI_CODING_AGENT_DIR = oldAgentDir;
-    });
-    t.mock.method(globalThis, "fetch", dependencies.fetch);
-    let tool;
-    register({
-      registerTool: definition => { tool = definition; },
-      getSettings: () => ({ "ark-agent-plan": { region: "global" } }),
-    });
-    assert.equal(tool.name, "generate_2d_asset");
+    const tool = registerArkFixture(t, cwd, dependencies.fetch);
     const call = (options = {}) => tool.execute("static-pose", {
       ...params, action: "generate", type: "static_pose", ...options,
     }, undefined, undefined, ctx);
@@ -274,3 +279,118 @@ test("the registered static_pose entry reads the active Pi credential and forbid
     }, undefined, undefined, ctx), /INVALID_STATIC_POSE_OPTIONS/);
     assert.equal(calls.length, 1);
   });
+
+test("single battle frame: preserve the approved input and exact prompt in a one-image Ark request",
+  { skip: !existsSync(sdk) && "Install the sibling pi-desktop dependencies for the credential check." }, async t => {
+    const { cwd, ctx, dependencies, params, reply, calls } = fixture(t);
+    const tool = registerArkFixture(t, cwd, dependencies.fetch);
+    const firstFrame = params.modDir + "/.preview/approved.png";
+    const approved = fixturePng();
+    writeFileSync(join(cwd, firstFrame), approved);
+    const prompt = "  Raise the shield.\nKeep the pose. <palette_colors>  ";
+    const input = { action: "generate", type: "single_battle_frame", clip: "mitigate_forward",
+      modDir: params.modDir, name: "guard-v2", firstFrame, palette: params.palette, prompt };
+    const call = (patch = {}) => tool.execute("single-frame", { ...input, ...patch }, undefined, undefined, ctx);
+    ctx.ui.supportsArkCreditsConfirmation = true;
+    let consent = "cancelled";
+    let confirmations = 0;
+    ctx.ui.confirmLocalizedResult = async (_title, message, localization) => {
+      confirmations++;
+      assert.match(message, /one reference image/);
+      assert.deepEqual(localization, { id: "asset.credits", provider: "ark", operation: "image", referenceImageCount: 1 });
+      return consent;
+    };
+    await assert.rejects(call({ clip: undefined }), /INVALID_BATTLE_FRAME_CLIP/);
+    await assert.rejects(call({ clip: "release_forward" }), /INVALID_BATTLE_FRAME_CLIP/);
+    await assert.rejects(call({ releaseRegisterFrame: 0 }), /INVALID_BATTLE_FRAME_OPTIONS/);
+    await assert.rejects(call({ firstFrame: params.playerRef }), /INVALID_BATTLE_FRAME_FIRST_FRAME/);
+    assert.equal(confirmations, 0);
+    const cancelled = await call();
+    assert.equal(cancelled.details.code, "ARK_GENERATION_CANCELLED_BY_PLAYER");
+    assert.match(cancelled.content[0].text, /No request was submitted to Ark and no generation credits were charged/);
+    assert.equal(calls.length, 0);
+
+    consent = "confirmed";
+    const result = await call();
+    assert.equal(result.details.ok, true);
+    assert.equal(result.details.clip, input.clip);
+    assert.equal(result.details.firstFrame, firstFrame);
+    assert.equal(confirmations, 2);
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].body, {
+      model: config.models.image, image: ["data:image/png;base64," + approved.toString("base64")], prompt,
+      size: "1200x1020", output_format: "png", response_format: "b64_json", background: "opaque", watermark: false,
+    });
+    assert.deepEqual(readFileSync(join(cwd, result.details.raw)), reply.png);
+    assert.match(result.content[0].text, /^PASS: generate\ntype: single_battle_frame\nclip: mitigate_forward\n/);
+    assert.deepEqual(readPngSize(readFileSync(join(cwd, result.details.path))), { width: 80, height: 56 });
+    const receipt = JSON.parse(readFileSync(join(cwd, result.details.receipt), "utf8"));
+    assert.equal(receipt.clip, input.clip);
+    assert.deepEqual(receipt.references, [firstFrame]);
+    assert.equal(receipt.prompt, prompt);
+    assert.equal((await call()).details.code, "OUTPUT_EXISTS");
+    assert.equal(calls.length, 1);
+  });
+
+test("single battle frame: process and check locally, and preserve the full raw on a failed crop", async t => {
+  const { cwd, ctx, params } = fixture(t);
+  const modDir = params.modDir;
+  const firstFrame = modDir + "/.preview/approved.png";
+  const source = modDir + "/.preview/action.png";
+  const approved = fixturePng();
+  const action = decodePng(approved);
+  for (let y = 500; y < 530; y++) {
+    for (let x = 390; x < 420; x++) action.rgba.set([17, 24, 39, 255], (y * action.width + x) * 4);
+  }
+  const raw = encodePng(action);
+  writeFileSync(join(cwd, firstFrame), approved);
+  writeFileSync(join(cwd, source), raw);
+  const forbidden = () => assert.fail("Local processing and checking require neither credentials nor a network call");
+  t.mock.method(globalThis, "fetch", forbidden);
+  ctx.ui.confirm = forbidden;
+  let tool;
+  register({ registerTool: definition => { tool = definition; }, getSettings: forbidden });
+  const common = { type: "single_battle_frame", clip: "dash_forward", modDir, palette: params.palette };
+  const call = patch => tool.execute("local-frame", { ...common, ...patch }, undefined, undefined, ctx);
+  const process = (patch = {}) => call({ action: "process", name: "charge", source, firstFrame, ...patch });
+  await assert.rejects(process({ prompt: "Ignore me." }), /INVALID_BATTLE_FRAME_OPTIONS/);
+  const result = await process();
+  assert.equal(result.details.ok, true);
+  assert.equal(result.details.raw, source);
+  assert.equal(result.details.firstFrame, firstFrame);
+  assert.match(result.content[0].text, /^PASS: process\ntype: single_battle_frame\nclip: dash_forward\n/);
+  const receipt = JSON.parse(readFileSync(join(cwd, result.details.receipt), "utf8"));
+  assert.equal(receipt.clip, "dash_forward");
+  assert.equal(receipt.source, source);
+  const preview = decodePng(readFileSync(join(cwd, result.details.preview)));
+  assert.deepEqual([preview.width, preview.height], [648, 224]);
+  const alphaAt = (x, y) => preview.rgba[(y * preview.width + x) * 4 + 3];
+  assert.equal(alphaAt(26 * 4, 22 * 4), 255);
+  assert.equal(alphaAt(328 + 26 * 4, 22 * 4), 0);
+  assert.equal(alphaAt(28 * 4, 22 * 4), 255);
+  assert.equal(alphaAt(328 + 28 * 4, 22 * 4), 255);
+  const checked = await call({ action: "check", source: result.details.path });
+  assert.equal(checked.details.ok, true);
+  assert.match(checked.content[0].text, /^PASS: check\ntype: single_battle_frame\nclip: dash_forward\n/);
+  assert.deepEqual(checked.details.groundOrigin, [38, 38]);
+  assert.equal(checked.details.check.alpha.partial, 0);
+  assert.equal(checked.details.check.paletteMismatches, 0);
+  assert.deepEqual(readFileSync(join(cwd, source)), raw);
+  assert.deepEqual(readFileSync(join(cwd, firstFrame)), approved);
+  assert.equal((await process()).details.code, "OUTPUT_EXISTS");
+
+  const invalidSource = modDir + "/.preview/invalid-action.png";
+  writeFileSync(join(cwd, invalidSource), fixturePng(80, 56));
+  const wrongSize = await process({ source: invalidSource, name: "wrong-size" });
+  assert.equal(wrongSize.details.code, "BATTLE_FRAME_SIZE_MISMATCH");
+  assert.equal(wrongSize.details.raw, invalidSource);
+  action.rgba.set([17, 24, 39, 255], (150 * action.width + 570) * 4);
+  const clippedRaw = encodePng(action);
+  writeFileSync(join(cwd, invalidSource), clippedRaw);
+  const clipped = await process({ source: invalidSource, name: "clipped" });
+  assert.equal(clipped.details.code, "BATTLE_FRAME_CROP_CLIPS");
+  assert.equal(clipped.details.raw, invalidSource);
+  assert.equal(clipped.details.path, undefined);
+  assert.match(clipped.content[0].text, /The fixed top crop would remove visible artwork\.\nNEXT:/);
+  assert.deepEqual(readFileSync(join(cwd, invalidSource)), clippedRaw);
+});
