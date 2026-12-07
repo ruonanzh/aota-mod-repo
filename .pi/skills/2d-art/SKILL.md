@@ -16,7 +16,7 @@ For champion and common Scrolls, follow [Champion and common Scrolls](../2d-cham
 For Zodiac concepts, portraits and symbols, follow [Zodiac portrait](../2d-zodiac-portrait/SKILL.md).
 For Zodiac Move icons, follow [Zodiac Move](../2d-zodiac-move/SKILL.md).
 For other static artwork, use this section and then follow [Integrate AOTA artwork](#integrate-aota-artwork).
-For a champion's static battle pose, follow [Champion battle animation](../2d-champion-battle-animation/SKILL.md).
+For a champion's static battle pose or battle animations, follow [Champion battle animation](../2d-champion-battle-animation/SKILL.md).
 For effects, follow [Create Move effects](#create-move-effects).
 
 1. Choose the art slot. Call `generate_2d_asset` with `action=refs` and the slot type.

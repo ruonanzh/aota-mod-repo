@@ -8,6 +8,7 @@ Use this maintainer rulebook before changing AGENTS, docs, SKILL, tool metadata,
 |---|---|
 | Game title | Attack of the Astrals |
 | A playable character | champion |
+| Approved 1200 by 1020 PNG returned in `raw` by `static_pose` | approved starting frame |
 | The screen for choosing a team | team picker |
 | Gladiator in English and Simplified Chinese | `Gladiator`, `角斗士` |
 | Butcher in English and Simplified Chinese | `Butcher`, `屠户` |

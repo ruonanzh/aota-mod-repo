@@ -1,11 +1,11 @@
 ---
 name: 2d-champion-battle-animation
-description: Create a champion's static battle pose, eight-frame idle loop, and single-frame charge, guard, hit, and fallen poses.
+description: Create a champion's static battle pose, eight-frame idle, release, and cast clips, and single-frame charge, guard, hit, and fallen poses.
 ---
 
 # Champion battle animation
 
-Use this skill when the player wants a static battle pose, an idle loop, or a single-frame action for their champion.
+Use this skill when the player wants a static battle pose, an idle, release, or cast clip, or a single-frame action for their champion.
 
 ## Prepare the static pose
 
@@ -77,7 +77,12 @@ Use `generate_2d_asset` to generate the static pose.
 2. Compare the midpoint between the planted feet with the ground origin.
 3. Render and open the starting frame design card. Check the concept, palette, raw PNG, and comparison with Bastion.
 4. Show `raw`, `preview`, and the design card in the same reply. Use full workspace-relative paths.
-5. Ask the player to approve the full-resolution PNG from `raw`. On approval, record that path for the animation's `first_frame`.
+5. Ask the player to approve the 1200 by 1020 PNG returned in `raw` by `type=static_pose`.
+6. Record that exact workspace-relative path as the **approved starting frame** for this champion.
+
+The same `static_pose` result gives the 80 by 56 game-size pose in `path` and the comparison image in `preview`.
+If the player supplies the approved starting frame as an attachment, copy the original PNG into the bound mod's `.preview/` directory.
+Use the workspace-relative path of that copy.
 
 **Example card command.** Use the preview directory that contains the current `raw` and `path`.
 Replace the angle-bracket values with the bound mod directory, tool output directory, and champion name.
@@ -95,8 +100,7 @@ Resume pose generation with the newly approved concept and its palette. Check th
 
 ## Create single-frame actions
 
-Start after the player approves the full-resolution PNG for the starting frame.
-Use the approved `raw` PNG as image 1 and as the only image reference.
+Pass the approved starting frame as `firstFrame`. The tool sends it as the only image reference.
 Keep the approved champion palette for local processing.
 Generate one image for each requested action.
 
@@ -124,7 +128,8 @@ Use the champion in image 1. Keep the design, equipment, colors and pixel scale.
 Use `generate_2d_asset` with `type=single_battle_frame`.
 
 **Example generation.** This example uses the charge slot. Select `clip` from the table for the requested action.
-Replace the angle-bracket values for the bound mod, preview name, approved starting frame, approved palette, and assembled prompt.
+Replace `<approved_static_pose_raw_path>` with the complete recorded path to the approved starting frame.
+Use the bound mod directory, a fresh preview name, the approved palette, and the assembled prompt for the other placeholders.
 
 ```json
 {
@@ -133,7 +138,7 @@ Replace the angle-bracket values for the bound mod, preview name, approved start
   "clip": "dash_forward",
   "modDir": "your_mods/<mod_directory_name>",
   "name": "<action_preview_name>",
-  "firstFrame": "your_mods/<mod_directory_name>/.preview/<approved_starting_frame_png>",
+  "firstFrame": "<approved_static_pose_raw_path>",
   "palette": "your_mods/<mod_directory_name>/.preview/<palette_gpl>",
   "prompt": "<assembled_action_prompt>"
 }
@@ -162,7 +167,7 @@ Use a fresh preview name. Reuse the approved starting frame and palette.
   "clip": "dash_forward",
   "modDir": "your_mods/<mod_directory_name>",
   "name": "<new_action_preview_name>",
-  "firstFrame": "your_mods/<mod_directory_name>/.preview/<approved_starting_frame_png>",
+  "firstFrame": "<approved_static_pose_raw_path>",
   "source": "<full_resolution_action_png>",
   "palette": "your_mods/<mod_directory_name>/.preview/<palette_gpl>"
 }
@@ -184,10 +189,10 @@ node tools/art-card/render-battle-review.mjs \
   --name "<champion_name>"
 ```
 
-## Create the idle loop
+## Create eight-frame idle, release, and cast clips
 
-Start after the player approves the full-resolution starting frame. Use this loop for `idle_forward`.
-Use the same approved 1200 by 1020 PNG for `first_frame` and `last_frame`.
+Generate one video per clip. Use `idle_forward` for idle, `release_forward` for the Move release, and `cast_forward` for preparation.
+Supply the approved starting frame for both Seedance image roles, `first_frame` and `last_frame`.
 Request one four-second Seedance video at `480p` with `ratio=adaptive` and audio disabled.
 
 ### Build the idle prompt
@@ -200,19 +205,49 @@ Request one four-second Seedance video at `480p` with `ratio=adaptive` and audio
 Animate exactly one gentle breathing cycle. Let the torso rise slightly, then settle back into the starting pose by the end. Keep both feet planted and the champion facing diagonally down-left. Keep the isometric camera fixed. Maintain the character design, size, pixel scale, and solid magenta background of the starting frame.
 ```
 
-### Extract and review the idle frames
+### Build a release or cast prompt
+
+Write the subject for the requested champion, Move, and equipment. Use the player's motion requirements when supplied.
+For `release_forward`, describe one attack, its release cue, and the return to the starting stance.
+For `cast_forward`, describe the preparation, a brief hold, and the return to the starting stance.
+
+**Example release subject only.** Replace the shield bash with the requested attack.
+
+```text
+Animate one shield bash. Draw the shield back, thrust it diagonally down-left once at the midpoint, then return to the starting stance. Hold the forward pose briefly.
+```
+
+**Example cast subject only.** Replace the shield preparation with the requested motion.
+
+```text
+Animate one preparation cycle. Draw the shield close and lower the body into a braced stance. Hold briefly, then return to the starting stance. Keep both feet planted.
+```
+
+**Fixed release and cast prompt.** Append this block to the selected subject.
+
+```text
+Keep the champion facing diagonally down-left and the isometric camera fixed. Match the starting frame’s character design, size, pixel scale, and solid magenta background.
+```
+
+### Extract and review the eight frames
 
 1. Keep the original MP4 in the bound mod's `.preview/` directory.
 2. Decode the full video and count its frames. Let `N` be the count.
 3. Take `round(i * (N - 1) / 8)` for each integer `i` from zero through seven.
-4. Keep frame `N - 1` for the seam check. Exclude it from the exported loop.
+4. Reserve source frame `N - 1` for comparison with source frame zero. Export only the eight calculated indices.
 5. Resize every frame to 1200 by 1020 with nearest-neighbor sampling. Key out magenta and check the top 180 rows.
-6. Use the same crop for the entire loop. Remove the top 180 rows.
+6. Use the same crop for the entire clip. Remove the top 180 rows.
 7. Use unfake and the approved palette to export eight transparent 80 by 56 PNGs.
 8. Check the foot positions against the approved starting frame. Compare the last source frame with the first source frame.
-9. Compare the eighth exported frame with the first. Show the MP4 and the looping GIF to the player.
+9. For idle and cast, compare the eighth exported frame with the first at the loop boundary.
+10. For release, identify one exported frame showing the Move's release cue. Record its zero-based index as `release_register_frame`.
+11. For release, honor a player override. Report the display frame number and its zero-based index.
+12. Show the original MP4 and the eight-frame GIF to the player.
 
-Use 250 milliseconds per exported frame for a two-second loop. Use full workspace-relative paths in the reply.
+Idle and cast loop in game. Release plays once. A release preview can repeat for inspection.
+In the Lampkeeper example, the shield strikes on display frame 5, index 4. Choose the cue from each champion's exported action.
+
+Use 250 milliseconds per exported frame for a two-second preview. Use full workspace-relative paths in the reply.
 If the crop would remove visible artwork, show the original MP4 and ask the player how to revise the motion.
 
 ## Design card feedback
