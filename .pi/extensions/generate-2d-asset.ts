@@ -6,12 +6,48 @@ import { STATIC_ART_TYPES } from "../lib/static-art.ts";
 import { runStaticArtTool, type StaticArtResult } from "../lib/static-art-tool.ts";
 
 import { runBattleArtTool, type BattleArtResult } from "../lib/battle-art-tool.ts";
+import { runStaticPoseTool, type StaticPoseResult } from "../lib/static-pose-tool.ts";
 
 const actions = ["refs", "generate", "process", "check", "assemble"] as const;
 const consentDialog = {
   title: "Use Meshy API credits?",
   message: "Generate this image with Meshy? This sends the prompt and reference images to the selected Meshy site and may use Meshy credits.",
 };
+
+const staticPoseDialog = {
+  title: "Use Ark generation credits?",
+  message: "Generate one static battle pose with Ark? This sends the prompt and two reference images to the selected Ark site and may incur a charge.",
+};
+
+function renderStaticPose(result: StaticPoseResult): string {
+  const lines = [result.ok ? "PASS: generate" : `FAIL: ${result.code}`, "type: static_pose"];
+  if (result.ok) {
+    lines.push(`path: ${result.path}`, `preview: ${result.preview}`, `raw: ${result.raw}`,
+      `reference: ${result.reference}`, `receipt: ${result.receipt}`, `size: ${result.size.join("x")}`);
+    return lines.join("\n");
+  }
+  if (result.raw) lines.push(`raw: ${result.raw}`);
+  let nextStep: string;
+  switch (result.code) {
+    case "CREDIT_DECLINED":
+      lines.push("No Ark request was submitted.");
+      nextStep = "Wait for the player to request another generation.";
+      break;
+    case "ARK_KEY_REQUIRED":
+    case "ARK_CONFIG_INVALID":
+      nextStep = "Check the Ark site and API key in app settings.";
+      break;
+    case "STATIC_POSE_SIZE_MISMATCH":
+    case "CHECK_FAILED":
+    case "PROCESS_FAILED":
+      nextStep = "Inspect the original image and show the player the issue before generating another version.";
+      break;
+    default:
+      nextStep = "Inspect the preview directory and any saved request before generating another version.";
+  }
+  lines.push(`NEXT: ${nextStep}`);
+  return lines.join("\n");
+}
 
 function pair(value?: number[]): [number, number] | undefined {
   if (!value) return undefined;
@@ -139,10 +175,10 @@ export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Generate concepts, static artwork and battle pages. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
+    description: "Generate concepts, static artwork, static battle poses and battle pages. For a static battle pose, use static_pose with the approved champion concept, palette and prompt. The tool supplies the original Gladiator idle reference. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
-      type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("concept"), Type.Literal("zodiac_concept")]),
+      type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("static_pose"), Type.Literal("concept"), Type.Literal("zodiac_concept")]),
       template: Type.Optional(Type.String()),
       page: Type.Optional(Type.Integer({ minimum: 0 })),
       releaseRegisterFrame: Type.Optional(Type.Integer({ minimum: 0, description: "Optional zero-based release frame for a two-sheet battle. If omitted, use the template's release frame." })),
@@ -151,10 +187,10 @@ export default function artTool(pi: ExtensionAPI) {
       modDir: Type.Optional(Type.String()),
       name: Type.Optional(Type.String()),
       prompt: Type.Optional(Type.String()),
-      palette: Type.Optional(Type.Union([Type.String(), Type.Array(Type.String())], { description: "For champion Scrolls, pass the approved champion palette. For common Scrolls, omit palette." })),
+      palette: Type.Optional(Type.Union([Type.String(), Type.Array(Type.String())], { description: "For static poses and champion Scrolls, pass the approved champion palette. For common Scrolls, omit palette." })),
       source: Type.Optional(Type.String()),
       styleRef: Type.Optional(Type.String({ description: "For a champion concept, use the original champion ID. For a Zodiac concept, use the original ID from zodiac_portrait references." })),
-      playerRef: Type.Optional(Type.String({ description: "Workspace-relative path to a JPG, JPEG, PNG or WebP player reference. Each image sent to Meshy must be at most 20 MB, at least 32 pixels wide and at least 32 pixels high. Copy chat attachments into the .preview/ directory of the bound mod first. Omit playerRef for Upgrades, Scrolls and Zodiac Moves." })),
+      playerRef: Type.Optional(Type.String({ description: "Workspace-relative path to a JPG, JPEG, PNG or WebP player reference. Each image sent to Meshy must be at most 20 MB, at least 32 pixels wide and at least 32 pixels high. Copy chat attachments into the .preview/ directory of the bound mod first. For a static pose, pass the approved champion concept here. Omit playerRef for Upgrades, Scrolls and Zodiac Moves." })),
       reference: Type.Optional(Type.String({ description: "For Scrolls, choose an original from the same pool. The reference selects the champion or common workflow." })),
       taskId: Type.Optional(Type.String()),
       size: Type.Optional(Type.Array(Type.Integer({ minimum: 1 }), { minItems: 2, maxItems: 2 })),
@@ -179,6 +215,15 @@ export default function artTool(pi: ExtensionAPI) {
         }
         const result = await runConceptArtTool(pi, ctx, params, signal, consentDialog);
         return { content: [{ type: "text", text: render(result) }], details: result };
+      }
+      if (params.type === "static_pose") {
+        const unsupported = [params.template, params.page, params.sources, params.clips, params.source, params.releaseRegisterFrame,
+          params.reference, params.styleRef, params.taskId, params.size, params.crop, params.scale, params.outline, params.chromaKey];
+        if (params.action !== "generate" || unsupported.some(value => value !== undefined)) {
+          throw new Error("INVALID_STATIC_POSE_OPTIONS");
+        }
+        const result = await runStaticPoseTool(pi, ctx, params, signal, staticPoseDialog);
+        return { content: [{ type: "text", text: renderStaticPose(result) }], details: result };
       }
       if (params.type === "battle") {
         if ([params.crop, params.size, params.scale, params.outline, params.reference, params.styleRef].some(value => value !== undefined)) {

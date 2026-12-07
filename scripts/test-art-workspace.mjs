@@ -30,6 +30,7 @@ test("the trusted workspace exposes direct art tools without loading project art
     const referenceParams = definitions.find(tool => tool.name === "generate_2d_asset").parameters.properties;
     assert.equal(referenceParams.playerRef.type, "string");
     assert.equal(Object.hasOwn(referenceParams, "identity"), false);
+    assert(referenceParams.type.anyOf.some(value => value.const === "static_pose"));
     const registered = definitions.map(tool => tool.name);
     assert.equal(registered.includes("subagent"), false);
     assert.deepEqual(registered.filter(name => name.startsWith("preview_aota_")), []);

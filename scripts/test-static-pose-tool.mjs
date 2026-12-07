@@ -1,0 +1,169 @@
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { registerHooks } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import register from "../.pi/extensions/generate-2d-asset.ts";
+import { decodePng, encodePng, readPngSize } from "../.pi/lib/art-png.ts";
+import { runStaticPoseTool, STATIC_POSE_REFERENCE } from "../.pi/lib/static-pose-tool.ts";
+
+const dialog = { title: "Fixture", message: "Fixture" };
+const config = {
+  billing: "agent-plan", region: "global", confirmBeforeUse: true,
+  baseUrl: "https://ark.ap-southeast.bytepluses.com/api/plan/v3",
+  apiKey: "fixture-key", models: { image: "dola-seedream-5.5", video: "dreamina-seedance-2.5-flash" },
+};
+const ref = readFileSync(new URL("../" + STATIC_POSE_REFERENCE, import.meta.url));
+
+function fixturePng(width = 1200, height = 840) {
+  const rgba = Buffer.alloc(width * height * 4);
+  rgba.fill(Buffer.from([255, 0, 255, 255]));
+  for (let y = 150; y < 600 && y < height; y++) {
+    for (let x = 420; x < 780 && x < width; x++) {
+      rgba.set([17, 24, 39, 255], (y * width + x) * 4);
+    }
+  }
+  return encodePng({ width, height, rgba });
+}
+
+function fixture(t, approved = true) {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), "aota-static-pose-")));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const modDir = "your_mods/sample";
+  const mod = join(cwd, modDir);
+  const playerRef = modDir + "/.preview/concept.png";
+  const palette = modDir + "/.preview/palette.gpl";
+  mkdirSync(join(mod, ".preview"), { recursive: true });
+  const concept = fixturePng(80, 56);
+  writeFileSync(join(cwd, playerRef), concept);
+  writeFileSync(join(cwd, palette), "GIMP Palette\nName: Test\n#\n17 24 39\n233 226 214\n");
+  const calls = [];
+  let confirmations = 0;
+  const ctx = {
+    cwd,
+    hasUI: true,
+    sessionManager: { getEntries: () => [{ type: "custom", customType: "mod", data: { modPath: mod } }] },
+    ui: { confirm: async () => { confirmations++; return approved; } },
+  };
+  const reply = { png: fixturePng() };
+  const dependencies = {
+    getConfig: () => config,
+    fetch: async (url, request) => {
+      calls.push({ url, request, body: JSON.parse(request.body) });
+      if (reply.httpStatus) return Response.json({ error: { code: "InvalidParameter", message: "sensitive detail" } }, { status: reply.httpStatus });
+      return Response.json({ data: [{ b64_json: reply.png.toString("base64") }] });
+    },
+  };
+  const params = { modDir, name: "pose", playerRef, palette, prompt: "Draw a pose. Use only these colors: <palette_colors>." };
+  return { cwd, concept, calls, reply, ctx, dependencies, params, confirms: () => confirmations, run: (patch = {}, signal) =>
+    runStaticPoseTool({ getSettings: () => ({}) }, ctx, { ...params, ...patch }, signal, dialog, dependencies) };
+}
+
+test("uses the fixed Gladiator as image 1 and the approved concept as image 2", async t => {
+  const { cwd, concept, calls, confirms, run } = fixture(t);
+  const result = await run();
+  assert.equal(confirms(), 1);
+  assert.equal(calls.length, 1);
+  const [{ url, request, body }] = calls;
+  assert.equal(url, config.baseUrl + "/images/generations");
+  assert.equal(new Headers(request.headers).get("Authorization"), "Bearer fixture-key");
+  assert.deepEqual(body, {
+    model: config.models.image,
+    image: [ref, concept].map(bytes => "data:image/png;base64," + bytes.toString("base64")),
+    prompt: "Draw a pose. Use only these colors: #111827, #e9e2d6.",
+    size: "1200x840",
+    output_format: "png",
+    response_format: "b64_json",
+    background: "opaque",
+    watermark: false,
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.reference, STATIC_POSE_REFERENCE);
+  assert.deepEqual(readPngSize(readFileSync(join(cwd, result.raw))), { width: 1200, height: 840 });
+  const frame = decodePng(readFileSync(join(cwd, result.path)));
+  assert.deepEqual([frame.width, frame.height], [80, 56]);
+  assert.deepEqual([...frame.rgba.subarray(0, 4)], [0, 0, 0, 0]);
+  assert.deepEqual([...frame.rgba.subarray((12 * 80 + 31) * 4, (12 * 80 + 31) * 4 + 4)], [17, 24, 39, 255]);
+  assert.deepEqual(readPngSize(readFileSync(join(cwd, result.preview))), { width: 648, height: 224 });
+  assert(!readFileSync(join(cwd, result.receipt), "utf8").includes("fixture-key"));
+  assert.equal((await run()).code, "OUTPUT_EXISTS");
+  assert.equal(calls.length, 1);
+});
+
+test("declining consent or invalid inputs cannot submit a static pose", async t => {
+  const { cwd, calls, confirms, run } = fixture(t, false);
+  await assert.rejects(run({ prompt: "Draw." }), /INVALID_PALETTE_PROMPT/);
+  await assert.rejects(run({ playerRef: undefined }), /STATIC_POSE_CONCEPT_REQUIRED/);
+  await assert.rejects(run({ palette: undefined }), /PALETTE_REQUIRED/);
+  assert.equal(confirms(), 0);
+  const result = await run();
+  assert.equal(result.code, "CREDIT_DECLINED");
+  assert.equal(confirms(), 1);
+  assert.deepEqual(calls, []);
+  assert.equal(existsSync(join(cwd, "your_mods/sample/.preview/static-pose-pose")), false);
+});
+
+test("preserves a valid but wrong-size Ark original and prevents a repeat submission", async t => {
+  const { cwd, calls, reply, run } = fixture(t);
+  reply.png = fixturePng(1024, 1024);
+  const result = await run();
+  assert.equal(result.code, "STATIC_POSE_SIZE_MISMATCH");
+  assert.deepEqual(readFileSync(join(cwd, result.raw)), reply.png);
+  assert.equal((await run()).code, "OUTPUT_EXISTS");
+  assert.equal(calls.length, 1);
+});
+
+test("keeps failed HTTP responses out of results and retains the request receipt", async t => {
+  const { cwd, calls, reply, run } = fixture(t);
+  reply.httpStatus = 403;
+  const result = await run();
+  assert.equal(result.code, "ARK_IMAGE_REQUEST_FAILED");
+  assert.equal(result.raw, undefined);
+  assert(!JSON.stringify(result).includes("sensitive detail"));
+  assert(existsSync(join(cwd, "your_mods/sample/.preview/static-pose-pose/request.json")));
+  assert.equal((await run()).code, "OUTPUT_EXISTS");
+  assert.equal(calls.length, 1);
+});
+
+const sdk = new URL("../../pi-desktop/node_modules/@earendil-works/pi-coding-agent/dist/index.js", import.meta.url);
+test("the registered static_pose entry reads the active Pi credential and forbids overriding image 1",
+  { skip: !existsSync(sdk) && "Install the sibling pi-desktop dependencies for the credential check." }, async t => {
+    const { cwd, ctx, dependencies, params, calls } = fixture(t);
+    const agentDir = join(cwd, "agent");
+    mkdirSync(agentDir);
+    writeFileSync(join(agentDir, "auth.json"), JSON.stringify({
+      "ark-agent-plan-global": { type: "api_key", key: config.apiKey },
+    }));
+    const oldAgentDir = process.env.PI_CODING_AGENT_DIR;
+    process.env.PI_CODING_AGENT_DIR = agentDir;
+    const hook = registerHooks({
+      resolve(specifier, context, nextResolve) {
+        return nextResolve(specifier === "@earendil-works/pi-coding-agent" ? sdk.href : specifier, context);
+      },
+    });
+    t.after(() => {
+      hook.deregister();
+      if (oldAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+      else process.env.PI_CODING_AGENT_DIR = oldAgentDir;
+    });
+    t.mock.method(globalThis, "fetch", dependencies.fetch);
+    let tool;
+    register({
+      registerTool: definition => { tool = definition; },
+      getSettings: () => ({ "ark-agent-plan": { region: "global" } }),
+    });
+    assert.equal(tool.name, "generate_2d_asset");
+    const call = (options = {}) => tool.execute("static-pose", {
+      ...params, action: "generate", type: "static_pose", ...options,
+    }, undefined, undefined, ctx);
+    await assert.rejects(call({ reference: params.playerRef }), /INVALID_STATIC_POSE_OPTIONS/);
+    assert.equal(calls.length, 0);
+    const result = await call();
+    assert.equal(result.details.ok, true);
+    assert.match(result.content[0].text, /^PASS: generate\ntype: static_pose\n/);
+    assert.match(result.content[0].text, /preview: your_mods\/sample\/\.preview\/static-pose-pose\/preview\.png/);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].body.model, config.models.image);
+    assert.equal(calls[0].body.image[0], "data:image/png;base64," + ref.toString("base64"));
+  });
