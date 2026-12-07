@@ -54,9 +54,13 @@ function renderStaticPose(result: StaticPoseResult): string {
   if (result.raw) lines.push(`raw: ${result.raw}`);
   let nextStep: string;
   switch (result.code) {
-    case "CREDIT_DECLINED":
-      lines.push("No Ark request was submitted.");
-      nextStep = "Wait for the player to request another generation.";
+    case "ARK_GENERATION_CANCELLED_BY_PLAYER":
+      lines.push("The player cancelled generation. No request was submitted to Ark and no generation credits were charged.");
+      nextStep = "Tell the player they cancelled generation and were not charged. Wait for a new request.";
+      break;
+    case "ARK_GENERATION_NOT_CONFIRMED":
+      lines.push("Generation was not confirmed. No request was submitted to Ark and no generation credits were charged.");
+      nextStep = "Report that confirmation was not received. Wait for a new request.";
       break;
     case "ARK_KEY_REQUIRED":
     case "ARK_CONFIG_INVALID":

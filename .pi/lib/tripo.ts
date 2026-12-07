@@ -51,7 +51,7 @@ interface ConfirmationContext {
     confirmLocalizedResult?(
       title: string,
       message: string,
-      localization: CreditLocalization,
+      localization: CreditLocalization | undefined,
       options?: { signal?: AbortSignal; timeout?: number },
     ): Promise<ConfirmationResult>;
   };
@@ -130,7 +130,7 @@ export async function askAssetPermissionResult(
   ctx: ConfirmationContext,
   settings: Pick<TripoSettings, "confirmBeforeUse">,
   options: ConfirmationOptions,
-  target?: AssetCreditTarget,
+  target?: AssetCreditTarget | { provider: "ark"; operation: "image" },
 ): Promise<ConfirmationResult> {
   const signals = [ctx.signal, options.signal].filter(
     (signal): signal is AbortSignal => signal !== undefined,
@@ -145,12 +145,13 @@ export async function askAssetPermissionResult(
     timeout: 120_000,
   };
   let localization: CreditLocalization | undefined;
-  if (target && ctx.ui.supportsAssetCreditsConfirmation) {
+  if (target && target.provider !== "ark" && ctx.ui.supportsAssetCreditsConfirmation) {
     localization = { id: "asset.credits", ...target };
   } else if (target?.provider === "tripo") {
     localization = { id: "tripo.credits", operation: target.operation };
   }
-  if (localization && target?.provider === "meshy" && ctx.ui.confirmLocalizedResult) {
+  // Ark uses the existing plain dialog copy and needs the detailed button outcome.
+  if ((target?.provider === "ark" || (localization && target?.provider === "meshy")) && ctx.ui.confirmLocalizedResult) {
     const result = await ctx.ui.confirmLocalizedResult(title, message, localization, dialogOptions);
     return signal?.aborted ? "unconfirmed" : result;
   }

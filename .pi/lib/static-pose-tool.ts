@@ -187,9 +187,10 @@ export async function runStaticPoseTool(
   let submitted = false;
   let raw: string | undefined;
   try {
-    const consent = await askAssetPermissionResult(ctx, config, { ...dialog, signal });
+    const consent = await askAssetPermissionResult(ctx, config, { ...dialog, signal }, { provider: "ark", operation: "image" });
     if (signal?.aborted) return fail("CANCELLED");
-    if (consent !== "confirmed") return fail("CREDIT_DECLINED");
+    if (consent === "cancelled") return fail("ARK_GENERATION_CANCELLED_BY_PLAYER");
+    if (consent !== "confirmed") return fail("ARK_GENERATION_NOT_CONFIRMED");
     const endpoint = config.baseUrl + "/images/generations";
     const generation = {
       model: config.models.image,

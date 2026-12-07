@@ -113,7 +113,7 @@ test("declining consent or invalid inputs cannot submit a static pose", async t 
   await assert.rejects(run({ palette: undefined }), /PALETTE_REQUIRED/);
   assert.equal(confirms(), 0);
   const result = await run();
-  assert.equal(result.code, "CREDIT_DECLINED");
+  assert.equal(result.code, "ARK_GENERATION_NOT_CONFIRMED");
   assert.equal(confirms(), 1);
   assert.deepEqual(calls, []);
   assert.equal(existsSync(join(cwd, "your_mods/sample/.preview/static-pose-pose")), false);
@@ -224,6 +224,21 @@ test("the registered static_pose entry reads the active Pi credential and forbid
     }, undefined, undefined, ctx);
     await assert.rejects(call({ reference: params.playerRef }), /INVALID_STATIC_POSE_OPTIONS/);
     assert.equal(calls.length, 0);
+    for (const [response, code] of [
+      ["cancelled", "ARK_GENERATION_CANCELLED_BY_PLAYER"],
+      ["unconfirmed", "ARK_GENERATION_NOT_CONFIRMED"],
+    ]) {
+      ctx.ui.confirmLocalizedResult = async (_title, _message, localization) => {
+        assert.equal(localization, undefined);
+        return response;
+      };
+      const denied = await call();
+      assert.equal(denied.details.code, code);
+      assert.match(denied.content[0].text, /No request was submitted to Ark and no generation credits were charged/);
+      if (response === "cancelled") assert.match(denied.content[0].text, /player cancelled generation/i);
+      assert.equal(calls.length, 0);
+    }
+    delete ctx.ui.confirmLocalizedResult;
     const result = await call();
     assert.equal(result.details.ok, true);
     assert.match(result.content[0].text, /^PASS: generate\ntype: static_pose\n/);
