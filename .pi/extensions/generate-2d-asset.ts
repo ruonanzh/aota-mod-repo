@@ -7,7 +7,6 @@ import { runStaticArtTool, type StaticArtResult } from "../lib/static-art-tool.t
 
 import { runBattleArtTool, type BattleArtResult } from "../lib/battle-art-tool.ts";
 import { checkStaticPose, runStaticPoseTool, type StaticPoseCheckResult, type StaticPoseResult } from "../lib/static-pose-tool.ts";
-import { alignStaticPose, STATIC_POSE_ANCHOR_GUIDE, type StaticPoseAlignmentResult } from "../lib/static-pose-alignment.ts";
 
 const actions = ["refs", "generate", "process", "check", "assemble"] as const;
 const consentDialog = {
@@ -40,37 +39,11 @@ function renderStaticPoseCheck(result: StaticPoseCheckResult): string {
   return lines.join("\n");
 }
 
-function renderStaticPoseAlignment(result: StaticPoseAlignmentResult): string {
-  const lines = [result.ok ? "PASS: process" : `FAIL: ${result.code}`, "type: static_pose"];
-  if (result.ok) {
-    lines.push(`source: ${result.source}`, `raw: ${result.raw}`, `path: ${result.path}`,
-      `preview: ${result.preview}`, `receipt: ${result.receipt}`, `offset: ${JSON.stringify(result.offset)}`,
-      `midpoint: ${JSON.stringify(result.midpoint)}`, `groundOrigin: ${JSON.stringify(result.groundOrigin)}`);
-  } else {
-    switch (result.code) {
-      case "STATIC_POSE_FOOT_BACKGROUND":
-        lines.push("NEXT: Select a visible contact pixel on each planted boot.");
-        break;
-      case "STATIC_POSE_ALIGNMENT_CLIPS":
-        lines.push("NEXT: Show the player that aligning this pose would cut off visible artwork.");
-        break;
-      case "STATIC_POSE_SIZE_MISMATCH":
-        lines.push("NEXT: Pass the full-resolution 1200x840 source PNG.");
-        break;
-      default:
-        lines.push("NEXT: Check the source, palette and preview name before trying again.");
-        break;
-    }
-  }
-  return lines.join("\n");
-}
-
 function renderStaticPose(result: StaticPoseResult): string {
   const lines = [result.ok ? "PASS: generate" : `FAIL: ${result.code}`, "type: static_pose"];
   if (result.ok) {
     lines.push(`path: ${result.path}`, `preview: ${result.preview}`, `raw: ${result.raw}`,
-      `reference: ${result.reference}`, `anchorGuide: ${STATIC_POSE_ANCHOR_GUIDE}`,
-      `receipt: ${result.receipt}`, `size: ${result.size.join("x")}`);
+      `reference: ${result.reference}`, `receipt: ${result.receipt}`, `size: ${result.size.join("x")}`);
     return lines.join("\n");
   }
   if (result.raw) lines.push(`raw: ${result.raw}`);
@@ -83,6 +56,10 @@ function renderStaticPose(result: StaticPoseResult): string {
     case "ARK_KEY_REQUIRED":
     case "ARK_CONFIG_INVALID":
       nextStep = "Check the Ark site and API key in app settings.";
+      break;
+    case "STATIC_POSE_CROP_CLIPS":
+      lines.push("The fixed top crop would remove visible artwork.");
+      nextStep = "Show the full-resolution original to the player before generating another version.";
       break;
     case "STATIC_POSE_SIZE_MISMATCH":
     case "CHECK_FAILED":
@@ -222,7 +199,7 @@ export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Generate concepts, static artwork, static battle poses and battle pages. For a static battle pose, use static_pose with the approved champion concept, palette and prompt. The tool supplies the Gladiator idle reference with a red ground plane. Use process with static_pose, source, feet and palette to align the full-resolution pose at the midpoint of both feet. Use check with static_pose, source and palette to inspect the finished pose. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
+    description: "Generate concepts, static artwork, static battle poses and battle pages. For a static battle pose, use static_pose with the approved champion concept, palette and prompt. The tool supplies the 1200x1020 Bastion idle reference. Use check with static_pose, source and palette to inspect the finished pose. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
       type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("static_pose"), Type.Literal("concept"), Type.Literal("zodiac_concept")]),
@@ -242,9 +219,6 @@ export default function artTool(pi: ExtensionAPI) {
       taskId: Type.Optional(Type.String()),
       size: Type.Optional(Type.Array(Type.Integer({ minimum: 1 }), { minItems: 2, maxItems: 2 })),
       crop: Type.Optional(Type.Array(Type.Integer({ minimum: 0 }), { minItems: 4, maxItems: 4 })),
-      feet: Type.Optional(Type.Array(Type.Array(Type.Integer({ minimum: 0 }), { minItems: 2, maxItems: 2 }), {
-        minItems: 2, maxItems: 2, description: "For static pose alignment, pass the two planted foot contact points as [[x, y], [x, y]] in the full-resolution source.",
-      })),
       scale: Type.Optional(Type.Number({ minimum: 1 })),
       outline: Type.Optional(Type.String()),
       chromaKey: Type.Optional(Type.String()),
@@ -257,9 +231,6 @@ export default function artTool(pi: ExtensionAPI) {
         throw new Error("INVALID_PLAYER_REF");
       }
       const params = { ...fields, playerRef: fields.playerRef ?? identity };
-      if (params.feet !== undefined && (params.type !== "static_pose" || params.action !== "process")) {
-        throw new Error("INVALID_STATIC_POSE_OPTIONS");
-      }
       if (params.type === "concept" || params.type === "zodiac_concept") {
         const unsupported = [params.template, params.page, params.sources, params.clips, params.source, params.releaseRegisterFrame,
           params.reference, params.palette, params.size, params.crop, params.scale, params.outline, params.chromaKey];
@@ -272,14 +243,9 @@ export default function artTool(pi: ExtensionAPI) {
       if (params.type === "static_pose") {
         const unsupported = [params.template, params.page, params.sources, params.clips, params.releaseRegisterFrame,
           params.reference, params.styleRef, params.taskId, params.size, params.crop, params.scale, params.outline, params.chromaKey];
-        if (params.action === "check" || params.action === "process") {
-          if ([...unsupported, params.playerRef, params.prompt, ...(params.action === "check" ? [params.name] : [])]
-            .some(value => value !== undefined)) {
+        if (params.action === "check") {
+          if ([...unsupported, params.playerRef, params.prompt, params.name].some(value => value !== undefined)) {
             throw new Error("INVALID_STATIC_POSE_OPTIONS");
-          }
-          if (params.action === "process") {
-            const result = await alignStaticPose(ctx, params, signal);
-            return { content: [{ type: "text", text: renderStaticPoseAlignment(result) }], details: result };
           }
           const result = await checkStaticPose(ctx, params);
           return { content: [{ type: "text", text: renderStaticPoseCheck(result) }], details: result };

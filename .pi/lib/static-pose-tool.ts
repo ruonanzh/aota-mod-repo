@@ -10,16 +10,17 @@ import {
 import { unfakePixels } from "./art-unfake.ts";
 import { loadBattleCatalog } from "./battle-art.ts";
 import { failureCode, type ArtJobFailure, type ConsentDialog } from "./paid-art-job.ts";
-import { cleanAlpha, padComparison, validateChromaKey, type ArtCrop, type ArtSize } from "./static-art.ts";
+import { cleanAlpha, cropPixels, padComparison, validateChromaKey, type ArtCrop, type ArtSize } from "./static-art.ts";
 import { askAssetPermissionResult } from "./tripo.ts";
 import { readDownloadBody } from "./tripo-image.ts";
 
-export const STATIC_POSE_REFERENCE = "reference/animation-templates/gladiator-idle-red-plane-1200x840.png";
-const staticPoseComparisonReference = "reference/animation-templates/gladiator-idle-1200x840.png";
+export const STATIC_POSE_REFERENCE = "reference/animation-templates/bastion-idle-1200x1020.png";
 const frameSize = [80, 56] as const;
-export const STATIC_POSE_SCALE = 15;
-export const STATIC_POSE_CANVAS = [frameSize[0] * STATIC_POSE_SCALE, frameSize[1] * STATIC_POSE_SCALE] as const;
-export const STATIC_POSE_CHROMA_KEY = "#ff00ff";
+const STATIC_POSE_SCALE = 15;
+const topPadding = 180;
+const crop: ArtCrop = [0, topPadding, frameSize[0] * STATIC_POSE_SCALE, frameSize[1] * STATIC_POSE_SCALE];
+const STATIC_POSE_CANVAS = [crop[2], crop[3] + topPadding] as const;
+const STATIC_POSE_CHROMA_KEY = "#ff00ff";
 const palettePlaceholder = "<palette_colors>";
 
 interface StaticPoseParams {
@@ -82,7 +83,7 @@ export type StaticPoseCheckResult = {
   check: ReturnType<typeof measurePose>;
 } & ({ ok: true } | { ok: false; code: "CHECK_FAILED" });
 
-export async function staticPoseGroundOrigin(): Promise<ArtSize> {
+async function staticPoseGroundOrigin(): Promise<ArtSize> {
   const { templates } = await loadBattleCatalog(ART_REPOSITORY);
   const gladiator = templates.gladiator;
   if (!gladiator) throw new Error("INVALID_STATIC_POSE_REFERENCE");
@@ -103,15 +104,18 @@ export async function checkStaticPose(ctx: ArtToolContext, params: StaticPoseChe
   return check.ok ? { ...result, ok: true } : { ...result, ok: false, code: "CHECK_FAILED" };
 }
 
-export async function buildStaticPosePreview(image: PngImage, palette: readonly string[], signal?: AbortSignal) {
+async function buildStaticPosePreview(image: PngImage, palette: readonly string[], signal?: AbortSignal) {
   const { isBackground } = validateChromaKey(STATIC_POSE_CHROMA_KEY, palette);
   cleanAlpha(image, true, isBackground);
-  const pose = await unfakePixels(image, STATIC_POSE_SCALE, palette, signal);
+  for (let i = 3; i < topPadding * image.width * 4; i += 4) {
+    if (image.rgba[i]) throw new Error("STATIC_POSE_CROP_CLIPS");
+  }
+  const pose = await unfakePixels(cropPixels(image, crop), STATIC_POSE_SCALE, palette, signal);
   cleanAlpha(pose, true);
   if (!measurePose(pose, palette).ok) return undefined;
 
-  const reference = readRequired(ART_REPOSITORY, join(ART_REPOSITORY, staticPoseComparisonReference), MAX_REFERENCE_BYTES);
-  const original = await unfakePixels(decodePng(reference), STATIC_POSE_SCALE, undefined, signal);
+  const reference = readRequired(ART_REPOSITORY, join(ART_REPOSITORY, STATIC_POSE_REFERENCE), MAX_REFERENCE_BYTES);
+  const original = await unfakePixels(cropPixels(decodePng(reference), crop), STATIC_POSE_SCALE, undefined, signal);
   const png = encodePng(pose);
   return { png, comparison: padComparison(png, encodePng(original), 4) };
 }

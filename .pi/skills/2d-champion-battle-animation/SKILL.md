@@ -11,16 +11,18 @@ Use this skill for a champion's static battle pose. Start with the approved cham
 
 ### Choose the inputs
 
-Use the approved champion concept and its GIMP Palette. The tool supplies the Gladiator idle frame with a red ground plane as image 1.
+Use the approved champion concept and its GIMP Palette. The tool supplies the Bastion idle frame as image 1.
 
 | Input | What to use |
 | --- | --- |
-| Image 1 | The Gladiator idle frame with a red ground plane centered on the ground origin |
+| Image 1 | The Bastion idle frame on a 1200 × 1020 canvas |
 | Image 2 | The approved champion concept at its original size |
 | Subject | Optional requirements the player adds to the approved champion concept |
 | Palette | The color values from the approved GIMP Palette |
 
-The tool sends the 1200 × 840 idle reference and requests a 1200 × 840 image. It exports an 80 × 56 pose.
+The tool sends the 1200 × 1020 reference and requests a 1200 × 1020 image.
+The tool crops 180 pixels of top margin for the 80 × 56 preview.
+If the crop would remove visible artwork, the tool returns the full-resolution original for review.
 
 ### Build the static pose prompt
 
@@ -35,7 +37,7 @@ Keep the open shears readable as two broad blades.
 **Fixed prompt.** Copy this text after the optional subject.
 
 ```text
-Draw one full-body isometric pixel-art battle sprite. Give the champion a short, stocky build with broad shoulders, thick arms, short legs and wide boots. Match image 1's isometric view and ready stance. Turn the face, chest and toes diagonally down-left. Match the pixel block size in image 1. Use image 2 for the outfit, face details and equipment. Plant both feet on the red ground plane in image 1. Place the midpoint between both foot contacts over the center of the red plane. Omit the red plane from the output.
+Draw one full-body isometric pixel-art battle sprite. Give the champion a short, stocky build with broad shoulders, thick arms, short legs and wide boots. Match image 1's isometric view and ready stance. Turn the face, chest and toes diagonally down-left. Match the pixel block size in image 1. Use image 2 for the outfit, face details and equipment. Keep both feet planted.
 ```
 
 **Palette and edge colors.** Append this block after the fixed prompt. Keep `<palette_colors>` in the prompt. The tool inserts the hexadecimal colors from the approved GIMP Palette.
@@ -64,39 +66,11 @@ The tool sends image 1 and the approved concept to the selected Ark site.
 }
 ```
 
-### Align the full-resolution pose
-
-Open the full-resolution PNG returned as `raw`. Compare it with the [Gladiator placement guide](../../../reference/animation-templates/gladiator-idle-anchor-1200x840.png).
-Both images are 1200 × 840. The guide marks the ground origin at (570, 570).
-Identify both planted feet in the generated image. Select one visible contact pixel near the center of each sole.
-Measure each point from the top left of the full-resolution image.
-
-If the midpoint differs from the ground origin, call `generate_2d_asset` with `action=process` and `type=static_pose`.
-Pass the full-resolution PNG as `source`. Pass both contact points as `feet`. Reuse the approved palette.
-The tool rounds the midpoint to the nearest pixel. It moves a full-resolution copy to put that midpoint on the ground origin.
-It rebuilds the game-size pose and comparison preview from that copy.
-
-**Example alignment.** Replace the source, name and palette values. Replace both example points with the measured contacts.
-
-```json
-{
-  "action": "process",
-  "type": "static_pose",
-  "modDir": "your_mods/<mod_directory_name>",
-  "name": "<aligned_pose_preview_name>",
-  "source": "<full_resolution_pose_png>",
-  "feet": [[475, 666], [742, 672]],
-  "palette": "your_mods/<mod_directory_name>/.preview/<palette_gpl>"
-}
-```
-
-If the midpoint matches the ground origin, keep the generated full-resolution PNG and its preview.
-
 ### Check the pose and obtain approval
 
 Call `generate_2d_asset` with `action=check` and `type=static_pose`. Pass the generated pose as `source`. Reuse the approved palette.
 
-**Example check.** Use the `path` returned by generation or alignment for `<pose_png_path>`.
+**Example check.** Use the `path` returned by generation for `<pose_png_path>`.
 
 ```json
 {
