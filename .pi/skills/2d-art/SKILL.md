@@ -1,9 +1,11 @@
 ---
 name: 2d-art
-description: Create, replace or check pixel art for champions, Moves, Upgrades, Scrolls and Zodiacs in Attack of the Astrals. This includes battle sprites and effects.
+description: Read the mod-creator skill before opening this skill. Create, replace or check pixel art for champions, Moves, Upgrades, Scrolls and Zodiacs in Attack of the Astrals. This includes battle sprites and effects.
 ---
 
 # Direct art for Attack of the Astrals
+
+Read [mod-creator](../mod-creator/SKILL.md) first.
 
 For a specification question, give the resource field, pixel dimensions and a matching original sample.
 Use the guides for [champions](../../../docs/champions.md), [Scrolls](../../../docs/scrolls.md) and [Zodiacs](../../../docs/zodiacs.md).

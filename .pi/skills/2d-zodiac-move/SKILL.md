@@ -1,9 +1,11 @@
 ---
 name: 2d-zodiac-move
-description: Create or check Zodiac Move icons using a shared Zodiac palette and the Attack of the Astrals button mask.
+description: Read the mod-creator skill before opening this skill. Create or check Zodiac Move icons using a shared Zodiac palette and the Attack of the Astrals button mask.
 ---
 
 # Zodiac Move icons
+
+Read [mod-creator](../mod-creator/SKILL.md) first.
 
 Use this skill when the player requests new Zodiac Move artwork. For a specification question, give `GameSkill.icon_48x48`, 48 × 48 pixels and a matching original sample. For a mod change, follow [mod-creator](../mod-creator/SKILL.md) and work in the bound mod directory. See [Zodiac Move rules and artwork](../../../docs/zodiacs.md).
 

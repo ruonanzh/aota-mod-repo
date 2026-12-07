@@ -1,9 +1,11 @@
 ---
 name: 2d-champion-portrait
-description: Create a champion's concept, shared palette, in-game portrait, 48-pixel face icon and 16-pixel symbol for Attack of the Astrals.
+description: Read the mod-creator skill before opening this skill. Create a champion's concept, shared palette, in-game portrait, 48-pixel face icon and 16-pixel symbol for Attack of the Astrals.
 ---
 
 # Champion portrait
+
+Read [mod-creator](../mod-creator/SKILL.md) first.
 
 Use this skill for a new champion's portrait set or a revision to that set. For a specification question, give the slot and dimensions from the table below. For a mod change, follow [mod-creator](../mod-creator/SKILL.md) and work in the bound mod directory.
 

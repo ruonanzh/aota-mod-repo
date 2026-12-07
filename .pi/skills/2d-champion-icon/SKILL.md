@@ -1,9 +1,11 @@
 ---
 name: 2d-champion-icon
-description: Reuse, create or check champion Move and Upgrade icons for Attack of the Astrals.
+description: Read the mod-creator skill before opening this skill. Reuse, create or check champion Move and Upgrade icons for Attack of the Astrals.
 ---
 
 # Champion icons
+
+Read [mod-creator](../mod-creator/SKILL.md) first.
 
 ## Deliver one icon at a time
 

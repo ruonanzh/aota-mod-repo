@@ -1,9 +1,11 @@
 ---
 name: 2d-champion-battle-animation
-description: Create a champion's static battle pose, eight-frame idle, release, and cast clips, and single-frame charge, guard, hit, and fallen poses.
+description: Read the mod-creator skill before opening this skill. Create a champion's static battle pose, eight-frame idle, release, and cast clips, and single-frame charge, guard, hit, and fallen poses.
 ---
 
 # Champion battle animation
+
+Read [mod-creator](../mod-creator/SKILL.md) first.
 
 Use this skill when the player wants a static battle pose, an idle, release, or cast clip, or a single-frame action for their champion.
 

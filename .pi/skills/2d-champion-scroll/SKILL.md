@@ -1,9 +1,11 @@
 ---
 name: 2d-champion-scroll
-description: Create, reuse or check champion and common Scroll icons for Attack of the Astrals.
+description: Read the mod-creator skill before opening this skill. Create, reuse or check champion and common Scroll icons for Attack of the Astrals.
 ---
 
 # Champion and common Scrolls
+
+Read [mod-creator](../mod-creator/SKILL.md) first.
 
 Use the champion workflow for a champion’s default or conditional Scroll. Use the common workflow for a Scroll in the common pool. For a specification question, give the slot, size and a matching original sample. For a mod change, follow [mod-creator](../mod-creator/SKILL.md) and work in the bound mod directory.
 

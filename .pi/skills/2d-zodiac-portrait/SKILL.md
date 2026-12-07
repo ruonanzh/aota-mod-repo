@@ -1,9 +1,11 @@
 ---
 name: 2d-zodiac-portrait
-description: Create a Zodiac concept, transparent portrait, shared palette and 16-pixel symbol for Attack of the Astrals.
+description: Read the mod-creator skill before opening this skill. Create a Zodiac concept, transparent portrait, shared palette and 16-pixel symbol for Attack of the Astrals.
 ---
 
 # Zodiac portrait
+
+Read [mod-creator](../mod-creator/SKILL.md) first.
 
 Use this skill for new Zodiac artwork or a requested redesign. For a specification question, give the slot, native dimensions and a matching original sample. For a mod change, follow [mod-creator](../mod-creator/SKILL.md) and work in the bound mod directory.
 
