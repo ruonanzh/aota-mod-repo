@@ -238,12 +238,12 @@ Keep the champion facing diagonally down-left and the isometric camera fixed. Ma
 ### Examples of player requests and final prompts
 
 These are examples. Use the current player's words and the approved champion design to write the motion.
-Each English block shows the complete prompt for that example.
+Each example shows the player request first and the complete Seedance prompt second.
 
 **Idle request.**
 
 ```text
-待机时身体别上下动，只让披风轻轻摆一下。
+For idle, keep the body still and let the cloak sway gently once.
 ```
 
 ```text
@@ -253,7 +253,7 @@ Keep the torso still. Let the cloak sway once and settle back into its starting 
 **Release revision.**
 
 ```text
-出招前把盾举高一点，还是只撞一下。
+Raise the shield a little higher before the bash. Keep it to one hit.
 ```
 
 ```text
@@ -263,7 +263,7 @@ Raise the shield higher before the strike. At the midpoint, bash once diagonally
 **Cast request.**
 
 ```text
-让潮纹绘星师展开星图，停一下再收回。
+Have the star painter unfold her star chart, hold it open for a moment, then fold it again.
 ```
 
 ```text
