@@ -227,6 +227,8 @@ test("the registered static_pose entry reads the active Pi credential and forbid
     const result = await call();
     assert.equal(result.details.ok, true);
     assert.match(result.content[0].text, /^PASS: generate\ntype: static_pose\n/);
+    assert(result.content[0].text.includes(`before unfake.\nraw: ${result.details.raw}`));
+    assert(result.content[0].text.includes(`source for check.\npath: ${result.details.path}`));
     assert.match(result.content[0].text, /preview: your_mods\/sample\/\.preview\/static-pose-pose\/preview\.png/);
     assert.equal(calls.length, 1);
     assert.equal(calls[0].body.model, config.models.image);

@@ -52,6 +52,15 @@ Copy the approved concept and palette into the bound mod's `.preview/` directory
 Call `generate_2d_asset` with `type=static_pose` and `action=generate`.
 The tool sends image 1 and the approved concept to the selected Ark site.
 
+The tool returns these two pose images.
+
+| Field | Image | Use |
+| --- | --- | --- |
+| `raw` | 1200 × 1020 generated PNG before unfake | Ask the player to approve this image for the animation's `first_frame`. |
+| `path` | 80 × 56 PNG after unfake | Inspect the game-size result and pass this path as `source` to `action=check`. |
+
+The additional `preview` image shows the game-size pose beside the original game sprite.
+
 **Example call.** Replace the angle-bracket values. Use a new preview name. Supply the prompt assembled from the blocks above.
 
 ```json
@@ -68,7 +77,7 @@ The tool sends image 1 and the approved concept to the selected Ark site.
 
 ### Check the pose and obtain approval
 
-Call `generate_2d_asset` with `action=check` and `type=static_pose`. Pass the generated pose as `source`. Reuse the approved palette.
+Call `generate_2d_asset` with `action=check` and `type=static_pose`. Pass the 80 × 56 PNG from `path` as `source`. Reuse the approved palette.
 
 **Example check.** Use the `path` returned by generation for `<pose_png_path>`.
 
@@ -85,6 +94,6 @@ Call `generate_2d_asset` with `action=check` and `type=static_pose`. Pass the ge
 1. Read the size, transparency and palette check.
 2. Compare the pose with the original at the same scale. Use the reported ground origin to check the midpoint between the planted feet.
 3. Read the visible bounds as the extent of the artwork, including equipment.
-4. Show the full-resolution PNG returned as `raw` and its comparison preview. Use full workspace-relative paths.
-5. Ask the player to approve the specific full-resolution PNG. Record its path.
-6. Use that exact PNG as the `first_frame` input for the remaining animations.
+4. Show the player the `raw` PNG and the game-size comparison in `preview`. Use full workspace-relative paths.
+5. Ask the player to approve the 1200 × 1020 PNG from `raw`. Record its path.
+6. Pass the approved `raw` PNG to `first_frame` when generating an animation.

@@ -42,7 +42,12 @@ function renderStaticPoseCheck(result: StaticPoseCheckResult): string {
 function renderStaticPose(result: StaticPoseResult): string {
   const lines = [result.ok ? "PASS: generate" : `FAIL: ${result.code}`, "type: static_pose"];
   if (result.ok) {
-    lines.push(`path: ${result.path}`, `preview: ${result.preview}`, `raw: ${result.raw}`,
+    lines.push("Animation first frame: the player approves this 1200x1020 generated PNG before unfake.",
+      `raw: ${result.raw}`,
+      "Game-size pose: this 80x56 PNG shows the unfake result. Use its path as source for check.",
+      `path: ${result.path}`,
+      "Comparison preview: the game-size pose beside the original game sprite.",
+      `preview: ${result.preview}`,
       `reference: ${result.reference}`, `receipt: ${result.receipt}`, `size: ${result.size.join("x")}`);
     return lines.join("\n");
   }
@@ -199,7 +204,7 @@ export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Generate concepts, static artwork, static battle poses and battle pages. For a static battle pose, use static_pose with the approved champion concept, palette and prompt. The tool supplies the 1200x1020 Bastion idle reference. Use check with static_pose, source and palette to inspect the finished pose. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
+    description: "Generate concepts, static artwork, static battle poses and battle pages. For a static battle pose, use static_pose with the approved champion concept, palette and prompt. The tool supplies the 1200x1020 Bastion idle reference. Static pose generation returns two pose images. The player approves the 1200x1020 raw PNG for the animation first frame. The 80x56 PNG in path shows the unfake result at game size. Pass path as source to check with the approved palette. The preview field contains a side-by-side comparison. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
       type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("static_pose"), Type.Literal("concept"), Type.Literal("zodiac_concept")]),
