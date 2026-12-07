@@ -195,11 +195,17 @@ Generate one video per clip. Use `idle_forward` for idle, `release_forward` for 
 Supply the approved starting frame for both Seedance image roles, `first_frame` and `last_frame`.
 Request one four-second Seedance video at `480p` with `ratio=adaptive` and audio disabled.
 
+### Use the player's motion requests
+
+For all three clips, the player's extra motion requirements are optional. If the player only names the action, use its default below.
+Include each requested motion detail in the English prompt sent to Seedance. Replace any conflicting default motion instruction.
+For a revision requested in chat or in Mod Page Editor, start with the prompt used for that clip.
+Apply the player's requested changes and keep the other agreed motion details. Use the same approved starting frame for both image roles.
+
 ### Build the idle prompt
 
-**Optional subject.** Add only the player's extra requirements for the idle motion. Omit this part if the player gives none.
-
-**Fixed idle prompt.** Copy this block after the optional subject.
+**Default idle prompt.** Copy this block when the player gives no extra requirements.
+For a custom idle, edit the motion description. Keep the facing, camera, character design, pixel scale, and background instructions.
 
 ```text
 Animate exactly one gentle breathing cycle. Let the torso rise slightly, then settle back into the starting pose by the end. Keep both feet planted and the champion facing diagonally down-left. Keep the isometric camera fixed. Maintain the character design, size, pixel scale, and solid magenta background of the starting frame.
@@ -207,7 +213,7 @@ Animate exactly one gentle breathing cycle. Let the torso rise slightly, then se
 
 ### Build a release or cast prompt
 
-Write the subject for the requested champion, Move, and equipment. Use the player's motion requirements when supplied.
+Build the subject from the champion, Move, and equipment. Include the player's requested motion details in that subject.
 For `release_forward`, describe one attack, its release cue, and the return to the starting stance.
 For `cast_forward`, describe the preparation, a brief hold, and the return to the starting stance.
 
