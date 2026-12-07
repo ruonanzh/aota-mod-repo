@@ -78,13 +78,13 @@ const clipLabels: Readonly<Record<string, readonly [string, string]>> = {
   dead_forward: ["倒地", "Fallen"],
 };
 
-function escape(text: string) {
+export function escapeCardText(text: string) {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
 // Keep the self-contained editor page small. References and generation results
 // still retain their original files and dimensions in the preview directory.
-function inspectionPng(source: Buffer, limit: number): Buffer {
+export function inspectionPng(source: Buffer, limit: number): Buffer {
   if (source.length < 8 || source.readUInt32BE(0) !== 0x89504e47) return source;
   const size = readPngSize(source);
   const factor = limit / Math.max(size.width, size.height);
@@ -103,14 +103,20 @@ function inspectionPng(source: Buffer, limit: number): Buffer {
   return encodePng({ width, height, rgba });
 }
 
+export function renderBattleCardSuggestions(suggestions: readonly string[], lang: "zh" | "en"): string {
+  const notes = suggestions.map((text) => text.trim()).filter(Boolean);
+  return notes.length ? `<section class="suggestions"><h2>${lang === "zh" ? "修改建议" : "Suggested changes"}</h2>
+<ol>${notes.map((note) => `<li>${escapeCardText(note)}</li>`).join("")}</ol></section>` : "";
+}
+
 export function renderBattleDesignCard({
   name, lang = "zh", suggestions = [], originalName, template, atlas, originalSheet,
   manifest, palette, identity, pages, clipPreviews, originalPreviews,
 }: BattleDesignCardOptions): Buffer {
   const zh = lang === "zh";
   const tr = (cn: string, en: string) => zh ? cn : en;
-  const image = (bytes: Buffer, alt: string) => `<img src="${imageUri(bytes)}" alt="${escape(alt)}">`;
-  const figure = (bytes: Buffer, label: string) => `<figure>${image(bytes, label)}<figcaption>${escape(label)}</figcaption></figure>`;
+  const image = (bytes: Buffer, alt: string) => `<img src="${imageUri(bytes)}" alt="${escapeCardText(alt)}">`;
+  const figure = (bytes: Buffer, label: string) => `<figure>${image(bytes, label)}<figcaption>${escapeCardText(label)}</figcaption></figure>`;
   const generatedSheet = decodePng(atlas);
   const stockSheet = originalSheet ? decodePng(originalSheet) : undefined;
   const frameLabel = (index: number) => tr(`第 ${index + 1} 帧（索引 ${index}）`, `Frame ${index + 1} (index ${index})`);
@@ -144,19 +150,17 @@ ${original ? figure(original, originalLabel) : ""}${figure(generated, generatedL
     const duration = durationFormat.format(clip.frames.reduce((sum, frame) => sum + frame.weight, 0) / clip.fps);
     const playback = clip.loop ? tr("循环", "Loop") : tr("播放一次", "Plays once");
     const frameCount = zh ? `${clip.frames.length} 帧` : `${clip.frames.length} ${clip.frames.length === 1 ? "frame" : "frames"}`;
-    return `<section class="clip" data-clip="${escape(key)}"><h3>${escape(label)}</h3>
+    return `<section class="clip" data-clip="${escapeCardText(key)}"><h3>${escapeCardText(label)}</h3>
 <p>${frameCount} · ${duration} ${tr("秒", "s")} · ${playback}</p>
 <div class="views">${figure(generated, tr("生成动画", "Generated"))}${original ? figure(original, tr("原版动画", "Original")) : ""}</div></section>`;
   }).join("\n");
   const colors = normalizePalette(palette).map((color) => `<li><span style="background:${color}"></span><code>${color.toUpperCase()}</code></li>`).join("");
   const pageViews = pages.map(({ page, reference, processed, raw }) => `<section class="sheet"><h3>${tr(`第 ${page + 1} 页`, `Page ${page + 1}`)}</h3>
 <div class="views">${figure(reference, tr("动作参考", "Pose reference"))}${raw ? figure(inspectionPng(raw, 576), tr("生成原图", "Source image")) : ""}${figure(processed, tr("处理后帧图", "Processed frames"))}</div></section>`).join("\n");
-  const notes = suggestions.map((text) => text.trim()).filter(Boolean);
-  const noteSection = notes.length ? `<section class="suggestions"><h2>${tr("修改建议", "Suggested changes")}</h2>
-<ol>${notes.map((note) => `<li>${escape(note)}</li>`).join("")}</ol></section>` : "";
+  const noteSection = renderBattleCardSuggestions(suggestions, lang);
   return Buffer.from(`<!doctype html>
 <html lang="${zh ? "zh-CN" : "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(name)}</title>
+<title>${escapeCardText(name)}</title>
 <style>
 body:has(> .battle-card){margin:0;background:#111827}
 .battle-card{--ground:#111827;--panel:#1d2940;--frame:#405570;--accent:#87e4d6;--heading:#f4eddb;--text:#f7f3ee;--muted:#c7ccd8;max-width:74rem;margin:auto;padding:clamp(1rem,3vw,2.5rem);background:var(--ground);color:var(--text);font:16px/1.5 system-ui,sans-serif;box-sizing:border-box}
@@ -167,8 +171,8 @@ body:has(> .battle-card){margin:0;background:#111827}
 .battle-card .suggestions{margin:1.4rem 0;padding:1rem;background:#372b17;color:#fff0c5;border-left:4px solid #f4c561}.battle-card .suggestions h2{color:#ffdc85}.battle-card .suggestions ol{margin:.2rem 0 0;padding-left:1.5rem}.battle-card .suggestions li+li{margin-top:.3rem}.battle-card textarea{display:block;width:100%;margin-top:.4rem;padding:.55rem;border:1px solid var(--frame);background:var(--panel);color:var(--text);font:inherit}
 </style></head><body>
 <main class="battle-card">
-<header><h1>${escape(name)}</h1>
-${originalName ? `<p>${tr("原版模板", "Original template")} · ${escape(originalName)}</p>` : ""}
+<header><h1>${escapeCardText(name)}</h1>
+${originalName ? `<p>${tr("原版模板", "Original template")} · ${escapeCardText(originalName)}</p>` : ""}
 <p>${tr("释放判定帧", "Release register frame")} · <strong>${frameLabel(index)}</strong></p></header>
 ${stills ? `<section class="group"><h2>${tr("关键帧对比", "Key frame comparisons")}</h2><div class="clips">${stills}</div></section>` : ""}
 <section class="group"><h2>${tr("战斗动画", "Battle animations")}</h2>

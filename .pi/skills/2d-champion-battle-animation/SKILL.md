@@ -75,12 +75,20 @@ Use `generate_2d_asset` to generate the static pose.
 
 1. Review the check result. Compare the body proportions, facing and equipment with the references.
 2. Compare the midpoint between the planted feet with the ground origin.
-3. Show the player `raw` and `preview` using full workspace-relative paths.
-4. Ask the player to approve the full-resolution PNG from `raw`. On approval, record that path for the animation's `first_frame`.
+3. Render and open the starting frame design card. Check the concept, palette, raw PNG, and comparison with Bastion.
+4. Show `raw`, `preview`, and the design card in the same reply. Use full workspace-relative paths.
+5. Ask the player to approve the full-resolution PNG from `raw`. On approval, record that path for the animation's `first_frame`.
+
+**Example card command.** Use the preview directory that contains the current `raw` and `path`.
+Replace the angle-bracket values with the bound mod directory, tool output directory, and champion name.
+
+```sh
+node tools/art-card/render-battle-review.mjs --job "your_mods/<mod_directory_name>/.preview/<static_pose_job>" --name "<champion_name>"
+```
 
 If the player requests a pose change, add their feedback to the optional subject in the current prompt.
 Use the same approved concept and palette. Generate the revised pose under a fresh preview name.
-Repeat the check and show the new `raw` and `preview` for approval.
+Repeat the check and show the new `raw`, `preview`, and design card for approval.
 
 If the player wants to change the champion's design, return to [2d-champion-portrait](../2d-champion-portrait/SKILL.md) to revise the concept.
 Resume pose generation with the newly approved concept and its palette. Check the new pose and ask for approval again.
@@ -161,5 +169,24 @@ Use a fresh preview name. Reuse the approved starting frame and palette.
 ```
 
 1. Review `preview`. Compare the action's facing, scale, and placement with the approved starting frame.
-2. Show `raw` and `path` to the player. Use full workspace-relative paths.
-3. If the crop fails, show `raw` and wait for the player to confirm how to revise the pose.
+2. After each successful check, render and open a card with the single-frame actions ready for review.
+3. Show the current `raw`, `path`, and updated card in the same reply. Use full workspace-relative paths.
+4. If the crop fails, show `raw` and wait for the player to confirm how to revise the pose.
+
+**Example card command.** Pass one `--job` for each action ready for review. Put the latest action job last.
+Replace the angle-bracket values with the bound mod directory, tool output directories, and champion name.
+The card goes in the last job directory. Earlier cards stay with their own jobs.
+
+```sh
+node tools/art-card/render-battle-review.mjs \
+  --job "your_mods/<mod_directory_name>/.preview/<earlier_action_job>" \
+  --job "your_mods/<mod_directory_name>/.preview/<latest_action_job>" \
+  --name "<champion_name>"
+```
+
+## Design card feedback
+
+Use `--lang en` for an English card or `--lang zh` for a Chinese card.
+If you recommend a change, pass one `--suggestion "<suggested_change>"` per item in the player's language.
+Open the card and check every suggestion in the yellow section. If you have no suggestions, omit `--suggestion`.
+The player can comment on a suggestion in Mod Page Editor. Wait for the player to approve the specific change before making it.

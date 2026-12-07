@@ -309,3 +309,53 @@ test("Zodiac Move card shows the complete icons and both real normal button moun
   assert.match(html, /Clipped pixels · Finished 1 · Original 142/);
   assert.match(html, /Zodiac palette/);
 });
+
+test("battle review cards preserve the starting frame and each cumulative action review", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "aota-battle-review-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const render = fileURLToPath(new URL("../tools/art-card/render-battle-review.mjs", import.meta.url));
+  const preview = "your_mods/sample/.preview";
+  const pose = preview + "/static-pose-first";
+  const dash = preview + "/single-battle-frame-dash";
+  const guard = preview + "/single-battle-frame-guard";
+  const firstFrame = pose + "/raw.png";
+  const palette = ["#123456"];
+  const file = (relative, bytes) => writeFileSync(join(root, relative), bytes);
+  const receipt = (job, name, data) => file(`${job}/${name}.json`, JSON.stringify(data));
+  const card = (job) => readFileSync(join(root, job, "design-card.modpage.html"), "utf8");
+  const raw = encodePng({ width: 1200, height: 1020, rgba: Buffer.alloc(1200 * 1020 * 4) });
+  const asset = encodePng({ width: 80, height: 56, rgba: Buffer.alloc(80 * 56 * 4) });
+  for (const job of [pose, dash, guard]) {
+    mkdirSync(join(root, job), { recursive: true });
+    file(`${job}/asset.png`, asset);
+  }
+  const concept = preview + "/concept.png";
+  file(concept, sample);
+  file(firstFrame, raw);
+  file(`${pose}/preview.png`, asset);
+  receipt(pose, "request", { references: ["Bastion.png", concept], palette });
+  file(`${dash}/raw.png`, raw);
+  receipt(dash, "request", { references: [firstFrame], clip: "dash_forward", palette });
+  receipt(guard, "process", { firstFrame, source: `${dash}/raw.png`, clip: "mitigate_forward", palette });
+  const run = (...args) => execFileSync(process.execPath, [render, "--name", "Lamp <Keeper>", ...args],
+    { cwd: root, stdio: "pipe", encoding: "utf8" }).trim();
+
+  assert.equal(run("--job", pose), `${pose}/design-card.modpage.html`);
+  assert.match(card(pose), /Lamp &lt;Keeper&gt;.*起始帧/s);
+  assert.match(card(pose), /1200 × 1020/);
+  assert.match(card(pose), /80 × 56/);
+  assert.match(card(pose), /角色设计稿/);
+  assert.doesNotMatch(card(pose), /<section class="suggestions"/);
+  assert.equal(run("--job", dash), `${dash}/design-card.modpage.html`);
+  const earlier = card(dash);
+  assert.match(earlier, /data-clip="dash_forward"/);
+  assert.doesNotMatch(earlier, /data-clip="mitigate_forward"/);
+  assert.equal(run("--job", dash, "--job", guard, "--lang", "en", "--suggestion", "Raise <shield> & hold."),
+    `${guard}/design-card.modpage.html`);
+  const later = card(guard);
+  assert.match(later, /data-clip="dash_forward"/);
+  assert.match(later, /data-clip="mitigate_forward"/);
+  assert.match(later, /Suggested changes[\s\S]*Raise &lt;shield&gt; &amp; hold\./);
+  assert.equal(card(dash), earlier);
+  assert.throws(() => run("--job", pose, "--job", guard), /INVALID_BATTLE_REVIEW_JOBS/);
+});
