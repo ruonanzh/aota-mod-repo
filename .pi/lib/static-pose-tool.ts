@@ -16,9 +16,9 @@ import { readDownloadBody } from "./tripo-image.ts";
 
 export const STATIC_POSE_REFERENCE = "reference/animation-templates/gladiator-idle-1200x840.png";
 const frameSize = [80, 56] as const;
-const scale = 15;
-const canvasSize = [frameSize[0] * scale, frameSize[1] * scale] as const;
-const chromaKey = "#ff00ff";
+export const STATIC_POSE_SCALE = 15;
+export const STATIC_POSE_CANVAS = [frameSize[0] * STATIC_POSE_SCALE, frameSize[1] * STATIC_POSE_SCALE] as const;
+export const STATIC_POSE_CHROMA_KEY = "#ff00ff";
 const palettePlaceholder = "<palette_colors>";
 
 interface StaticPoseParams {
@@ -98,6 +98,19 @@ export async function checkStaticPose(ctx: ArtToolContext, params: StaticPoseChe
   return check.ok ? { ...result, ok: true } : { ...result, ok: false, code: "CHECK_FAILED" };
 }
 
+export async function buildStaticPosePreview(image: PngImage, palette: readonly string[], signal?: AbortSignal) {
+  const { isBackground } = validateChromaKey(STATIC_POSE_CHROMA_KEY, palette);
+  cleanAlpha(image, true, isBackground);
+  const pose = await unfakePixels(image, STATIC_POSE_SCALE, palette, signal);
+  cleanAlpha(pose, true);
+  if (!measurePose(pose, palette).ok) return undefined;
+
+  const reference = readRequired(ART_REPOSITORY, join(ART_REPOSITORY, STATIC_POSE_REFERENCE), MAX_REFERENCE_BYTES);
+  const original = await unfakePixels(decodePng(reference), STATIC_POSE_SCALE, undefined, signal);
+  const png = encodePng(pose);
+  return { png, comparison: padComparison(png, encodePng(original), 4) };
+}
+
 function buildPrompt(prompt: string | undefined, palette: readonly string[]) {
   if (!prompt?.trim() || Buffer.byteLength(prompt) > MAX_METADATA_BYTES / 2) throw new Error("INVALID_PROMPT");
   if (prompt.split(palettePlaceholder).length !== 2) throw new Error("INVALID_PALETTE_PROMPT");
@@ -147,7 +160,7 @@ export async function runStaticPoseTool(
   if (!concept) throw new Error("STATIC_POSE_CONCEPT_REQUIRED");
   const palette = getPalette(workspace, mod, params.palette);
   if (!palette) throw new Error("PALETTE_REQUIRED");
-  const { isBackground } = validateChromaKey(chromaKey, palette);
+  validateChromaKey(STATIC_POSE_CHROMA_KEY, palette);
   const prompt = buildPrompt(params.prompt, palette);
   const reference = readRequired(ART_REPOSITORY, join(ART_REPOSITORY, STATIC_POSE_REFERENCE), MAX_REFERENCE_BYTES);
   if (signal?.aborted) return fail("CANCELLED");
@@ -172,7 +185,7 @@ export async function runStaticPoseTool(
     const generation = {
       model: config.models.image,
       prompt,
-      size: canvasSize.join("x"),
+      size: STATIC_POSE_CANVAS.join("x"),
       output_format: "png",
       response_format: "b64_json",
       background: "opaque",
@@ -191,20 +204,15 @@ export async function runStaticPoseTool(
     );
     publish(workspace, rawPath, response.bytes);
     raw = portablePath(workspace, rawPath);
-    if (response.image.width !== canvasSize[0] || response.image.height !== canvasSize[1]) {
+    if (response.image.width !== STATIC_POSE_CANVAS[0] || response.image.height !== STATIC_POSE_CANVAS[1]) {
       return fail("STATIC_POSE_SIZE_MISMATCH", raw);
     }
-    cleanAlpha(response.image, true, isBackground);
-    const image = await unfakePixels(response.image, scale, palette, signal);
-    cleanAlpha(image, true);
-    if (!measurePose(image, palette).ok) return fail("CHECK_FAILED", raw);
-
-    const original = await unfakePixels(decodePng(reference), scale, undefined, signal);
+    const processed = await buildStaticPosePreview(response.image, palette, signal);
+    if (!processed) return fail("CHECK_FAILED", raw);
     const path = join(job, "asset.png");
     const preview = join(job, "preview.png");
-    const png = encodePng(image);
-    publish(workspace, path, png);
-    publish(workspace, preview, padComparison(png, encodePng(original), 4));
+    publish(workspace, path, processed.png);
+    publish(workspace, preview, processed.comparison);
     return { action, type, ok: true, path: portablePath(workspace, path), raw,
       preview: portablePath(workspace, preview), receipt: portablePath(workspace, receiptPath),
       reference: STATIC_POSE_REFERENCE, size: frameSize };

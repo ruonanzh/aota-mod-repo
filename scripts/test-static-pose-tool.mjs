@@ -6,6 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import register from "../.pi/extensions/generate-2d-asset.ts";
 import { decodePng, encodePng, readPngSize } from "../.pi/lib/art-png.ts";
+import { alignStaticPose, STATIC_POSE_ANCHOR_GUIDE, STATIC_POSE_TARGET_FOOT } from "../.pi/lib/static-pose-alignment.ts";
 import { checkStaticPose, runStaticPoseTool, STATIC_POSE_REFERENCE } from "../.pi/lib/static-pose-tool.ts";
 
 const dialog = { title: "Fixture", message: "Fixture" };
@@ -165,6 +166,45 @@ test("reports wrong size, partial alpha, missing transparency and out-of-palette
   assert.equal(empty.check.bounds, null);
 });
 
+test("moves a full-resolution source copy to the prescribed foot contact and rebuilds the game preview", async t => {
+  const { cwd, ctx, params, reply } = fixture(t);
+  const source = params.modDir + "/.preview/original.png";
+  const image = decodePng(reply.png);
+  image.rgba.set([250, 25, 250, 255], 200 * 1200 * 4);
+  image.rgba.set([17, 24, 39, 255], 201 * 1200 * 4);
+  const input = encodePng(image);
+  writeFileSync(join(cwd, source), input);
+  t.mock.method(globalThis, "fetch", () => assert.fail("A local alignment must not use the network"));
+  const result = await alignStaticPose(ctx, { ...params, source, foot: [520, 590] });
+  assert.equal(result.ok, true);
+  assert.deepEqual(STATIC_POSE_TARGET_FOOT, [532, 592]);
+  assert.deepEqual(readPngSize(readFileSync(new URL("../" + STATIC_POSE_ANCHOR_GUIDE, import.meta.url))),
+    { width: 1200, height: 840 });
+  assert.deepEqual(result.offset, [12, 2]);
+  assert.deepEqual(result.targetFoot, [532, 592]);
+  const aligned = decodePng(readFileSync(join(cwd, result.raw)));
+  assert.deepEqual([aligned.width, aligned.height], [1200, 840]);
+  const at = (x, y) => [...aligned.rgba.subarray((y * 1200 + x) * 4, (y * 1200 + x + 1) * 4)];
+  assert.deepEqual(at(532, 592), [17, 24, 39, 255]);
+  assert.deepEqual(at(430, 180), [255, 0, 255, 255]);
+  assert.deepEqual(at(432, 152), [17, 24, 39, 255]);
+  assert.deepEqual(at(0, 202), [250, 25, 250, 255]);
+  assert.deepEqual(at(0, 203), [255, 0, 255, 255]);
+  assert.deepEqual(readPngSize(readFileSync(join(cwd, result.path))), { width: 80, height: 56 });
+  assert.deepEqual(readFileSync(join(cwd, source)), input);
+});
+
+test("rejects a foot point on the background and a translation that would clip visible artwork", async t => {
+  const { cwd, ctx, params, reply } = fixture(t);
+  const source = params.modDir + "/.preview/original.png";
+  const value = decodePng(reply.png);
+  value.rgba.set([17, 24, 39, 255], (500 * 1200 + 1199) * 4);
+  writeFileSync(join(cwd, source), encodePng(value));
+  assert.equal((await alignStaticPose(ctx, { ...params, source, foot: [50, 50] })).code, "STATIC_POSE_FOOT_BACKGROUND");
+  assert.equal((await alignStaticPose(ctx, { ...params, source, foot: [520, 590] })).code, "STATIC_POSE_ALIGNMENT_CLIPS");
+  assert.equal(existsSync(join(cwd, params.modDir, ".preview/static-pose-pose")), false);
+});
+
 const sdk = new URL("../../pi-desktop/node_modules/@earendil-works/pi-coding-agent/dist/index.js", import.meta.url);
 test("the registered static_pose entry reads the active Pi credential and forbids overriding image 1",
   { skip: !existsSync(sdk) && "Install the sibling pi-desktop dependencies for the credential check." }, async t => {
@@ -202,6 +242,7 @@ test("the registered static_pose entry reads the active Pi credential and forbid
     assert.equal(result.details.ok, true);
     assert.match(result.content[0].text, /^PASS: generate\ntype: static_pose\n/);
     assert.match(result.content[0].text, /preview: your_mods\/sample\/\.preview\/static-pose-pose\/preview\.png/);
+    assert(result.content[0].text.includes(`anchorGuide: ${STATIC_POSE_ANCHOR_GUIDE}`));
     assert.equal(calls.length, 1);
     assert.equal(calls[0].body.model, config.models.image);
     assert.equal(calls[0].body.image[0], "data:image/png;base64," + ref.toString("base64"));
@@ -213,5 +254,14 @@ test("the registered static_pose entry reads the active Pi credential and forbid
     assert.equal(checked.details.ok, true);
     assert.match(checked.content[0].text, /^PASS: check\ntype: static_pose\n/);
     assert.match(checked.content[0].text, /groundOrigin: \[38,38\]/);
+
+    const aligned = await tool.execute("static-pose-align", {
+      action: "process", type: "static_pose", modDir: params.modDir, name: "aligned",
+      source: result.details.raw, palette: params.palette, foot: [520, 590],
+    }, undefined, undefined, ctx);
+    assert.equal(aligned.details.ok, true);
+    assert.match(aligned.content[0].text, /^PASS: process\ntype: static_pose\n/);
+    assert.match(aligned.content[0].text, /offset: \[12,2\]/);
+    assert.deepEqual(readPngSize(readFileSync(join(cwd, aligned.details.raw))), { width: 1200, height: 840 });
     assert.equal(calls.length, 1);
   });

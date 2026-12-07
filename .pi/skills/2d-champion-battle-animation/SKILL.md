@@ -64,11 +64,38 @@ The tool sends image 1 and the approved concept to the selected Ark site.
 }
 ```
 
+### Align the full-resolution pose
+
+Open the full-resolution PNG returned as `raw`. Compare it with the [Gladiator placement guide](../../../reference/animation-templates/gladiator-idle-anchor-1200x840.png).
+Both images are 1200 × 840. Use the guide to identify where the planted front foot must land.
+Compare the body proportions and stance with the reference. Identify the planted front foot in the generated image.
+Use the bottom visible pixel of that boot near the center of its sole. Measure from the top left of the image.
+
+If the contact point differs from the guide, call `generate_2d_asset` with `action=process` and `type=static_pose`.
+Pass the full-resolution PNG as `source`. Pass the measured x and y as `foot`. Reuse the approved palette.
+The tool moves a full-resolution copy to the guide's contact point. It rebuilds the pose and comparison preview from that copy.
+
+**Example alignment.** Replace the source, name and palette values. Replace the example coordinates with the measured point.
+
+```json
+{
+  "action": "process",
+  "type": "static_pose",
+  "modDir": "your_mods/<mod_directory_name>",
+  "name": "<aligned_pose_preview_name>",
+  "source": "<full_resolution_pose_png>",
+  "foot": [475, 666],
+  "palette": "your_mods/<mod_directory_name>/.preview/<palette_gpl>"
+}
+```
+
+If the foot matches the guide, keep the generated full-resolution PNG and its preview.
+
 ### Check the pose and obtain approval
 
 Call `generate_2d_asset` with `action=check` and `type=static_pose`. Pass the generated pose as `source`. Reuse the approved palette.
 
-**Example check.** Use the `path` returned by generation for `<pose_png_path>`.
+**Example check.** Use the `path` returned by generation or alignment for `<pose_png_path>`.
 
 ```json
 {
@@ -83,5 +110,6 @@ Call `generate_2d_asset` with `action=check` and `type=static_pose`. Pass the ge
 1. Read the size, transparency and palette check.
 2. Compare the pose with the original at the same scale. Use the reported ground origin to check where the planted foot lands.
 3. Read the visible bounds as the extent of the artwork, including equipment.
-4. Show the returned comparison preview to the player. Use its full workspace-relative path. Ask the player to approve a specific version.
-5. Start the remaining animations after the player approves the static pose.
+4. Show the full-resolution PNG returned as `raw` and its comparison preview. Use full workspace-relative paths.
+5. Ask the player to approve the specific full-resolution PNG. Record its path.
+6. Use that exact PNG as the `first_frame` input for the remaining animations.
