@@ -7,6 +7,8 @@ description: Read the mod-creator skill before opening this skill. Create a Zodi
 
 Read [mod-creator](../mod-creator/SKILL.md) first.
 
+Use existing game art to implement and test gameplay by default. Create new art only when the player explicitly requests it.
+
 Use this skill for new Zodiac artwork or a requested redesign. For a specification question, give the slot, native dimensions and a matching original sample. For a mod change, follow [mod-creator](../mod-creator/SKILL.md) and work in the bound mod directory.
 
 | Deliverable | Size or file | Game slot or purpose |

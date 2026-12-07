@@ -7,6 +7,8 @@ description: Read the mod-creator skill before opening this skill. Create, reuse
 
 Read [mod-creator](../mod-creator/SKILL.md) first.
 
+Use existing game art to implement and test gameplay by default. Create new art only when the player explicitly requests it.
+
 Use the champion workflow for a champion’s default or conditional Scroll. Use the common workflow for a Scroll in the common pool. For a specification question, give the slot, size and a matching original sample. For a mod change, follow [mod-creator](../mod-creator/SKILL.md) and work in the bound mod directory.
 
 ## Deliver one icon at a time
@@ -36,7 +38,7 @@ The player can select a suggestion in Mod Page Editor and send a comment. Use th
 
 Record each Scroll's name, effect, power level and source. Choose one emblem that conveys the requested effect.
 
-If the player requests a complete new champion pool without a count, start the proposal with five default Scrolls. Each original champion had five in build `27106769`. Use the player's requested count when supplied. If an enhanced Scroll has a base version, reuse that version's image by default. Use a distinct image when the player requests one. When testing gameplay, reuse suitable game art until the player requests new icons. [Scroll catalog and pool behavior](../../../docs/scrolls.md)
+If the player requests a complete new champion pool without a count, start the proposal with five default Scrolls. Each original champion had five in build `27106769`. Use the player's requested count when supplied. If an enhanced Scroll has a base version, reuse that version's image by default. Use a distinct image when the player requests one. [Scroll catalog and pool behavior](../../../docs/scrolls.md)
 
 ## Set the icon specification
 

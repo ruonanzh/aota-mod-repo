@@ -7,6 +7,8 @@ description: Read the mod-creator skill before opening this skill. Create, repla
 
 Read [mod-creator](../mod-creator/SKILL.md) first.
 
+Use existing game art to implement and test gameplay by default. Create new art only when the player explicitly requests it.
+
 For a specification question, give the resource field, pixel dimensions and a matching original sample.
 Use the guides for [champions](../../../docs/champions.md), [Scrolls](../../../docs/scrolls.md) and [Zodiacs](../../../docs/zodiacs.md).
 For a mod change, follow the proposal and confirmation steps in [mod-creator](../mod-creator/SKILL.md).

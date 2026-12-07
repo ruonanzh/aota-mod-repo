@@ -7,6 +7,8 @@ description: Read the mod-creator skill before opening this skill. Create a cham
 
 Read [mod-creator](../mod-creator/SKILL.md) first.
 
+Use existing game art to implement and test gameplay by default. Create new art only when the player explicitly requests it.
+
 Use this skill for a new champion's portrait set or a revision to that set. For a specification question, give the slot and dimensions from the table below. For a mod change, follow [mod-creator](../mod-creator/SKILL.md) and work in the bound mod directory.
 
 | Deliverable | Size or file | Game slot or purpose |

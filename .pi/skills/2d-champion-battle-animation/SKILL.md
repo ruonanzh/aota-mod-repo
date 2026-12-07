@@ -7,6 +7,8 @@ description: Read the mod-creator skill before opening this skill. Create a cham
 
 Read [mod-creator](../mod-creator/SKILL.md) first.
 
+Use existing game art to implement and test gameplay by default. Create new art only when the player explicitly requests it.
+
 Use this skill when the player wants a static battle pose, an idle, release, or cast clip, or a single-frame action for their champion.
 
 ## Prepare the static pose

@@ -7,6 +7,8 @@ description: Read the mod-creator skill before opening this skill. Reuse, create
 
 Read [mod-creator](../mod-creator/SKILL.md) first.
 
+Use existing game art to implement and test gameplay by default. Create new art only when the player explicitly requests it.
+
 ## Deliver one icon at a time
 
 For a set, complete this cycle for one icon before calling any tool to generate or process the next icon.
@@ -34,7 +36,7 @@ The player can select a suggestion in Mod Page Editor and send a comment. Use th
 
 For Move+, reuse the base Move icon.
 
-Use the existing game icon when testing gameplay. Generate a new icon when the player requests new art. Start from the approved champion concept and its palette.
+Start from the approved champion concept and its palette.
 
 ### Select the references
 
@@ -99,7 +101,7 @@ Show the raw Meshy image, finished icon and original Move side by side. Include 
 
 Use this section for leader, solo and pair Upgrade icons. A full champion set has one leader, ten solo and eight pair Upgrades. Each slot uses a 24 × 24 PNG. All 576 pixels must have alpha 255, including the background and four corners. Bind the PNG to the Upgrade's `GameChampionPassive.icon_16x16` field. See [Champion Upgrades](../../../docs/champions.md#champion-upgrades) for the config fields and eligibility rules.
 
-Reuse existing art for gameplay tests. Use the approved champion’s `palette.gpl` for new art. Add light effects only when the player requests them.
+Use the approved champion’s `palette.gpl` for new art. Add light effects only when the player requests them.
 
 ### Select an Upgrade reference
 

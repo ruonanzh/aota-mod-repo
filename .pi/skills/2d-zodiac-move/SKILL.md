@@ -7,6 +7,8 @@ description: Read the mod-creator skill before opening this skill. Create or che
 
 Read [mod-creator](../mod-creator/SKILL.md) first.
 
+Use existing game art to implement and test gameplay by default. Create new art only when the player explicitly requests it.
+
 Use this skill when the player requests new Zodiac Move artwork. For a specification question, give `GameSkill.icon_48x48`, 48 × 48 pixels and a matching original sample. For a mod change, follow [mod-creator](../mod-creator/SKILL.md) and work in the bound mod directory. See [Zodiac Move rules and artwork](../../../docs/zodiacs.md).
 
 ## Deliver one icon at a time
@@ -37,8 +39,6 @@ Replace every value in angle brackets before calling a tool. Use workspace-relat
 | `<suggested_change>` | One proposed change in the player's language |
 
 ## Select the references
-
-Reuse a suitable original icon for gameplay tests. Generate new art when the player requests it.
 
 1. Record the Move's in-game name, role, gameplay effect and requested visual subject.
 2. Open the approved Zodiac concept locally. Use the shared `palette.gpl` from [Zodiac portrait](../2d-zodiac-portrait/SKILL.md).

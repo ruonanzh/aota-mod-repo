@@ -7,6 +7,8 @@ description: 'Use when the player asks to create or change an AOTA mod. Inspect 
 
 ## Start with the request
 
+Use existing game art to implement and test gameplay by default. Create new art only when the player explicitly requests it.
+
 1. Read [the documentation index](../../../docs/INDEX.md) and open the entry matching the request. Prefer game code, original resources, and current behavior when they differ from the guide.
 2. For a research-only question, use the lookup steps below. Answer in the player's language and stop. For a reported failure, distinguish the documented case from the player's run. State which cause remains unconfirmed and what evidence would distinguish it.
 3. For a mod request, identify the target, the change, and the result the player can observe. Use the closest reference. Before confirmation, use `inspect_game_code` to resolve facts that affect the proposal.
