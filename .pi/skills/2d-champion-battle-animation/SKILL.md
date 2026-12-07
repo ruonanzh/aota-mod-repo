@@ -1,11 +1,11 @@
 ---
 name: 2d-champion-battle-animation
-description: Create a champion's static battle pose from the approved concept, an original idle reference, and the champion's GIMP palette.
+description: Create a champion's static battle pose and single-frame charge, guard, hit, and fallen poses. Use the approved starting frame for the actions.
 ---
 
 # Champion battle animation
 
-Use this skill when the player wants a static battle pose for their champion.
+Use this skill when the player wants a static battle pose or a single-frame action for their champion.
 
 ## Prepare the static pose
 
@@ -84,3 +84,41 @@ Repeat the check and show the new `raw` and `preview` for approval.
 
 If the player wants to change the champion's design, return to [2d-champion-portrait](../2d-champion-portrait/SKILL.md) to revise the concept.
 Resume pose generation with the newly approved concept and its palette. Check the new pose and ask for approval again.
+
+## Create single-frame actions
+
+Start after the player approves the full-resolution PNG for the starting frame.
+Use the approved `raw` PNG as image 1 and as the only image reference.
+Keep the approved champion palette for local processing.
+Generate one image for each requested action.
+
+### Build the action prompt
+
+1. Start with the player's extra requirements if they gave any.
+2. Copy the fixed line for the requested action.
+3. Append the shared fixed prompt.
+
+| Pose | Game slot | Fixed action line |
+| --- | --- | --- |
+| Charge | `dash_forward` | Show the champion charging diagonally down-left, leaning forward with a long stride. |
+| Guard | `mitigate_forward` | Show the champion raising their guard to block an incoming hit. |
+| Hit | `damage_forward` | Show the champion doubling over from a hit to the stomach. |
+| Fallen | `dead_forward` | Show the fallen champion lying still on the ground. |
+
+**Shared fixed prompt.** Copy this block after the action line.
+
+```text
+Use the champion in image 1. Keep the design, equipment, colors and pixel scale. Match the isometric view and keep the action at the same spot on the ground. Show one full-body pose on a solid #FF00FF background. Leave the top 30 percent of the canvas empty. Keep the same canvas size and character scale as the starting frame in image 1.
+```
+
+### Generate and review the frame
+
+Use the Ark image workflow that accepts a single reference. Request a 1200 by 1020 PNG to match the starting frame.
+If single-reference generation is unavailable, ask the player for a full-resolution action PNG that follows the same specification.
+Keep the raw PNG and the finished frame under the bound mod's `.preview/` directory.
+
+1. Key out the magenta background. Check that the top 180 rows contain no visible artwork after keying.
+2. If the crop would cut artwork, show the raw image and ask the player how to revise the pose.
+3. If the crop passes, remove the top 180 rows. Use unfake with the approved palette to produce the 80 by 56 frame.
+4. Check the frame dimensions, palette, and binary alpha. Compare its facing, scale, and ground position with the approved starting frame.
+5. Show the raw PNG and finished frame using full workspace-relative paths. Use the same scale and ground origin for comparisons.
