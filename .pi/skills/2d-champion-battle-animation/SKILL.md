@@ -40,7 +40,7 @@ Use the approved champion concept and its GIMP Palette. Choose an original idle 
 | --- | --- |
 | Image 1 | The selected original idle first frame |
 | Image 2 | The approved champion concept at its original size |
-| Subject | The champion name and the body or equipment details that must read at game size |
+| Subject | Optional requirements the player adds to the approved champion concept |
 | Palette | The color values from the approved GIMP Palette |
 
 Enlarge image 1 with nearest-neighbor sampling. Use the same canvas size for image 1 and the generated image. Use a supported integer multiple of the original frame size.
@@ -49,16 +49,18 @@ For Gladiator, enlarge the original 80 × 56 frame to 1200 × 840. Request a 120
 
 ### Build the static pose prompt
 
-**Subject example.** Replace this text with the champion's design and the player's requirements.
+**Optional subject.** Add only the player's extra requirements. If there are none, start with the fixed prompt.
+
+Example subject only. Replace this text with the player's extra requirements.
 
 ```text
-The Silhouette Tailor has a short, stocky build with broad shoulders, thick arms, short legs and wide boots. Keep the open shears readable as two broad blades.
+Keep the open shears readable as two broad blades.
 ```
 
-**Fixed prompt.** Append this text to the subject.
+**Fixed prompt.** Copy this text after the optional subject.
 
 ```text
-Draw one full-body isometric pixel-art battle sprite. Match image 1's isometric view and ready stance. Turn the face, chest and toes diagonally down-left. Match the pixel block size in image 1. Use image 2 for the outfit, face details and equipment. Keep both feet planted.
+Draw one full-body isometric pixel-art battle sprite. Give the champion a short, stocky build with broad shoulders, thick arms, short legs and wide boots. Match image 1's isometric view and ready stance. Turn the face, chest and toes diagonally down-left. Match the pixel block size in image 1. Use image 2 for the outfit, face details and equipment. Keep both feet planted.
 ```
 
 **Palette and edge colors.** Append this block after the fixed prompt. Replace `<palette_colors>` with the hexadecimal colors from the approved GIMP Palette.
