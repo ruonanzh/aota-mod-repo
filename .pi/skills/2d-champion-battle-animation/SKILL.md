@@ -30,33 +30,20 @@ Use workspace-relative paths. Replace every value in angle brackets. The example
 | `<release_preview_png>` | The playable release preview returned by assembly |
 | `<design_card_path>` | The workspace-relative path to the finished design card |
 
-## Choose the motion reference
-
-Call `generate_2d_asset` with `type=battle` and `action=refs`. Open the template pages that match the player's champion and action. Use the attack style and motion to choose the template.
-
-| Template | Template ID | Original role | Attack style | Motion to study | Idle, cast and release frames | Release register |
-| --- | --- | --- | --- | --- | --- | --- |
-| Gladiator | `gladiator_4x4` | Rogue | Close melee | Short forward swing with both feet close to the ground | 6, 4, 5 | Frame 2 |
-| Hunter | `hunter_4x4` | Rogue | Physical ranged | Draw a bow, loose the shot and recover | 4, 6, 14 | Frame 2 |
-| Sorcerer | `sorcerer_4x4` | Mage | Spellcasting | Extend the arm into a short lightning release | 6, 6, 12 | Frame 2 |
-| Bastion | `bastion_4x4` | Knight | Shield melee | Brace behind the shield and drive it forward | 4, 4, 6 | Frame 2 |
-
-The two-sheet template gives the action, frame count, cell locations, foot origin, facing and release register frame. Read the template values before building a prompt. The player may request a different release frame.
-
 ## Prepare the static pose
 
 ### Choose the inputs
 
-Use the approved champion concept and its GIMP Palette. Choose a battle template that matches the champion's role and equipment.
+Use the approved champion concept and its GIMP Palette. Choose an original idle first frame with the same facing and a similar stance.
 
 | Input | What to use |
 | --- | --- |
-| Image 1 | The original idle first frame from the selected battle template |
+| Image 1 | The selected original idle first frame |
 | Image 2 | The approved champion concept at its original size |
 | Subject | The champion name and the body or equipment details that must read at game size |
 | Palette | The color values from the approved GIMP Palette |
 
-Enlarge image 1 with nearest-neighbor sampling. Use the same canvas size for image 1 and the generated image. Use a supported integer multiple of the template's frame size.
+Enlarge image 1 with nearest-neighbor sampling. Use the same canvas size for image 1 and the generated image. Use a supported integer multiple of the original frame size.
 
 For Gladiator, enlarge the original 80 × 56 frame to 1200 × 840. Request a 1200 × 840 image.
 
@@ -82,13 +69,28 @@ Use only these colors: <palette_colors>. Use darker shades of each material's ow
 
 ### Check the pose and obtain approval
 
-1. Remove the background color. Apply unfake with the same palette and the template's frame size.
+1. Remove the background color. Apply unfake with the same palette and the original frame size.
 2. Check that every visible pixel uses a color from the approved palette. Check that the background is transparent.
 3. Compare the pose with the original at the same scale. Check the body proportions, facing, equipment silhouette and foot placement.
 4. Show the original reference and the processed pose to the player. Ask the player to approve a specific version.
 5. Start the remaining animations after the player approves the static pose.
 
-## Use two sheets
+## Generate battle clips with Meshy sheets
+
+### Choose the motion reference
+
+Call `generate_2d_asset` with `type=battle` and `action=refs`. Open the template pages that match the player's champion and action. Use the attack style and motion to choose the template.
+
+| Template | Template ID | Original role | Attack style | Motion to study | Idle, cast and release frames | Release register |
+| --- | --- | --- | --- | --- | --- | --- |
+| Gladiator | `gladiator_4x4` | Rogue | Close melee | Short forward swing with both feet close to the ground | 6, 4, 5 | Frame 2 |
+| Hunter | `hunter_4x4` | Rogue | Physical ranged | Draw a bow, loose the shot and recover | 4, 6, 14 | Frame 2 |
+| Sorcerer | `sorcerer_4x4` | Mage | Spellcasting | Extend the arm into a short lightning release | 6, 6, 12 | Frame 2 |
+| Bastion | `bastion_4x4` | Knight | Shield melee | Brace behind the shield and drive it forward | 4, 4, 6 | Frame 2 |
+
+The two-sheet template gives the action, frame count, cell locations, foot origin, facing and release register frame. Read the template values before building a prompt. The player may request a different release frame.
+
+### Use two sheets
 
 Use two 1536 × 1024 reference sheets. Each sheet has four rows and four columns of 384 × 256 cells.
 The foot origin is at (192, 152) in each cell. Each game pixel is a 4 × 4 square in the reference.
@@ -104,7 +106,7 @@ Read the measured source size in the tool result. Use the processed preview to c
 
 A star marks the single release register frame. Use the template's marked frame by default. A cell marked `REUSE` refers to an earlier drawing. Reuse that drawing in the playback timeline.
 
-## Supply all three images
+### Supply all three images
 
 | Meshy input | Tool parameter | Purpose |
 | --- | --- | --- |
@@ -114,7 +116,7 @@ A star marks the single release register frame. Use the template's marked frame 
 
 Supply the approved concept and palette for every new generation. Use the same assets across both pages. Copy a player attachment into the bound mod's `.preview/` directory. Use the player's approved concept path.
 
-## Build the prompt
+### Build the prompt
 
 **Optional subject.** Add the player's description in English when they give one. Keep it short. If they give no description, start with the fixed prompt.
 
