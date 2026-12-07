@@ -61,8 +61,11 @@ function fixture(t, approved = true) {
     runStaticPoseTool({ getSettings: () => ({}) }, ctx, { ...params, ...patch }, signal, dialog, dependencies) };
 }
 
-test("uses the fixed Gladiator as image 1 and the approved concept as image 2", async t => {
+test("sends the red ground plane in image 1 and shows clean original art in the preview", async t => {
   const { cwd, concept, calls, confirms, run } = fixture(t);
+  const firstReference = decodePng(ref);
+  const markerOffset = (645 * firstReference.width + 570) * 4;
+  assert.deepEqual([...firstReference.rgba.subarray(markerOffset, markerOffset + 4)], [226, 70, 56, 255]);
   const result = await run();
   assert.equal(confirms(), 1);
   assert.equal(calls.length, 1);
@@ -86,7 +89,19 @@ test("uses the fixed Gladiator as image 1 and the approved concept as image 2", 
   assert.deepEqual([frame.width, frame.height], [80, 56]);
   assert.deepEqual([...frame.rgba.subarray(0, 4)], [0, 0, 0, 0]);
   assert.deepEqual([...frame.rgba.subarray((12 * 80 + 31) * 4, (12 * 80 + 31) * 4 + 4)], [17, 24, 39, 255]);
-  assert.deepEqual(readPngSize(readFileSync(join(cwd, result.preview))), { width: 648, height: 224 });
+  const preview = decodePng(readFileSync(join(cwd, result.preview)));
+  assert.deepEqual([preview.width, preview.height], [648, 224]);
+  const original = decodePng(readFileSync(new URL("../reference/animation-templates/gladiator-idle-1200x840.png", import.meta.url)));
+  for (let y = 0; y < 56; y++) {
+    for (let x = 0; x < 80; x++) {
+      const expected = ((y * 15 + 7) * original.width + x * 15 + 7) * 4;
+      const actual = (y * 4 * preview.width + 328 + x * 4) * 4;
+      assert.equal(preview.rgba[actual + 3], original.rgba[expected + 3]);
+      if (original.rgba[expected + 3] !== 0) {
+        assert.deepEqual(preview.rgba.subarray(actual, actual + 3), original.rgba.subarray(expected, expected + 3));
+      }
+    }
+  }
   assert(!readFileSync(join(cwd, result.receipt), "utf8").includes("fixture-key"));
   assert.equal((await run()).code, "OUTPUT_EXISTS");
   assert.equal(calls.length, 1);

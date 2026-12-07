@@ -11,11 +11,11 @@ Use this skill for a champion's static battle pose. Start with the approved cham
 
 ### Choose the inputs
 
-Use the approved champion concept and its GIMP Palette. The tool supplies the original Gladiator idle frame as image 1.
+Use the approved champion concept and its GIMP Palette. The tool supplies the Gladiator idle frame with a red ground plane as image 1.
 
 | Input | What to use |
 | --- | --- |
-| Image 1 | The original Gladiator idle first frame supplied by the tool |
+| Image 1 | The Gladiator idle frame with a red ground plane centered on the ground origin |
 | Image 2 | The approved champion concept at its original size |
 | Subject | Optional requirements the player adds to the approved champion concept |
 | Palette | The color values from the approved GIMP Palette |
@@ -35,7 +35,7 @@ Keep the open shears readable as two broad blades.
 **Fixed prompt.** Copy this text after the optional subject.
 
 ```text
-Draw one full-body isometric pixel-art battle sprite. Give the champion a short, stocky build with broad shoulders, thick arms, short legs and wide boots. Match image 1's isometric view and ready stance. Turn the face, chest and toes diagonally down-left. Match the pixel block size in image 1. Use image 2 for the outfit, face details and equipment. Keep both feet planted.
+Draw one full-body isometric pixel-art battle sprite. Give the champion a short, stocky build with broad shoulders, thick arms, short legs and wide boots. Match image 1's isometric view and ready stance. Turn the face, chest and toes diagonally down-left. Match the pixel block size in image 1. Use image 2 for the outfit, face details and equipment. Plant both feet on the red ground plane in image 1. Place the midpoint between both foot contacts over the center of the red plane. Omit the red plane from the output.
 ```
 
 **Palette and edge colors.** Append this block after the fixed prompt. Keep `<palette_colors>` in the prompt. The tool inserts the hexadecimal colors from the approved GIMP Palette.

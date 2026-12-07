@@ -14,7 +14,8 @@ import { cleanAlpha, padComparison, validateChromaKey, type ArtCrop, type ArtSiz
 import { askAssetPermissionResult } from "./tripo.ts";
 import { readDownloadBody } from "./tripo-image.ts";
 
-export const STATIC_POSE_REFERENCE = "reference/animation-templates/gladiator-idle-1200x840.png";
+export const STATIC_POSE_REFERENCE = "reference/animation-templates/gladiator-idle-red-plane-1200x840.png";
+const staticPoseComparisonReference = "reference/animation-templates/gladiator-idle-1200x840.png";
 const frameSize = [80, 56] as const;
 export const STATIC_POSE_SCALE = 15;
 export const STATIC_POSE_CANVAS = [frameSize[0] * STATIC_POSE_SCALE, frameSize[1] * STATIC_POSE_SCALE] as const;
@@ -109,7 +110,7 @@ export async function buildStaticPosePreview(image: PngImage, palette: readonly 
   cleanAlpha(pose, true);
   if (!measurePose(pose, palette).ok) return undefined;
 
-  const reference = readRequired(ART_REPOSITORY, join(ART_REPOSITORY, STATIC_POSE_REFERENCE), MAX_REFERENCE_BYTES);
+  const reference = readRequired(ART_REPOSITORY, join(ART_REPOSITORY, staticPoseComparisonReference), MAX_REFERENCE_BYTES);
   const original = await unfakePixels(decodePng(reference), STATIC_POSE_SCALE, undefined, signal);
   const png = encodePng(pose);
   return { png, comparison: padComparison(png, encodePng(original), 4) };
