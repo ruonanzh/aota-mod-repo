@@ -23,7 +23,8 @@ type TripoOperation = "image" | "model";
 
 type AssetCreditTarget =
   | { provider: "tripo"; operation: TripoOperation }
-  | { provider: "meshy"; operation: "image" };
+  | { provider: "meshy"; operation: "image" }
+  | { provider: "ark"; operation: "image"; referenceImageCount: number };
 
 type CreditLocalization =
   | ({ id: "asset.credits" } & AssetCreditTarget)
@@ -42,6 +43,7 @@ interface ConfirmationContext {
       options?: { signal?: AbortSignal; timeout?: number },
     ): Promise<boolean>;
     supportsAssetCreditsConfirmation?: true;
+    supportsArkCreditsConfirmation?: true;
     confirmLocalized?(
       title: string,
       message: string,
@@ -130,7 +132,7 @@ export async function askAssetPermissionResult(
   ctx: ConfirmationContext,
   settings: Pick<TripoSettings, "confirmBeforeUse">,
   options: ConfirmationOptions,
-  target?: AssetCreditTarget | { provider: "ark"; operation: "image" },
+  target?: AssetCreditTarget,
 ): Promise<ConfirmationResult> {
   const signals = [ctx.signal, options.signal].filter(
     (signal): signal is AbortSignal => signal !== undefined,
@@ -145,12 +147,15 @@ export async function askAssetPermissionResult(
     timeout: 120_000,
   };
   let localization: CreditLocalization | undefined;
-  if (target && target.provider !== "ark" && ctx.ui.supportsAssetCreditsConfirmation) {
+  if (target?.provider === "ark") {
+    if (ctx.ui.supportsArkCreditsConfirmation === true && ctx.ui.confirmLocalizedResult) {
+      localization = { id: "asset.credits", ...target };
+    }
+  } else if (target && ctx.ui.supportsAssetCreditsConfirmation) {
     localization = { id: "asset.credits", ...target };
   } else if (target?.provider === "tripo") {
     localization = { id: "tripo.credits", operation: target.operation };
   }
-  // Ark uses the existing plain dialog copy and needs the detailed button outcome.
   if ((target?.provider === "ark" || (localization && target?.provider === "meshy")) && ctx.ui.confirmLocalizedResult) {
     const result = await ctx.ui.confirmLocalizedResult(title, message, localization, dialogOptions);
     return signal?.aborted ? "unconfirmed" : result;

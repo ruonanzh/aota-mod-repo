@@ -172,6 +172,7 @@ export async function runStaticPoseTool(
   validateChromaKey(STATIC_POSE_CHROMA_KEY, palette);
   const prompt = buildPrompt(params.prompt, palette);
   const reference = readRequired(ART_REPOSITORY, join(ART_REPOSITORY, STATIC_POSE_REFERENCE), MAX_REFERENCE_BYTES);
+  const referenceImages = [reference, concept.bytes];
   if (signal?.aborted) return fail("CANCELLED");
 
   const getConfig = dependencies.getConfig ?? (await import("./ark.ts")).getArkConfig;
@@ -187,7 +188,9 @@ export async function runStaticPoseTool(
   let submitted = false;
   let raw: string | undefined;
   try {
-    const consent = await askAssetPermissionResult(ctx, config, { ...dialog, signal }, { provider: "ark", operation: "image" });
+    const consent = await askAssetPermissionResult(ctx, config, { ...dialog, signal }, {
+      provider: "ark", operation: "image", referenceImageCount: referenceImages.length,
+    });
     if (signal?.aborted) return fail("CANCELLED");
     if (consent === "cancelled") return fail("ARK_GENERATION_CANCELLED_BY_PLAYER");
     if (consent !== "confirmed") return fail("ARK_GENERATION_NOT_CONFIRMED");
@@ -209,7 +212,7 @@ export async function runStaticPoseTool(
     submitted = true;
 
     const response = await requestPose(
-      endpoint, config.apiKey, { ...generation, image: [imageUri(reference), imageUri(concept.bytes)] },
+      endpoint, config.apiKey, { ...generation, image: referenceImages.map(imageUri) },
       dependencies.fetch ?? fetch, signal,
     );
     publish(workspace, rawPath, response.bytes);

@@ -224,12 +224,18 @@ test("the registered static_pose entry reads the active Pi credential and forbid
     }, undefined, undefined, ctx);
     await assert.rejects(call({ reference: params.playerRef }), /INVALID_STATIC_POSE_OPTIONS/);
     assert.equal(calls.length, 0);
-    for (const [response, code] of [
-      ["cancelled", "ARK_GENERATION_CANCELLED_BY_PLAYER"],
-      ["unconfirmed", "ARK_GENERATION_NOT_CONFIRMED"],
+    const arkLocalization = { id: "asset.credits", provider: "ark", operation: "image", referenceImageCount: 2 };
+    for (const [arkSupport, response, code] of [
+      [undefined, "cancelled", "ARK_GENERATION_CANCELLED_BY_PLAYER"],
+      [true, "cancelled", "ARK_GENERATION_CANCELLED_BY_PLAYER"],
+      [true, "unconfirmed", "ARK_GENERATION_NOT_CONFIRMED"],
     ]) {
-      ctx.ui.confirmLocalizedResult = async (_title, _message, localization) => {
-        assert.equal(localization, undefined);
+      ctx.ui.supportsArkCreditsConfirmation = arkSupport;
+      ctx.ui.supportsAssetCreditsConfirmation = true;
+      ctx.ui.confirmLocalizedResult = async (title, message, localization) => {
+        assert.equal(title, "Use Ark generation credits?");
+        assert.match(message, /two reference images/);
+        assert.deepEqual(localization, arkSupport ? arkLocalization : undefined);
         return response;
       };
       const denied = await call();
@@ -238,7 +244,11 @@ test("the registered static_pose entry reads the active Pi credential and forbid
       if (response === "cancelled") assert.match(denied.content[0].text, /player cancelled generation/i);
       assert.equal(calls.length, 0);
     }
-    delete ctx.ui.confirmLocalizedResult;
+    let confirmedCount;
+    ctx.ui.confirmLocalizedResult = async (_title, _message, localization) => {
+      confirmedCount = localization.referenceImageCount;
+      return "confirmed";
+    };
     const result = await call();
     assert.equal(result.details.ok, true);
     assert.match(result.content[0].text, /^PASS: generate\ntype: static_pose\n/);
@@ -246,6 +256,7 @@ test("the registered static_pose entry reads the active Pi credential and forbid
     assert(result.content[0].text.includes(`source for check.\npath: ${result.details.path}`));
     assert.match(result.content[0].text, /preview: your_mods\/sample\/\.preview\/static-pose-pose\/preview\.png/);
     assert.equal(calls.length, 1);
+    assert.equal(confirmedCount, calls[0].body.image.length);
     assert.equal(calls[0].body.model, config.models.image);
     assert.equal(calls[0].body.image[0], "data:image/png;base64," + ref.toString("base64"));
 
