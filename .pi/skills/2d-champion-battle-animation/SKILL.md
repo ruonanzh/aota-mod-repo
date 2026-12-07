@@ -235,6 +235,41 @@ Animate one preparation cycle. Draw the shield close and lower the body into a b
 Keep the champion facing diagonally down-left and the isometric camera fixed. Match the starting frame’s character design, size, pixel scale, and solid magenta background.
 ```
 
+### Examples of player requests and final prompts
+
+These are examples. Use the current player's words and the approved champion design to write the motion.
+Each English block shows the complete prompt for that example.
+
+**Idle request.**
+
+```text
+待机时身体别上下动，只让披风轻轻摆一下。
+```
+
+```text
+Keep the torso still. Let the cloak sway once and settle back into its starting position. Keep both feet planted and the champion facing diagonally down-left. Keep the isometric camera fixed. Maintain the character design, size, pixel scale, and solid magenta background of the starting frame.
+```
+
+**Release revision.**
+
+```text
+出招前把盾举高一点，还是只撞一下。
+```
+
+```text
+Raise the shield higher before the strike. At the midpoint, bash once diagonally down-left. Hold briefly, then return to the starting stance. Keep the champion facing diagonally down-left and the isometric camera fixed. Match the starting frame’s character design, size, pixel scale, and solid magenta background.
+```
+
+**Cast request.**
+
+```text
+让潮纹绘星师展开星图，停一下再收回。
+```
+
+```text
+Unfold the star chart, hold it open briefly, then fold it and return to the starting stance. Keep the champion facing diagonally down-left and the isometric camera fixed. Match the starting frame’s character design, size, pixel scale, and solid magenta background.
+```
+
 ### Extract and review the eight frames
 
 1. Keep the original MP4 in the bound mod's `.preview/` directory.
