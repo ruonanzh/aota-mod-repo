@@ -6,7 +6,7 @@ import { STATIC_ART_TYPES } from "../lib/static-art.ts";
 import { runStaticArtTool, type StaticArtResult } from "../lib/static-art-tool.ts";
 
 import { runBattleArtTool, type BattleArtResult } from "../lib/battle-art-tool.ts";
-import { runStaticPoseTool, type StaticPoseResult } from "../lib/static-pose-tool.ts";
+import { checkStaticPose, runStaticPoseTool, type StaticPoseCheckResult, type StaticPoseResult } from "../lib/static-pose-tool.ts";
 
 const actions = ["refs", "generate", "process", "check", "assemble"] as const;
 const consentDialog = {
@@ -18,6 +18,26 @@ const staticPoseDialog = {
   title: "Use Ark generation credits?",
   message: "Generate one static battle pose with Ark? This sends the prompt and two reference images to the selected Ark site and may incur a charge.",
 };
+
+function renderStaticPoseCheck(result: StaticPoseCheckResult): string {
+  const { size, alpha, paletteMismatches, bounds, issues } = result.check;
+  const lines = [result.ok ? "PASS: check" : "FAIL: CHECK_FAILED", "type: static_pose",
+    `source: ${result.source}`, `size: ${size.join("x")}`, `alpha: ${JSON.stringify(alpha)}`,
+    `paletteMismatches: ${paletteMismatches}`, `groundOrigin: ${JSON.stringify(result.groundOrigin)}`,
+    `bounds: ${JSON.stringify(bounds)}`];
+  if (!result.ok) {
+    const messages: Record<string, string> = {
+      size: "The pose must be 80x56 pixels.",
+      empty: "The pose has no visible pixels.",
+      background: "The pose needs a transparent background.",
+      partial_alpha: "The pose has partially transparent pixels.",
+      palette: "Some visible pixels use colors outside the approved palette.",
+    };
+    for (const issue of issues) lines.push(`check: ${messages[issue]}`);
+    lines.push("NEXT: Review the failed checks and show the player the pose before making changes.");
+  }
+  return lines.join("\n");
+}
 
 function renderStaticPose(result: StaticPoseResult): string {
   const lines = [result.ok ? "PASS: generate" : `FAIL: ${result.code}`, "type: static_pose"];
@@ -175,7 +195,7 @@ export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Generate concepts, static artwork, static battle poses and battle pages. For a static battle pose, use static_pose with the approved champion concept, palette and prompt. The tool supplies the original Gladiator idle reference. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
+    description: "Generate concepts, static artwork, static battle poses and battle pages. For a static battle pose, use static_pose with the approved champion concept, palette and prompt. The tool supplies the original Gladiator idle reference. Use check with static_pose, source and palette to inspect the finished pose. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
       type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("static_pose"), Type.Literal("concept"), Type.Literal("zodiac_concept")]),
@@ -217,9 +237,16 @@ export default function artTool(pi: ExtensionAPI) {
         return { content: [{ type: "text", text: render(result) }], details: result };
       }
       if (params.type === "static_pose") {
-        const unsupported = [params.template, params.page, params.sources, params.clips, params.source, params.releaseRegisterFrame,
+        const unsupported = [params.template, params.page, params.sources, params.clips, params.releaseRegisterFrame,
           params.reference, params.styleRef, params.taskId, params.size, params.crop, params.scale, params.outline, params.chromaKey];
-        if (params.action !== "generate" || unsupported.some(value => value !== undefined)) {
+        if (params.action === "check") {
+          if ([...unsupported, params.playerRef, params.prompt, params.name].some(value => value !== undefined)) {
+            throw new Error("INVALID_STATIC_POSE_OPTIONS");
+          }
+          const result = await checkStaticPose(ctx, params);
+          return { content: [{ type: "text", text: renderStaticPoseCheck(result) }], details: result };
+        }
+        if (params.action !== "generate" || params.source !== undefined || unsupported.some(value => value !== undefined)) {
           throw new Error("INVALID_STATIC_POSE_OPTIONS");
         }
         const result = await runStaticPoseTool(pi, ctx, params, signal, staticPoseDialog);

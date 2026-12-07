@@ -1,15 +1,16 @@
 import { realpathSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
 import type { ArkConfig } from "./ark.ts";
-import { decodePng, encodePng } from "./art-png.ts";
+import { decodePng, encodePng, type PngImage } from "./art-png.ts";
 import {
   ART_REPOSITORY, checkedPath, findBoundMod, getPalette, imageUri, jobPath, MAX_METADATA_BYTES,
-  MAX_REFERENCE_BYTES, portablePath, publish, readPlayerReference, readRequired, reserveJob,
+  MAX_REFERENCE_BYTES, modFile, portablePath, publish, readPlayerReference, readRequired, reserveJob,
   type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
 import { unfakePixels } from "./art-unfake.ts";
+import { loadBattleCatalog } from "./battle-art.ts";
 import { failureCode, type ArtJobFailure, type ConsentDialog } from "./paid-art-job.ts";
-import { cleanAlpha, padComparison, validateChromaKey } from "./static-art.ts";
+import { cleanAlpha, padComparison, validateChromaKey, type ArtCrop, type ArtSize } from "./static-art.ts";
 import { askAssetPermissionResult } from "./tripo.ts";
 import { readDownloadBody } from "./tripo-image.ts";
 
@@ -37,6 +38,65 @@ export type StaticPoseResult = { action: "generate"; type: "static_pose" } & (
   | { ok: true; path: string; raw: string; preview: string; receipt: string; reference: string; size: readonly [80, 56] }
   | ({ ok: false } & ArtJobFailure)
 );
+
+function measurePose(image: PngImage, palette: readonly string[]) {
+  const { width, height, rgba } = image;
+  const size: ArtSize = [width, height];
+  const alpha = { opaque: 0, transparent: 0, partial: 0 };
+  const allowed = new Set(palette.map(color => Number.parseInt(color.slice(1), 16)));
+  let paletteMismatches = 0;
+  let left = width, top = height, right = -1, bottom = -1;
+  for (let i = 0; i < rgba.length; i += 4) {
+    const opacity = rgba[i + 3];
+    if (opacity === 0) {
+      alpha.transparent++;
+      continue;
+    }
+    if (opacity === 255) alpha.opaque++;
+    else alpha.partial++;
+    if (!allowed.has(rgba.readUIntBE(i, 3))) paletteMismatches++;
+    const x = (i / 4) % width;
+    const y = Math.floor(i / 4 / width);
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  const bounds: ArtCrop | null = right < 0 ? null : [left, top, right - left + 1, bottom - top + 1];
+  const issues = [];
+  if (width !== frameSize[0] || height !== frameSize[1]) issues.push("size");
+  if (!bounds) issues.push("empty");
+  if (!alpha.transparent) issues.push("background");
+  if (alpha.partial) issues.push("partial_alpha");
+  if (paletteMismatches) issues.push("palette");
+  return { ok: issues.length === 0, size, alpha, paletteMismatches, bounds, issues };
+}
+
+type StaticPoseCheckParams = Pick<StaticPoseParams, "modDir" | "palette"> & { source?: string };
+export type StaticPoseCheckResult = {
+  action: "check";
+  type: "static_pose";
+  source: string;
+  groundOrigin: ArtSize;
+  check: ReturnType<typeof measurePose>;
+} & ({ ok: true } | { ok: false; code: "CHECK_FAILED" });
+
+export async function checkStaticPose(ctx: ArtToolContext, params: StaticPoseCheckParams): Promise<StaticPoseCheckResult> {
+  if (!params.source) throw new Error("STATIC_POSE_SOURCE_REQUIRED");
+  const workspace = realpathSync(ctx.cwd);
+  const mod = findBoundMod(ctx, workspace, params);
+  const palette = getPalette(workspace, mod, params.palette);
+  if (!palette) throw new Error("PALETTE_REQUIRED");
+  const source = modFile(workspace, mod, params.source, ".png");
+  const image = decodePng(readRequired(workspace, source));
+  const { templates } = await loadBattleCatalog(ART_REPOSITORY);
+  const gladiator = templates.gladiator;
+  if (!gladiator) throw new Error("INVALID_STATIC_POSE_REFERENCE");
+  const check = measurePose(image, palette);
+  const result = { action: "check" as const, type: "static_pose" as const,
+    source: portablePath(workspace, source), groundOrigin: gladiator.ground_origin, check };
+  return check.ok ? { ...result, ok: true } : { ...result, ok: false, code: "CHECK_FAILED" };
+}
 
 function buildPrompt(prompt: string | undefined, palette: readonly string[]) {
   if (!prompt?.trim() || Buffer.byteLength(prompt) > MAX_METADATA_BYTES / 2) throw new Error("INVALID_PROMPT");
@@ -137,17 +197,7 @@ export async function runStaticPoseTool(
     cleanAlpha(response.image, true, isBackground);
     const image = await unfakePixels(response.image, scale, palette, signal);
     cleanAlpha(image, true);
-    const colors = new Set(palette);
-    let visible = 0;
-    for (let offset = 0; offset < image.rgba.length; offset += 4) {
-      if (!image.rgba[offset + 3]) continue;
-      visible++;
-      if (!colors.has("#" + image.rgba.subarray(offset, offset + 3).toString("hex"))) {
-        return fail("CHECK_FAILED", raw);
-      }
-    }
-    if (image.width !== frameSize[0] || image.height !== frameSize[1] ||
-        visible === 0 || visible === image.width * image.height) return fail("CHECK_FAILED", raw);
+    if (!measurePose(image, palette).ok) return fail("CHECK_FAILED", raw);
 
     const original = await unfakePixels(decodePng(reference), scale, undefined, signal);
     const path = join(job, "asset.png");

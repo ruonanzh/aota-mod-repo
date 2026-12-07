@@ -66,8 +66,22 @@ The tool sends image 1 and the approved concept to the selected Ark site.
 
 ### Check the pose and obtain approval
 
-1. Open the processed pose. The tool removes the background color and applies unfake with the approved palette.
-2. Check that every visible pixel uses a color from the approved palette. Check that the background is transparent.
-3. Compare the pose with the original at the same scale. Check the body proportions, facing, equipment silhouette and foot placement.
+Call `generate_2d_asset` with `action=check` and `type=static_pose`. Pass the generated pose as `source`. Reuse the approved palette.
+
+**Example check.** Use the `path` returned by generation for `<pose_png_path>`.
+
+```json
+{
+  "action": "check",
+  "type": "static_pose",
+  "modDir": "your_mods/<mod_directory_name>",
+  "source": "<pose_png_path>",
+  "palette": "your_mods/<mod_directory_name>/.preview/<palette_gpl>"
+}
+```
+
+1. Read the size, transparency and palette check.
+2. Compare the pose with the original at the same scale. Use the reported ground origin to check where the planted foot lands.
+3. Read the visible bounds as the extent of the artwork, including equipment.
 4. Show the returned comparison preview to the player. Use its full workspace-relative path. Ask the player to approve a specific version.
 5. Start the remaining animations after the player approves the static pose.

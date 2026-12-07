@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import register from "../.pi/extensions/generate-2d-asset.ts";
 import { decodePng, encodePng, readPngSize } from "../.pi/lib/art-png.ts";
-import { runStaticPoseTool, STATIC_POSE_REFERENCE } from "../.pi/lib/static-pose-tool.ts";
+import { checkStaticPose, runStaticPoseTool, STATIC_POSE_REFERENCE } from "../.pi/lib/static-pose-tool.ts";
 
 const dialog = { title: "Fixture", message: "Fixture" };
 const config = {
@@ -126,6 +126,45 @@ test("keeps failed HTTP responses out of results and retains the request receipt
   assert.equal(calls.length, 1);
 });
 
+test("checks the existing pose locally and reports the template origin separately from the silhouette", async t => {
+  const { cwd, ctx, params, calls, confirms } = fixture(t);
+  const source = params.modDir + "/.preview/check.png";
+  const rgba = Buffer.alloc(80 * 56 * 4);
+  rgba.set([17, 24, 39, 255], (45 * 80 + 30) * 4);
+  const bytes = encodePng({ width: 80, height: 56, rgba });
+  writeFileSync(join(cwd, source), bytes);
+  t.mock.method(globalThis, "fetch", () => assert.fail("A pose check must not use the network"));
+  const result = await checkStaticPose(ctx, { modDir: params.modDir, source, palette: params.palette });
+  assert.equal(result.ok, true);
+  assert.equal(result.source, source);
+  assert.deepEqual(result.groundOrigin, [38, 38]);
+  assert.deepEqual(result.check.bounds, [30, 45, 1, 1]);
+  assert.deepEqual(result.check.alpha, { opaque: 1, transparent: 4479, partial: 0 });
+  assert.equal(result.check.paletteMismatches, 0);
+  assert.deepEqual(readFileSync(join(cwd, source)), bytes);
+  assert.deepEqual(calls, []);
+  assert.equal(confirms(), 0);
+});
+
+test("reports wrong size, partial alpha, missing transparency and out-of-palette pixels", async t => {
+  const { cwd, ctx, params } = fixture(t);
+  const source = params.modDir + "/.preview/bad.png";
+  const rgba = Buffer.from([255, 0, 0, 128, 17, 24, 39, 255]);
+  writeFileSync(join(cwd, source), encodePng({ width: 2, height: 1, rgba }));
+  const result = await checkStaticPose(ctx, { modDir: params.modDir, source, palette: params.palette });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "CHECK_FAILED");
+  assert.deepEqual(result.check.size, [2, 1]);
+  assert.equal(result.check.paletteMismatches, 1);
+  assert.deepEqual(result.check.issues, ["size", "background", "partial_alpha", "palette"]);
+  await assert.rejects(checkStaticPose(ctx, { modDir: params.modDir, palette: params.palette }), /STATIC_POSE_SOURCE_REQUIRED/);
+  await assert.rejects(checkStaticPose(ctx, { modDir: params.modDir, source }), /PALETTE_REQUIRED/);
+  writeFileSync(join(cwd, source), encodePng({ width: 80, height: 56, rgba: Buffer.alloc(80 * 56 * 4) }));
+  const empty = await checkStaticPose(ctx, { modDir: params.modDir, source, palette: params.palette });
+  assert.deepEqual(empty.check.issues, ["empty"]);
+  assert.equal(empty.check.bounds, null);
+});
+
 const sdk = new URL("../../pi-desktop/node_modules/@earendil-works/pi-coding-agent/dist/index.js", import.meta.url);
 test("the registered static_pose entry reads the active Pi credential and forbids overriding image 1",
   { skip: !existsSync(sdk) && "Install the sibling pi-desktop dependencies for the credential check." }, async t => {
@@ -166,4 +205,13 @@ test("the registered static_pose entry reads the active Pi credential and forbid
     assert.equal(calls.length, 1);
     assert.equal(calls[0].body.model, config.models.image);
     assert.equal(calls[0].body.image[0], "data:image/png;base64," + ref.toString("base64"));
+
+    const checked = await tool.execute("static-pose-check", {
+      action: "check", type: "static_pose", modDir: params.modDir,
+      source: result.details.path, palette: params.palette,
+    }, undefined, undefined, ctx);
+    assert.equal(checked.details.ok, true);
+    assert.match(checked.content[0].text, /^PASS: check\ntype: static_pose\n/);
+    assert.match(checked.content[0].text, /groundOrigin: \[38,38\]/);
+    assert.equal(calls.length, 1);
   });
