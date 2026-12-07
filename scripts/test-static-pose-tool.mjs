@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import register from "../.pi/extensions/generate-2d-asset.ts";
 import { decodePng, encodePng, readPngSize } from "../.pi/lib/art-png.ts";
-import { alignStaticPose, STATIC_POSE_ANCHOR_GUIDE, STATIC_POSE_TARGET_FOOT } from "../.pi/lib/static-pose-alignment.ts";
+import { alignStaticPose, STATIC_POSE_ANCHOR_GUIDE } from "../.pi/lib/static-pose-alignment.ts";
 import { checkStaticPose, runStaticPoseTool, STATIC_POSE_REFERENCE } from "../.pi/lib/static-pose-tool.ts";
 
 const dialog = { title: "Fixture", message: "Fixture" };
@@ -166,7 +166,7 @@ test("reports wrong size, partial alpha, missing transparency and out-of-palette
   assert.equal(empty.check.bounds, null);
 });
 
-test("moves a full-resolution source copy to the prescribed foot contact and rebuilds the game preview", async t => {
+test("moves the midpoint of two contacts to the full-resolution ground origin", async t => {
   const { cwd, ctx, params, reply } = fixture(t);
   const source = params.modDir + "/.preview/original.png";
   const image = decodePng(reply.png);
@@ -175,13 +175,13 @@ test("moves a full-resolution source copy to the prescribed foot contact and reb
   const input = encodePng(image);
   writeFileSync(join(cwd, source), input);
   t.mock.method(globalThis, "fetch", () => assert.fail("A local alignment must not use the network"));
-  const result = await alignStaticPose(ctx, { ...params, source, foot: [520, 590] });
+  const result = await alignStaticPose(ctx, { ...params, source, feet: [[520, 590], [595, 545]] });
   assert.equal(result.ok, true);
-  assert.deepEqual(STATIC_POSE_TARGET_FOOT, [532, 592]);
   assert.deepEqual(readPngSize(readFileSync(new URL("../" + STATIC_POSE_ANCHOR_GUIDE, import.meta.url))),
     { width: 1200, height: 840 });
   assert.deepEqual(result.offset, [12, 2]);
-  assert.deepEqual(result.targetFoot, [532, 592]);
+  assert.deepEqual(result.midpoint, [558, 568]);
+  assert.deepEqual(result.groundOrigin, [570, 570]);
   const aligned = decodePng(readFileSync(join(cwd, result.raw)));
   assert.deepEqual([aligned.width, aligned.height], [1200, 840]);
   const at = (x, y) => [...aligned.rgba.subarray((y * 1200 + x) * 4, (y * 1200 + x + 1) * 4)];
@@ -200,8 +200,9 @@ test("rejects a foot point on the background and a translation that would clip v
   const value = decodePng(reply.png);
   value.rgba.set([17, 24, 39, 255], (500 * 1200 + 1199) * 4);
   writeFileSync(join(cwd, source), encodePng(value));
-  assert.equal((await alignStaticPose(ctx, { ...params, source, foot: [50, 50] })).code, "STATIC_POSE_FOOT_BACKGROUND");
-  assert.equal((await alignStaticPose(ctx, { ...params, source, foot: [520, 590] })).code, "STATIC_POSE_ALIGNMENT_CLIPS");
+  await assert.rejects(alignStaticPose(ctx, { ...params, source, feet: [[520, 590], [520, 590]] }), /INVALID_STATIC_POSE_FEET/);
+  assert.equal((await alignStaticPose(ctx, { ...params, source, feet: [[50, 50], [595, 545]] })).code, "STATIC_POSE_FOOT_BACKGROUND");
+  assert.equal((await alignStaticPose(ctx, { ...params, source, feet: [[520, 590], [595, 545]] })).code, "STATIC_POSE_ALIGNMENT_CLIPS");
   assert.equal(existsSync(join(cwd, params.modDir, ".preview/static-pose-pose")), false);
 });
 
@@ -257,11 +258,12 @@ test("the registered static_pose entry reads the active Pi credential and forbid
 
     const aligned = await tool.execute("static-pose-align", {
       action: "process", type: "static_pose", modDir: params.modDir, name: "aligned",
-      source: result.details.raw, palette: params.palette, foot: [520, 590],
+      source: result.details.raw, palette: params.palette, feet: [[520, 590], [595, 545]],
     }, undefined, undefined, ctx);
     assert.equal(aligned.details.ok, true);
     assert.match(aligned.content[0].text, /^PASS: process\ntype: static_pose\n/);
     assert.match(aligned.content[0].text, /offset: \[12,2\]/);
+    assert.match(aligned.content[0].text, /groundOrigin: \[570,570\]/);
     assert.deepEqual(readPngSize(readFileSync(join(cwd, aligned.details.raw))), { width: 1200, height: 840 });
     assert.equal(calls.length, 1);
   });

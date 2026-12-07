@@ -45,11 +45,11 @@ function renderStaticPoseAlignment(result: StaticPoseAlignmentResult): string {
   if (result.ok) {
     lines.push(`source: ${result.source}`, `raw: ${result.raw}`, `path: ${result.path}`,
       `preview: ${result.preview}`, `receipt: ${result.receipt}`, `offset: ${JSON.stringify(result.offset)}`,
-      `targetFoot: ${JSON.stringify(result.targetFoot)}`);
+      `midpoint: ${JSON.stringify(result.midpoint)}`, `groundOrigin: ${JSON.stringify(result.groundOrigin)}`);
   } else {
     switch (result.code) {
       case "STATIC_POSE_FOOT_BACKGROUND":
-        lines.push("NEXT: Select a visible pixel on the planted front boot.");
+        lines.push("NEXT: Select a visible contact pixel on each planted boot.");
         break;
       case "STATIC_POSE_ALIGNMENT_CLIPS":
         lines.push("NEXT: Show the player that aligning this pose would cut off visible artwork.");
@@ -222,7 +222,7 @@ export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Generate concepts, static artwork, static battle poses and battle pages. For a static battle pose, use static_pose with the approved champion concept, palette and prompt. The tool supplies the original Gladiator idle reference. Use process with static_pose, source, foot and palette to align the full-resolution pose. Use check with static_pose, source and palette to inspect the finished pose. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
+    description: "Generate concepts, static artwork, static battle poses and battle pages. For a static battle pose, use static_pose with the approved champion concept, palette and prompt. The tool supplies the original Gladiator idle reference. Use process with static_pose, source, feet and palette to align the full-resolution pose at the midpoint of both feet. Use check with static_pose, source and palette to inspect the finished pose. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
       type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("static_pose"), Type.Literal("concept"), Type.Literal("zodiac_concept")]),
@@ -242,8 +242,8 @@ export default function artTool(pi: ExtensionAPI) {
       taskId: Type.Optional(Type.String()),
       size: Type.Optional(Type.Array(Type.Integer({ minimum: 1 }), { minItems: 2, maxItems: 2 })),
       crop: Type.Optional(Type.Array(Type.Integer({ minimum: 0 }), { minItems: 4, maxItems: 4 })),
-      foot: Type.Optional(Type.Array(Type.Integer({ minimum: 0 }), {
-        minItems: 2, maxItems: 2, description: "For static pose alignment, pass the planted front foot's x and y pixel coordinates in the full-resolution source.",
+      feet: Type.Optional(Type.Array(Type.Array(Type.Integer({ minimum: 0 }), { minItems: 2, maxItems: 2 }), {
+        minItems: 2, maxItems: 2, description: "For static pose alignment, pass the two planted foot contact points as [[x, y], [x, y]] in the full-resolution source.",
       })),
       scale: Type.Optional(Type.Number({ minimum: 1 })),
       outline: Type.Optional(Type.String()),
@@ -257,7 +257,7 @@ export default function artTool(pi: ExtensionAPI) {
         throw new Error("INVALID_PLAYER_REF");
       }
       const params = { ...fields, playerRef: fields.playerRef ?? identity };
-      if (params.foot !== undefined && (params.type !== "static_pose" || params.action !== "process")) {
+      if (params.feet !== undefined && (params.type !== "static_pose" || params.action !== "process")) {
         throw new Error("INVALID_STATIC_POSE_OPTIONS");
       }
       if (params.type === "concept" || params.type === "zodiac_concept") {
@@ -278,7 +278,7 @@ export default function artTool(pi: ExtensionAPI) {
             throw new Error("INVALID_STATIC_POSE_OPTIONS");
           }
           if (params.action === "process") {
-            const result = await alignStaticPose(ctx, { ...params, foot: pair(params.foot) }, signal);
+            const result = await alignStaticPose(ctx, params, signal);
             return { content: [{ type: "text", text: renderStaticPoseAlignment(result) }], details: result };
           }
           const result = await checkStaticPose(ctx, params);

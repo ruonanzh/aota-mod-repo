@@ -81,6 +81,13 @@ export type StaticPoseCheckResult = {
   check: ReturnType<typeof measurePose>;
 } & ({ ok: true } | { ok: false; code: "CHECK_FAILED" });
 
+export async function staticPoseGroundOrigin(): Promise<ArtSize> {
+  const { templates } = await loadBattleCatalog(ART_REPOSITORY);
+  const gladiator = templates.gladiator;
+  if (!gladiator) throw new Error("INVALID_STATIC_POSE_REFERENCE");
+  return gladiator.ground_origin;
+}
+
 export async function checkStaticPose(ctx: ArtToolContext, params: StaticPoseCheckParams): Promise<StaticPoseCheckResult> {
   if (!params.source) throw new Error("STATIC_POSE_SOURCE_REQUIRED");
   const workspace = realpathSync(ctx.cwd);
@@ -89,12 +96,9 @@ export async function checkStaticPose(ctx: ArtToolContext, params: StaticPoseChe
   if (!palette) throw new Error("PALETTE_REQUIRED");
   const source = modFile(workspace, mod, params.source, ".png");
   const image = decodePng(readRequired(workspace, source));
-  const { templates } = await loadBattleCatalog(ART_REPOSITORY);
-  const gladiator = templates.gladiator;
-  if (!gladiator) throw new Error("INVALID_STATIC_POSE_REFERENCE");
   const check = measurePose(image, palette);
   const result = { action: "check" as const, type: "static_pose" as const,
-    source: portablePath(workspace, source), groundOrigin: gladiator.ground_origin, check };
+    source: portablePath(workspace, source), groundOrigin: await staticPoseGroundOrigin(), check };
   return check.ok ? { ...result, ok: true } : { ...result, ok: false, code: "CHECK_FAILED" };
 }
 
