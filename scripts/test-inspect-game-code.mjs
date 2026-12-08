@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
+import { join, dirname, relative } from "node:path";
+import { registerHooks } from "node:module";
 import { zstdCompressSync } from "node:zlib";
 import { queryGame } from "../tools/inspect-game/query.mjs";
 import { resourceFields, scriptLines } from "../tools/inspect-game/formats.mjs";
@@ -133,6 +134,8 @@ function fixture(t, platform, embedded = false) {
     'msgctxt "reward"\nmsgid "Move"\nmsgid_plural "Moves"\nmsgstr[0] ""\n"行"\n"动"\n\nmsgid "Move twice"\nmsgstr "行动两次"';
   const entries = [
     ["localization/zh.po", catalog],
+    ["alternate/demo.gd", "extends Node"],
+    ["standalone.gdc", script()],
     ["demo.gd.remap", '[remap]\npath="res://demo.gdc"'],
     ["demo.gdc", script()],
     ["demo.tres.remap", '[remap]\npath="res://.godot/test.res"'],
@@ -152,7 +155,7 @@ function fixture(t, platform, embedded = false) {
         ])
       : bytes,
   );
-  return (q) => queryGame(game, platform, q);
+  return Object.assign(q => queryGame(game, platform, q), { root, game, path });
 }
 
 for (const [platform, embedded] of [
@@ -186,8 +189,16 @@ for (const [platform, embedded] of [
       );
       assert.match(
         run({ action: "search", query: "fixture_effect" }).page[0],
-        /demo.gd:8/,
+        /(?:demo|standalone).gd:8/,
       );
+      const results = run({ action: "search", query: "demo.gd" });
+      assert.equal(results.page[0], "res://demo.gd");
+      assert(results.page.includes("res://alternate/demo.gd"));
+      assert.equal(results.page.filter(path => path === "res://demo.gd").length, 1);
+      const prefixed = run({ action: "search", query: "res://demo.gd" });
+      assert.deepEqual(prefixed.page.filter(line => !line.includes(" [")), results.page.filter(line => !line.includes(" [")));
+      assert.equal(run({ action: "search", query: "res://standalone.gd" }).page[0], "res://standalone.gd");
+      assert.deepEqual(run({ action: "read", path: "res://standalone.gd" }).page, ["8 | fixture_effect = true"]);
       assert.equal(run({ action: "search", query: "unmatched" }).total, 0);
       const first = run({ action: "search", query: "icons/example" });
       assert.equal(first.next, 45);
@@ -198,11 +209,43 @@ for (const [platform, embedded] of [
       );
       assert.throws(
         () => run({ action: "read", path: "res://missing.gd" }),
-        /no entry/,
+        { code: "PACK_ENTRY_NOT_FOUND" },
       );
     },
   );
 }
+
+test("the registered inspect tool distinguishes a missing path from a pack read failure", async t => {
+  const platform = process.platform === "darwin" ? "mac" : process.platform === "win32" ? "windows" : "linux";
+  const { root, game, path } = fixture(t, platform);
+  mkdirSync(join(root, "tools"));
+  cpSync(new URL("../tools/inspect-game", import.meta.url), join(root, "tools/inspect-game"), { recursive: true });
+  writeFileSync(join(root, ".gamer-agent.local.json"), JSON.stringify({ gameDir: game }));
+  writeFileSync(join(root, "mod-repo.json"), JSON.stringify({
+    game: { name: "Example", executable: { [platform]: relative(game, path) } },
+    modInstall: { relativeTo: "gameDir", path: { [platform]: "mods" } },
+  }));
+  const hook = registerHooks({
+    resolve(specifier, context, next) {
+      return next(specifier === "../lib/game-paths" ? specifier + ".ts" : specifier, context);
+    },
+  });
+  let tool;
+  try {
+    const { default: register } = await import("../.pi/extensions/inspect-game-code.ts");
+    register({ registerTool: definition => { tool = definition; } });
+  } finally {
+    hook.deregister();
+  }
+  const read = path => tool.execute("inspect", { action: "read", path }, undefined, undefined, { cwd: root });
+  const missing = await read("res://missing.gd");
+  assert.equal(missing.details.reason, "PACK_ENTRY_NOT_FOUND");
+  assert.match(missing.content[0].text, /^FAIL: PACK_ENTRY_NOT_FOUND/m);
+  assert.match(missing.content[0].text, /NEXT: Search for the resource name/);
+  writeFileSync(path, pack([["stale.tres.remap", '[remap]\npath="res://.godot/missing.res"']]));
+  const failed = await read("res://stale.tres");
+  assert.equal(failed.details.reason, "PACK_READ");
+});
 
 test("reject unknown tokenizer versions and truncated exported resources", () => {
   const bytes = script();

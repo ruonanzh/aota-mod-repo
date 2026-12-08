@@ -29,11 +29,11 @@ function runQuery(path: string, workerData: object, signal?: AbortSignal) {
     signal?.addEventListener("abort", stop, { once: true });
     worker.once(
       "message",
-      (message: { result?: QueryResult; error?: string }) => {
+      (message: { result?: QueryResult; error?: string; code?: string }) => {
         if (message.result) resolve(message.result);
         else
           reject(
-            new Error(message.error || "The pack reader returned no result."),
+            Object.assign(new Error(message.error || "The pack reader returned no result."), { code: message.code }),
           );
       },
     );
@@ -50,7 +50,7 @@ export default function (pi: ExtensionAPI) {
     name: "inspect_game_code",
     label: "Inspect Game Code",
     description:
-      "Inspect the installed AOTA game pack. Find English text or search resource paths and script identifiers. Use the read action with an exact res:// path to inspect resource fields, scene properties, or numbered lines reconstructed from compiled GDScript.",
+      "Inspect the installed AOTA game pack. Find English text or search resource paths and script identifiers. Search accepts resource paths with or without res:// and lists exact path matches first. Use the read action with an exact res:// path to inspect resource fields, scene properties, or numbered lines reconstructed from compiled GDScript.",
     parameters: Type.Object({
       action: Type.Union([
         Type.Literal("translate"),
@@ -60,7 +60,7 @@ export default function (pi: ExtensionAPI) {
       query: Type.Optional(
         Type.String({
           description:
-            "Literal text for translate or search. For read, start at a matching script line or filter resource fields.",
+            "Literal text for translate or search. For path search, res:// is optional. For read, start at a matching script line or filter resource fields.",
         }),
       ),
       locale: Type.Optional(
@@ -120,17 +120,20 @@ export default function (pi: ExtensionAPI) {
         );
       } catch (error) {
         if (signal?.aborted) throw error;
+        const missingEntry = error instanceof Error && "code" in error && error.code === "PACK_ENTRY_NOT_FOUND";
         return {
           content: [
             {
               type: "text",
               text:
-                "FAIL: " +
+                (missingEntry ? "FAIL: PACK_ENTRY_NOT_FOUND\n" : "FAIL: ") +
                 (error as Error).message +
-                "\nNEXT: Check the recorded installation and the exact pack path or supported format.",
+                (missingEntry
+                  ? "\nNEXT: Search for the resource name. Use the returned path for read."
+                  : "\nNEXT: Check the recorded installation and the supported pack or entry format."),
             },
           ],
-          details: { ok: false, reason: "PACK_READ" },
+          details: { ok: false, reason: missingEntry ? "PACK_ENTRY_NOT_FOUND" : "PACK_READ" },
         };
       }
       const output = [

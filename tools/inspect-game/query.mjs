@@ -111,16 +111,20 @@ function translations(source, query) {
 }
 
 function search(pack, query) {
-  const paths = [],
-    values = [],
-    code = [],
-    unread = [];
+  const exactPaths = new Set();
+  const paths = new Set();
+  const values = [], code = [], unread = [];
   const needle = query.toLowerCase();
+  const pathNeedle = needle.replace(/^res:\/\//, "").replace(/\.gdc$/, ".gd");
   for (const name of pack.files.keys()) {
     if (name.startsWith(".godot/")) continue;
     const logical = name.replace(/\.(remap|import)$/, "");
-    if (!name.endsWith(".gdc") && logical.toLowerCase().includes(needle))
-      paths.push("res://" + logical);
+    const searchablePath = logical.replace(/\.gdc$/, ".gd");
+    const lowerPath = searchablePath.toLowerCase();
+    if (lowerPath === pathNeedle)
+      exactPaths.add("res://" + searchablePath);
+    else if (pathNeedle && lowerPath.includes(pathNeedle))
+      paths.add("res://" + searchablePath);
     if (name.endsWith(".tres.remap")) {
       const bytes = pack.read(pack.resolve(logical));
       if (bytes.toString("utf8").toLowerCase().includes(needle))
@@ -148,7 +152,7 @@ function search(pack, query) {
     }
   }
   return {
-    lines: [...paths, ...code, ...values],
+    lines: [...exactPaths, ...paths, ...code, ...values],
     partial: unread.length > 0,
     note: unread.length
       ? "Unread scripts: " + unread.slice(0, 3).join(", ")
@@ -166,7 +170,13 @@ function inspect(pack, q) {
   }
   if (q.action === "search") return search(pack, q.query);
   const path = q.path.replace(/^res:\/\//, "");
-  const entry = pack.resolve(path);
+  let entry = pack.resolve(path);
+  if (entry === path && !pack.files.has(path) && !pack.files.has(path + ".remap")) {
+    if (path.endsWith(".gd") && pack.files.has(path + "c"))
+      entry = path + "c";
+    else
+      throw Object.assign(Error("Pack has no entry: res://" + path), { code: "PACK_ENTRY_NOT_FOUND" });
+  }
   if (!/\.(gd[c]?|tres|tscn|res|scn)$/.test(entry))
     throw Error("Choose a GDScript, resource or scene path.");
   const bytes = pack.read(entry);
@@ -266,6 +276,6 @@ if (parentPort && workerData?.gameDir) {
       ),
     });
   } catch (error) {
-    parentPort.postMessage({ error: error.message });
+    parentPort.postMessage({ error: error.message, code: error.code });
   }
 }
