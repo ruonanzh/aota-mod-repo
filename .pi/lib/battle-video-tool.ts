@@ -421,7 +421,7 @@ export async function runBattleVideoTool(
       reserved = reserveJob(workspace, job.job);
       if (!reserved) return fail("OUTPUT_EXISTS");
       const consent = await askAssetPermissionResult(ctx, config, { ...dialog, signal },
-        { provider: "ark", operation: "video", referenceImageCount: 2 });
+        { provider: "ark", operation: "video", model: config.models.video });
       signal?.throwIfAborted();
       if (consent === "cancelled") return fail("ARK_GENERATION_CANCELLED_BY_PLAYER");
       if (consent !== "confirmed") return fail("ARK_GENERATION_NOT_CONFIRMED");

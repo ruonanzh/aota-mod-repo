@@ -84,7 +84,7 @@ for (const [mode, params] of [
     const { call, ctx, events } = conceptFixture(t);
     let requests = 0;
     ctx.ui = {
-      supportsArkCreditsConfirmation: true,
+      supportedAssetCreditsProviders: ["ark"],
       confirm: async () => {
         assert.equal(mode, "legacy false");
         requests++;
@@ -93,7 +93,7 @@ for (const [mode, params] of [
     };
     if (mode !== "legacy false") {
       ctx.ui.confirmLocalizedResult = async (_title, _message, localization, options) => {
-        assert.deepEqual(localization, { id: "asset.credits", provider: "ark", operation: "image", referenceImageCount: artType === "battle" ? 1 : 0 });
+        assert.deepEqual(localization, { id: "asset.credits", provider: "ark", operation: "image", model: "doubao-seedream-5.5" });
         assert.equal(options.timeout, 120_000);
         requests++;
         return mode === "explicit cancel" ? "cancelled" : "unconfirmed";
@@ -122,7 +122,7 @@ test("Ark confirmation cannot authorize submission after the player stops the tu
   const { call, ctx, events } = conceptFixture(t);
   const controller = new AbortController();
   ctx.ui = {
-    supportsArkCreditsConfirmation: true,
+    supportedAssetCreditsProviders: ["ark"],
     confirm: async () => assert.fail("expected detailed confirmation"),
     confirmLocalizedResult: async () => {
       controller.abort();
@@ -137,7 +137,7 @@ test("Ark confirmation cannot authorize submission after the player stops the tu
 test("a confirmed concept submits once, requests a transparent background and preserves the original PNG", async t => {
   const { call, ctx, cwd, rawPng, events } = conceptFixture(t);
   ctx.ui = {
-    supportsArkCreditsConfirmation: true,
+    supportedAssetCreditsProviders: ["ark"],
     confirm: async () => false,
     confirmLocalizedResult: async () => {
       events.confirmations++;
@@ -174,12 +174,12 @@ test("a confirmed concept submits once, requests a transparent background and pr
   assert.equal(events.confirmations, 1);
 });
 
-test("a concept uploads the bound guide directly to Ark and records the reference count", async t => {
+test("a concept uploads the bound guide directly to Ark and shows the selected model", async t => {
   const { call, cwd, ctx, guide, guidePng, rawPng, events } = conceptFixture(t);
   const prompt = "Keep the ivory mask in image 1. Add silver shears.";
-  ctx.ui.supportsArkCreditsConfirmation = true;
+  ctx.ui.supportedAssetCreditsProviders = ["ark"];
   ctx.ui.confirmLocalizedResult = async (_title, _message, localization) => {
-    assert.deepEqual(localization, { id: "asset.credits", provider: "ark", operation: "image", referenceImageCount: 1 });
+    assert.deepEqual(localization, { id: "asset.credits", provider: "ark", operation: "image", model: "doubao-seedream-5.5" });
     return "confirmed";
   };
   const result = await call({ prompt, playerRef: guide });

@@ -21,14 +21,21 @@ interface CredentialSource {
 
 type TripoOperation = "image" | "model";
 
-type AssetCreditTarget =
+type AssetCreditTarget = {
+  model?: string;
+  purpose?: string;
+  cost?: {
+    amount: number;
+    unit: "CNY" | "USD" | "AFP" | "credits";
+    estimated?: boolean;
+  };
+} & (
   | { provider: "tripo"; operation: TripoOperation }
   | { provider: "meshy"; operation: "image" }
-  | { provider: "ark"; operation: "image" | "video"; referenceImageCount: number };
+  | { provider: "ark"; operation: "image" | "video" }
+);
 
-type CreditLocalization =
-  | ({ id: "asset.credits" } & AssetCreditTarget)
-  | { id: "tripo.credits"; operation: TripoOperation };
+type CreditLocalization = { id: "asset.credits" } & AssetCreditTarget;
 
 type ConfirmationOptions = { title: string; message: string; signal?: AbortSignal };
 type ConfirmationResult = "confirmed" | "cancelled" | "unconfirmed";
@@ -42,18 +49,11 @@ interface ConfirmationContext {
       message: string,
       options?: { signal?: AbortSignal; timeout?: number },
     ): Promise<boolean>;
-    supportsAssetCreditsConfirmation?: true;
-    supportsArkCreditsConfirmation?: true;
-    confirmLocalized?(
-      title: string,
-      message: string,
-      localization: CreditLocalization,
-      options?: { signal?: AbortSignal; timeout?: number },
-    ): Promise<boolean>;
+    readonly supportedAssetCreditsProviders?: readonly AssetCreditTarget["provider"][];
     confirmLocalizedResult?(
       title: string,
       message: string,
-      localization: CreditLocalization | undefined,
+      localization: CreditLocalization,
       options?: { signal?: AbortSignal; timeout?: number },
     ): Promise<ConfirmationResult>;
   };
@@ -146,24 +146,10 @@ export async function askAssetPermissionResult(
     signal,
     timeout: 120_000,
   };
-  let localization: CreditLocalization | undefined;
-  if (target?.provider === "ark") {
-    if (ctx.ui.supportsArkCreditsConfirmation === true && ctx.ui.confirmLocalizedResult) {
-      localization = { id: "asset.credits", ...target };
-    }
-  } else if (target && ctx.ui.supportsAssetCreditsConfirmation) {
-    localization = { id: "asset.credits", ...target };
-  } else if (target?.provider === "tripo") {
-    localization = { id: "tripo.credits", operation: target.operation };
-  }
-  if ((target?.provider === "ark" || (localization && target?.provider === "meshy")) && ctx.ui.confirmLocalizedResult) {
-    const result = await ctx.ui.confirmLocalizedResult(title, message, localization, dialogOptions);
+  if (target && ctx.ui.supportedAssetCreditsProviders?.includes(target.provider) && ctx.ui.confirmLocalizedResult) {
+    const result = await ctx.ui.confirmLocalizedResult(title, message, { ...target, id: "asset.credits" }, dialogOptions);
     return signal?.aborted ? "unconfirmed" : result;
   }
-  const confirmed = await (
-    localization && ctx.ui.confirmLocalized
-      ? ctx.ui.confirmLocalized(title, message, localization, dialogOptions)
-      : ctx.ui.confirm(title, message, dialogOptions)
-  );
+  const confirmed = await ctx.ui.confirm(title, message, dialogOptions);
   return confirmed === true && !signal?.aborted ? "confirmed" : "unconfirmed";
 }

@@ -169,7 +169,7 @@ async function generatePose(
   let submitted = false;
   try {
     const consent = await askAssetPermissionResult(ctx, config, { ...dialog, signal }, {
-      provider: "ark", operation: "image", referenceImageCount: references.length,
+      provider: "ark", operation: "image", model: config.models.image,
     });
     if (signal?.aborted) return fail("CANCELLED");
     if (consent === "cancelled") return fail("ARK_GENERATION_CANCELLED_BY_PLAYER");

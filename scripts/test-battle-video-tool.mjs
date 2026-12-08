@@ -38,7 +38,7 @@ function fixture(t, action = "generate", clip = "release_forward") {
   const ctx = {
     cwd, hasUI: true,
     sessionManager: { getEntries: () => [{ type: "custom", customType: "mod", data: { modPath: modDir } }] },
-    ui: { supportsArkCreditsConfirmation: true,
+    ui: { supportedAssetCreditsProviders: ["ark"],
       confirmLocalizedResult: async (_title, _message, localization) => {
         confirms.push(localization);
         return response.confirmation;
@@ -108,7 +108,7 @@ test("submits one localized Ark video request, records the task before polling, 
   response.video = realTestVideo(cwd, source);
   const result = await run();
   verifyOutput(cwd, result);
-  assert.deepEqual(confirms, [{ id: "asset.credits", provider: "ark", operation: "video", referenceImageCount: 2 }]);
+  assert.deepEqual(confirms, [{ id: "asset.credits", provider: "ark", operation: "video", model: config.models.video }]);
   assert.deepEqual(calls.map(call => [String(call.url), call.method]), [
     [config.baseUrl + "/contents/generations/tasks", "POST"],
     [config.baseUrl + "/contents/generations/tasks/" + taskId, "GET"],

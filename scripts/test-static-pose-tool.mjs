@@ -246,18 +246,24 @@ test("the registered static_pose entry reads the active Pi credential and forbid
     }, undefined, undefined, ctx);
     await assert.rejects(call({ reference: params.playerRef }), /INVALID_STATIC_POSE_OPTIONS/);
     assert.equal(calls.length, 0);
-    const arkLocalization = { id: "asset.credits", provider: "ark", operation: "image", referenceImageCount: 2 };
+    const arkLocalization = { id: "asset.credits", provider: "ark", operation: "image", model: config.models.image };
     for (const [arkSupport, response, code] of [
-      [undefined, "cancelled", "ARK_GENERATION_CANCELLED_BY_PLAYER"],
+      [false, "unconfirmed", "ARK_GENERATION_NOT_CONFIRMED"],
       [true, "cancelled", "ARK_GENERATION_CANCELLED_BY_PLAYER"],
       [true, "unconfirmed", "ARK_GENERATION_NOT_CONFIRMED"],
     ]) {
-      ctx.ui.supportsArkCreditsConfirmation = arkSupport;
-      ctx.ui.supportsAssetCreditsConfirmation = true;
-      ctx.ui.confirmLocalizedResult = async (title, message, localization) => {
+      ctx.ui.supportedAssetCreditsProviders = arkSupport ? ["ark"] : undefined;
+      ctx.ui.confirm = async (title, message) => {
+        assert.equal(arkSupport, false);
         assert.equal(title, "Use Ark generation credits?");
         assert.match(message, /two reference images/);
-        assert.deepEqual(localization, arkSupport ? arkLocalization : undefined);
+        return false;
+      };
+      ctx.ui.confirmLocalizedResult = async (title, message, localization) => {
+        assert.equal(arkSupport, true);
+        assert.equal(title, "Use Ark generation credits?");
+        assert.match(message, /two reference images/);
+        assert.deepEqual(localization, arkLocalization);
         return response;
       };
       const denied = await call();
@@ -266,9 +272,9 @@ test("the registered static_pose entry reads the active Pi credential and forbid
       if (response === "cancelled") assert.match(denied.content[0].text, /player cancelled generation/i);
       assert.equal(calls.length, 0);
     }
-    let confirmedCount;
+    let confirmedModel;
     ctx.ui.confirmLocalizedResult = async (_title, _message, localization) => {
-      confirmedCount = localization.referenceImageCount;
+      confirmedModel = localization.model;
       return "confirmed";
     };
     const result = await call();
@@ -278,7 +284,7 @@ test("the registered static_pose entry reads the active Pi credential and forbid
     assert(result.content[0].text.includes(`source for check.\npath: ${result.details.path}`));
     assert.match(result.content[0].text, /preview: your_mods\/sample\/\.preview\/static-pose-pose\/preview\.png/);
     assert.equal(calls.length, 1);
-    assert.equal(confirmedCount, calls[0].body.image.length);
+    assert.equal(confirmedModel, calls[0].body.model);
     assert.equal(calls[0].body.model, config.models.image);
     assert.equal(calls[0].body.image[0], "data:image/png;base64," + ref.toString("base64"));
 
@@ -308,13 +314,13 @@ test("single battle frame: preserve the approved input and exact prompt in a one
     const input = { action: "generate", type: "single_battle_frame", clip: "mitigate_forward",
       modDir: params.modDir, name: "guard-v2", firstFrame, palette: params.palette, prompt };
     const call = (patch = {}) => tool.execute("single-frame", { ...input, ...patch }, undefined, undefined, ctx);
-    ctx.ui.supportsArkCreditsConfirmation = true;
+    ctx.ui.supportedAssetCreditsProviders = ["ark"];
     let consent = "cancelled";
     let confirmations = 0;
     ctx.ui.confirmLocalizedResult = async (_title, message, localization) => {
       confirmations++;
       assert.match(message, /one reference image/);
-      assert.deepEqual(localization, { id: "asset.credits", provider: "ark", operation: "image", referenceImageCount: 1 });
+      assert.deepEqual(localization, { id: "asset.credits", provider: "ark", operation: "image", model: config.models.image });
       return consent;
     };
     await assert.rejects(call({ clip: undefined }), /INVALID_BATTLE_FRAME_CLIP/);
