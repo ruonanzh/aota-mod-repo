@@ -1,5 +1,6 @@
 import { rmdirSync } from "node:fs";
 import { join } from "node:path";
+import { loadArkConfig } from "./ark-config-loader.ts";
 import { arkImageParameters, requestArkImage } from "./ark-image.ts";
 import { decodePng } from "./art-png.ts";
 import {
@@ -107,8 +108,7 @@ export async function runPaidArtJob<T extends GenerationReceipt, R>({
   try {
     if (signal?.aborted) return fail("CANCELLED");
     if (prepared) {
-      const { getArkConfig } = await import("./ark.ts");
-      const config = getArkConfig(pi);
+      const config = await loadArkConfig(pi);
       const settings = prepared.receipt(config.region);
       const [width, height] = prepared.canvas;
       // Keep every template coordinate integral while meeting Seedream's minimum pixel count.

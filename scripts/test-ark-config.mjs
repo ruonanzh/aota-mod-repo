@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -103,4 +103,47 @@ test("reads the active Pi agent directory by default and sees credential changes
   const plan = getArkConfig(pi);
   assert.equal(plan.billing, "agent-plan");
   assert.equal(plan.apiKey, "plan-cn");
+});
+
+const jitiFile = new URL("../../pi-desktop/node_modules/jiti/lib/jiti.mjs", import.meta.url);
+
+test("two cold concept requests reach independent confirmations through the Pi module loader", {
+  skip: !existsSync(jitiFile) && "Install the sibling pi-desktop dependencies for the Pi loader check.",
+}, async t => {
+  const { createJiti } = await import(jitiFile.href);
+  const cwd = dirname(credentials(t, {}));
+  const sdk = join(cwd, "fixture-sdk.ts");
+  writeFileSync(sdk, `await new Promise(resolve => setImmediate(resolve));
+export function readStoredCredential() { return { type: "api_key", key: "fixture-key" }; }
+`);
+  const jiti = createJiti(import.meta.url, {
+    moduleCache: false,
+    tryNative: false,
+    alias: { "@earendil-works/pi-coding-agent": sdk },
+  });
+  const { runConceptArtTool } = await jiti.import("../.pi/lib/concept-art-tool.ts");
+  const modDir = "your_mods/concurrent";
+  mkdirSync(join(cwd, modDir), { recursive: true });
+  const requests = [];
+  const ctx = {
+    cwd,
+    hasUI: true,
+    sessionManager: { getEntries: () => [{ type: "custom", customType: "mod", data: { modPath: modDir } }] },
+    ui: {
+      supportedAssetCreditsProviders: ["ark"],
+      confirmLocalizedResult: async (_title, _message, target) => {
+        requests.push(target);
+        return target.model === "doubao-seedream-5.5" ? "cancelled" : "unconfirmed";
+      },
+    },
+  };
+  const fetch = t.mock.method(globalThis, "fetch", () => assert.fail("A denied request must not reach Ark."));
+  const dialog = { title: "Fixture", message: "Fixture" };
+  const call = (name, region) => runConceptArtTool(source({ "ark-agent-plan": { region } }), ctx,
+    { modDir, name, prompt: "An ice-blue lantern." }, undefined, dialog);
+  const outcomes = await Promise.all([call("first", "cn"), call("second", "global")]);
+  assert.deepEqual(outcomes.map(result => result.code), ["ARK_GENERATION_CANCELLED_BY_PLAYER", "ARK_GENERATION_NOT_CONFIRMED"]);
+  assert.deepEqual(requests.map(target => target.model).sort(), ["dola-seedream-5.5", "doubao-seedream-5.5"]);
+  assert.equal(fetch.mock.callCount(), 0);
+  for (const name of ["first", "second"]) assert.equal(existsSync(join(cwd, modDir, ".preview/concept-art-" + name)), false);
 });

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { realpathSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
+import { loadArkConfig } from "./ark-config-loader.ts";
 import { arkImageParameters, requestArkImage } from "./ark-image.ts";
 import type { ArkConfig } from "./ark.ts";
 import { decodePng, encodePng, readPngSize, type PngImage } from "./art-png.ts";
@@ -156,10 +157,9 @@ async function generatePose(
 ): Promise<Outcome<{ raw: string; image: PngImage; receipt: string }>> {
   if (signal?.aborted) return fail("CANCELLED");
   const { workspace, job, prompt, palette, references, clip, firstFrameSha256 } = input;
-  const getConfig = dependencies.getConfig ?? (await import("./ark.ts")).getArkConfig;
   let config: Readonly<ArkConfig>;
   try {
-    config = getConfig(pi);
+    config = dependencies.getConfig ? dependencies.getConfig(pi) : await loadArkConfig(pi);
   } catch (error) {
     return fail(failureCode(error, "ARK_CONFIG_INVALID"));
   }

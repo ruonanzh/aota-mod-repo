@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { realpathSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { loadArkConfig } from "./ark-config-loader.ts";
 import type { ArkConfig } from "./ark.ts";
 import { decodePng, encodeApng, encodePng, readPngSize, type PngImage } from "./art-png.ts";
 import {
@@ -350,8 +351,7 @@ async function pollVideo(
 }
 
 async function configFor(pi: ArtSettingsSource, dependencies: Dependencies) {
-  const getConfig = dependencies.getConfig ?? (await import("./ark.ts")).getArkConfig;
-  return getConfig(pi);
+  return dependencies.getConfig ? dependencies.getConfig(pi) : loadArkConfig(pi);
 }
 
 export async function runBattleVideoTool(
