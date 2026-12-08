@@ -55,7 +55,7 @@ Replace every value in angle brackets before calling a tool. Use workspace-relat
 
 If the player explicitly approves a supplied PNG for both the portrait and symbol, use that exact file. Otherwise generate a concept from the player's description, reference image or both. Pass the chosen original ID as `styleRef`. The tool sends an enlarged original as image 1. If supplied, pass the workspace-relative path of the copied attachment as `playerRef`. The tool sends it as image 2.
 
-The tool sends `aspect_ratio: "3:4"` and `background: "opaque"`. Inspect solid forms and their shadows for unintended transparency before showing the concept.
+The tool requests a transparent 1152 × 1536 PNG from Ark. Inspect solid forms and their shadows for unintended transparency before showing the concept.
 
 **Subject prompt.** Describe the Zodiac's form, colors and defining features in English. Choose a view that shows its full silhouette.
 

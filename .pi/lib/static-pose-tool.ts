@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { realpathSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
+import { arkImageParameters, requestArkImage } from "./ark-image.ts";
 import type { ArkConfig } from "./ark.ts";
 import { decodePng, encodePng, readPngSize, type PngImage } from "./art-png.ts";
 import {
@@ -17,7 +18,6 @@ import {
 import { failureCode, type ArtJobFailure, type ConsentDialog } from "./paid-art-job.ts";
 import { blitNearest, newImage, padComparison, validateChromaKey } from "./static-art.ts";
 import { askAssetPermissionResult } from "./tripo.ts";
-import { readDownloadBody } from "./tripo-image.ts";
 
 export const STATIC_POSE_REFERENCE = "reference/animation-templates/bastion-idle-1200x1020.png";
 const palettePlaceholder = "<palette_colors>";
@@ -130,34 +130,6 @@ function buildPrompt(input: string | undefined, palette: readonly string[]) {
   return prompt.trim().replace(palettePlaceholder, palette.join(", "));
 }
 
-async function requestPose(
-  endpoint: string, apiKey: string, body: object, fetchImage: typeof fetch, signal?: AbortSignal,
-) {
-  const timeout = AbortSignal.timeout(180_000);
-  const response = await fetchImage(endpoint, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    redirect: "error",
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-  });
-  if (!response.ok) {
-    void response.body?.cancel().catch(() => {});
-    throw new Error("ARK_IMAGE_REQUEST_FAILED");
-  }
-  try {
-    const payload = JSON.parse((await readDownloadBody(response, 32 * 1024 * 1024, null)).toString("utf8"));
-    const images = payload?.data;
-    if (!Array.isArray(images) || images.length !== 1 || typeof images[0]?.b64_json !== "string") {
-      throw new Error("BAD_ARK_IMAGE");
-    }
-    const bytes = Buffer.from(images[0].b64_json, "base64");
-    return { bytes, image: decodePng(bytes) };
-  } catch {
-    throw new Error("BAD_ARK_IMAGE");
-  }
-}
-
 function fail(code: string, raw?: string): Failure {
   return { ok: false, code, raw };
 }
@@ -203,22 +175,13 @@ async function generatePose(
     if (consent === "cancelled") return fail("ARK_GENERATION_CANCELLED_BY_PLAYER");
     if (consent !== "confirmed") return fail("ARK_GENERATION_NOT_CONFIRMED");
     const endpoint = config.baseUrl + "/images/generations";
-    const generation = {
-      model: config.models.image,
-      prompt,
-      size: BATTLE_SOURCE_SIZE.join("x"),
-      output_format: "png",
-      response_format: "b64_json",
-      background: "opaque",
-      watermark: false,
-    };
+    const generation = arkImageParameters(config, prompt, BATTLE_SOURCE_SIZE, "opaque");
     writeReceipt(workspace, receipt, { ...generation, endpoint, region: config.region, billing: config.billing,
       clip, references: references.map(reference => reference.path), palette, firstFrameSha256 });
     submitted = true;
 
-    const response = await requestPose(
-      endpoint, config.apiKey, { ...generation, image: references.map(reference => imageUri(reference.bytes)) },
-      dependencies.fetch ?? fetch, signal,
+    const response = await requestArkImage(
+      endpoint, config.apiKey, generation, references.map(reference => imageUri(reference.bytes)), signal, dependencies.fetch,
     );
     publish(workspace, rawPath, response.bytes);
     return { ok: true, raw: portablePath(workspace, rawPath), image: response.image, receipt };

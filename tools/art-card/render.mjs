@@ -78,7 +78,7 @@ if (!raw) {
   const source = values.raw ?? result.source;
   if (!values.raw && (!source || basename(source) !== "raw.png")) {
     throw new Error(
-      "Use --raw to select the original Meshy PNG for a reprocessed image.",
+      "Use --raw to select the original generated PNG for a reprocessed image.",
     );
   }
   raw = readRequired(root, modFile(root, mod, source, ".png"));
@@ -165,7 +165,7 @@ const content = `<!doctype html><html lang="${zh ? "zh-CN" : "en"}"><meta charse
 .suggestions{margin:18px 0;padding:12px 16px;background:#392f1d;color:#fff2d4;border-left:4px solid #edbb59}.suggestions h2{color:#ffd881}.suggestions ol{margin:0;padding-left:1.6em}.suggestions li+li{margin-top:5px}
 </style>
 <h1>${escape(values.name)}</h1><p>${tr("游戏效果", "Gameplay effect")} · ${escape(values.effect)}</p>
-<div class="views"><section><h2>${tr("生成原图", "Generated source")}</h2><div class="large">${img(raw, rawWidth, Math.round((rawWidth * rawSize.height) / rawSize.width), "Meshy")}</div><p>${rawSize.width} × ${rawSize.height}</p></section>
+<div class="views"><section><h2>${tr("生成原图", "Generated source")}</h2><div class="large">${img(raw, rawWidth, Math.round((rawWidth * rawSize.height) / rawSize.width), "Generated source")}</div><p>${rawSize.width} × ${rawSize.height}</p></section>
 ${iconViews(asset, tr("成品", "Finished icon"))}${iconViews(original, tr("游戏原版 · ", "Original · ") + (zh ? ref.nameZh : ref.id))}</div>
 ${scrollComparison()}${zodiacMoveComparison()}${suggestionSection}<h2>${paletteTitle}</h2><div class="palette">${colors.map((c) => `<code><span class="chip" style="background:${c}"></span>${c.toUpperCase()}</code>`).join("")}</div></html>`;
 const output = join(

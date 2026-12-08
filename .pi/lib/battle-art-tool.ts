@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import {
-  ART_REPOSITORY, checkedPath, findBoundMod, getPalette, imageUri, invalidPath, jobPath,
+  ART_REPOSITORY, checkedPath, findBoundMod, getPalette, invalidPath, jobPath,
   MAX_METADATA_BYTES, modFile, portablePath, PLAYER_REFERENCE_FILES, readPlayerReference, publish, readChecked,
   readRequired, reserveJob, type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
@@ -220,8 +220,8 @@ function getRecipe(workspace: string, mod: string, params: BattleArtParams, page
   return { ...revision(page.catalog, page.templateId), page: page.pageIndex, palette, chromaKey, releaseRegisterFrame };
 }
 
-function readBattleReceipt(workspace: string, job: string): BattleReceipt | undefined {
-  const stored = readGenerationReceipt(workspace, job) as BattleReceipt | undefined;
+function readBattleReceipt(workspace: string, job: string, allowArk = false): BattleReceipt | undefined {
+  const stored = readGenerationReceipt(workspace, job, allowArk) as BattleReceipt | undefined;
   if (!stored) return undefined;
   if (stored.type !== "battle" || typeof stored.template !== "string" || !Number.isSafeInteger(stored.page) ||
     stored.aspectRatio !== "3:2" || stored.background !== "opaque" || !Array.isArray(stored.palette) ||
@@ -238,23 +238,13 @@ async function prepareGeneration(workspace: string, mod: string, params: BattleA
   const modern = battleTemplateFormat(page.templateId) === "4x4";
   if (modern && !identity) throw new Error("BATTLE_CONCEPT_REQUIRED: Pass the approved champion concept in playerRef.");
   const marked = recipe.releaseRegisterFrame === undefined ? page.png : markBattleReleaseFrame(page, recipe.releaseRegisterFrame);
-  const files = [
-    { name: "template.png", bytes: marked },
-    { name: "palette.txt", bytes: Buffer.from(recipe.palette.join("\n") + "\n") },
-  ];
-  const uploads = [marked];
-  if (modern) {
-    const swatch = createPaletteSwatch(recipe.palette);
-    files.push({ name: "palette.png", bytes: swatch });
-    uploads.push(swatch);
-  }
-  if (identity) {
-    files.push(identity);
-    uploads.push(identity.bytes);
-  }
+  const references = [{ name: "template.png", bytes: marked }];
+  if (modern) references.push({ name: "palette.png", bytes: createPaletteSwatch(recipe.palette) });
+  if (identity) references.push(identity);
+  const localFiles = [{ name: "palette.txt", bytes: Buffer.from(recipe.palette.join("\n") + "\n") }];
   const prompt = params.prompt;
   return {
-    files, uploads: uploads.map(imageUri),
+    localFiles, references, canvas: page.catalog.layout.sheet,
     receipt: (region) => ({ ...recipe, type: "battle", version: 1, region, prompt, aspectRatio: "3:2", background: "opaque" }),
   };
 }
@@ -281,7 +271,8 @@ async function finishPage(
   publish(workspace, join(job, "preview.png"), previewBytes);
   publish(workspace, join(job, RESULT), json({ ...pageRecord, source, sourceSize, taskId, mapping, check }));
   if (action === "generate") {
-    names.push("raw.png", "task.json", "task-id.txt", "template.png", "palette.txt");
+    names.push("raw.png", "template.png", "palette.txt");
+    names.push(...["request.json", "task.json", "task-id.txt"].filter(name => checkedPath(workspace, join(job, name), "file")));
     if (modern) names.push("palette.png");
     names.push(...PLAYER_REFERENCE_FILES.filter(name => checkedPath(workspace, join(job, name), "file")));
   }
@@ -332,7 +323,7 @@ async function processLocal(
   const sourcePath = modFile(workspace, mod, params.source, ".png");
   const input = readRequired(workspace, sourcePath);
   const originalJob = dirname(sourcePath);
-  const saved = basename(sourcePath) === "raw.png" && isBattleJob(mod, originalJob) ? readBattleReceipt(workspace, originalJob) : undefined;
+  const saved = basename(sourcePath) === "raw.png" && isBattleJob(mod, originalJob) ? readBattleReceipt(workspace, originalJob, true) : undefined;
   const catalog = catalogFor(catalogs, params.template ?? saved?.template);
   if (saved) {
     checkRevision(catalog, saved);

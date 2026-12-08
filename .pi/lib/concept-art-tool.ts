@@ -1,7 +1,7 @@
 import { realpathSync } from "node:fs";
 import { join } from "node:path";
 import {
-  ART_REPOSITORY, findBoundMod, imageUri, jobPath, MAX_METADATA_BYTES, MAX_REFERENCE_BYTES, readPlayerReference, readChecked,
+  ART_REPOSITORY, findBoundMod, jobPath, MAX_METADATA_BYTES, MAX_REFERENCE_BYTES, readPlayerReference, readChecked,
   type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
 import {
@@ -60,9 +60,9 @@ export async function runConceptArtTool(
       const guide = readPlayerReference(workspace, mod, playerRef);
       if (guide) files.push(guide);
       return {
-        uploads: files.map(file => imageUri(file.bytes)),
-        files,
-        receipt: region => ({ type, version: 1, region, prompt, styleRef, aspectRatio: "3:4", background: "opaque" }),
+        canvas: getStaticSpec("champion_portrait").canvas,
+        references: files,
+        receipt: region => ({ type, version: 1, region, prompt, styleRef, aspectRatio: "3:4", background: "transparent" }),
       };
     },
     restore: () => {

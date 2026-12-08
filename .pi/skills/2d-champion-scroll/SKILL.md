@@ -42,7 +42,7 @@ If the player requests a complete new champion pool without a count, start the p
 
 ## Set the icon specification
 
-Each generation uses `aspect_ratio: "1:1"` and `background: "opaque"`. Use workspace-relative paths in the bound mod.
+The tool requests a transparent 1024 × 1024 PNG from Ark. Use workspace-relative paths in the bound mod.
 
 | Deliverable | Specification |
 | --- | --- |
@@ -61,7 +61,7 @@ Read the approved concept locally and use the champion’s approved `palette.gpl
 
 Call `generate_2d_asset` with `action=refs` and `type=scroll`. Select a reference marked `champion`, including conditional champion Scrolls. Choose it by visual shape, materials or effect. For the approved concept and palette, see the [champion portrait skill](../2d-champion-portrait/SKILL.md).
 
-| Meshy input | Tool parameter | Purpose |
+| Ark input | Tool parameter | Purpose |
 | --- | --- | --- |
 | Image 1 | `reference` | Original Scroll from the same slot. The tool enlarges its 48 × 48 PNG by 21× using nearest-neighbor sampling. |
 | Image 2 | `palette` | Approved champion's `palette.gpl`. The tool builds a swatch from it. |
@@ -103,7 +103,7 @@ See [five example subjects](scroll-examples.md). Each uses the same fixed prompt
 
 Call `generate_2d_asset` with `action=refs` and `type=scroll`. Select an original marked `common` whose shape or effect suits the player’s request. Examples available in the game are Heroes' Test (`SPELL_CHALLENGE_1`), Dark Bargain (`SPELL_CHALLENGE_2`) and Sacrifice (`SPELL_SACRIFICE_1`).
 
-| Meshy input | Source |
+| Ark input | Source |
 | --- | --- |
 | Image 1 | The selected common Scroll. The tool enlarges its 48 × 48 icon by 21× with nearest-neighbor sampling. |
 | Image 2 | The game’s Scroll button clip mask on the same 1024 × 1024 canvas. |
@@ -141,7 +141,7 @@ Match image 1’s pixel scale and shading. Use a few large shapes, broad shadows
 
 ## Process and check either Scroll
 
-Keep `raw` for the original Meshy result. After the player approves a correction, work on a copy of the raw PNG. Call `action=process` with that copy as `source`, the same `type` and `reference`, and a fresh `name`. Pass the approved palette for a champion Scroll. Omit it for a common Scroll. Use the crop recorded under `mapping` in `result.json` if the edit kept the same framing. Run this check on the first output and on any revised PNG before delivery.
+Keep `raw` for the original generated PNG. After the player approves a correction, work on a copy of the raw PNG. Call `action=process` with that copy as `source`, the same `type` and `reference`, and a fresh `name`. Pass the approved palette for a champion Scroll. Omit it for a common Scroll. Use the crop recorded under `mapping` in `result.json` if the edit kept the same framing. Run this check on the first output and on any revised PNG before delivery.
 
 Example champion check call. Use the finished PNG and the approved champion palette.
 
@@ -184,8 +184,8 @@ Example design card command. Use the requested Scroll name and effect.
 node tools/art-card/render.mjs --job "<preview_directory>" --name "<scroll_name>" --effect "<scroll_effect>" --lang "<card_language>"
 ```
 
-If you processed an edited copy of the raw image, add `--raw "<original_meshy_png>"`.
+If you processed an edited copy of the raw image, add `--raw "<original_generated_png>"`.
 
-Open `design-card.modpage.html`. Check that the card shows the raw Meshy image, the selected original and the finished 48 × 48 PNG. Compare the new and original icons on the same 54 × 54 game Scroll base at native size and integer zoom. Check the clipping count. The champion card shows the approved palette. The common card shows the colors used in the finished PNG. Include any change you recommend in chat in the suggestions list on this version’s card.
+Open `design-card.modpage.html`. Check that the card shows the raw PNG, the selected original and the finished 48 × 48 PNG. Compare the new and original icons on the same 54 × 54 game Scroll base at native size and integer zoom. Check the clipping count. The champion card shows the approved palette. The common card shows the colors used in the finished PNG. Include any change you recommend in chat in the suggestions list on this version’s card.
 
 If the player requests integration, bind the checked PNG to `GameSpell.icon_48x48`. Follow [package and bind a PNG](../2d-art/SKILL.md#package-and-bind-a-png). Run `validate_mod` and the isolated game test. Check the intended Scroll button or reward card, its level badge and an unaffected Scroll. Confirm a shared icon loads for each intended variant.

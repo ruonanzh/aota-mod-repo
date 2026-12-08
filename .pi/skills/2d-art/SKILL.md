@@ -25,7 +25,7 @@ For effects, follow [Create Move effects](#create-move-effects).
 
 1. To list original references for a static icon or portrait, use `generate_2d_asset` with `action=refs` and that slot type.
 2. Choose a same-slot original for composition and pixel grain. Use the player's palette or the approved character palette.
-3. Give Meshy a short English prompt. Identify the style reference, palette swatch and any character reference by their input order.
+3. Send a short English prompt to Ark. Identify the style reference, palette swatch and any character reference by their input order.
 4. Specify the reference canvas, pixel block size and margins returned for the slot.
 5. Call `action=generate` with the bound mod directory, a new preview name, slot type, prompt and palette.
 6. Open the raw PNG and the finished asset. Compare the result against the original at native size.

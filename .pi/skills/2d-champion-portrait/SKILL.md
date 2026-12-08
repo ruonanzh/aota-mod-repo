@@ -45,7 +45,7 @@ If the player names a supplied PNG as the approved concept for the portrait and 
 
 ### Original champion portrait style index
 
-Each link opens the actual Meshy style reference for that champion in game build 27106769. Each original 172 × 212 portrait uses 6× nearest-neighbor enlargement to reach 1032 × 1272. The enlarged portrait starts at (60, 132) on a transparent 1152 × 1536 canvas. Pass the linked champion ID as `styleRef`. The tool sends that PNG as image 1. Copy the original chat attachment to `your_mods/<mod_directory_name>/.preview/<player_reference_image>`. Keep its original format. Pass the workspace-relative path to the copy as `playerRef`. The tool sends the player reference as image 2.
+Each link opens the style reference for that champion in game build 27106769. Each original 172 × 212 portrait uses 6× nearest-neighbor enlargement to reach 1032 × 1272. The enlarged portrait starts at (60, 132) on a transparent 1152 × 1536 canvas. Pass the linked champion ID as `styleRef`. The tool sends that PNG as image 1. Copy the original chat attachment to `your_mods/<mod_directory_name>/.preview/<player_reference_image>`. Keep its original format. Pass the workspace-relative path to the copy as `playerRef`. The tool sends the player reference as image 2.
 
 | Style ID and enlarged PNG | Original colors, pixel clusters and shading |
 | --- | --- |
@@ -76,7 +76,7 @@ Keep the subject's colors from image 2 except where the description specifies a 
 Draw a waist-up game pixel-art portrait. Match the pixel scale of image 1. Group light and shadow into a few broad, connected shapes. Use small highlights sparingly. Use the character design and colors described above. Turn the face and torso three-quarters toward screen right. Keep the head and signature equipment inside the portrait area. Paint the champion’s solid forms with opaque colors, including their shadows.
 ```
 
-The tool sends `aspect_ratio: "3:4"` and `background: "opaque"`. Inspect the returned dimensions, transparent space and right-facing three-quarter pose. Use the light and dark background check below before presenting the concept for approval.
+The tool requests a transparent 1152 × 1536 PNG from Ark. Inspect the returned dimensions, transparent space and right-facing three-quarter pose. Use the light and dark background check below before presenting the concept for approval.
 
 **Example call — description only.** Replace the sample subject with the player’s description. Set `styleRef` to the ID you select from the original portrait index.
 
@@ -117,7 +117,7 @@ This step applies to concepts from text, a player reference image, or both. A pl
 
 ### Revise or regenerate the concept
 
-If the player wants to keep the design and change specific details, use the current concept PNG as `playerRef`. Keep the same `styleRef` unless the player requests a different style. In the prompt, identify image 2 as the current concept and specify what to change and what to retain. The tool sends both images to Meshy for a new image-to-image task.
+If the player wants to keep the design and change specific details, use the current concept PNG as `playerRef`. Keep the same `styleRef` unless the player requests a different style. In the prompt, identify image 2 as the current concept and specify what to change and what to retain. The tool sends both images to Ark for a new concept.
 
 For a fresh interpretation, use the original inputs and the updated brief. For text only, pass the updated prompt and `styleRef`. For a player image, use the original attachment copy as `playerRef` and add the player's changes to the prompt. Choose a different `styleRef` if the requested style changes.
 

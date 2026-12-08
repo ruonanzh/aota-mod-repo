@@ -37,11 +37,10 @@ export function getStaticSpec(type: StaticArtType, size: ArtSize = slots[type].s
   }
   const portrait = type.endsWith("_portrait");
   const canvas: ArtSize = portrait ? [1152, 1536] : [1024, 1024];
-  const opaqueGeneration = slot.alpha === "opaque" || type === "champion_move" || type === "scroll" || type === "zodiac_move";
   return {
     size, canvas,
     aspectRatio: portrait ? "3:4" as const : "1:1" as const,
-    background: opaqueGeneration ? "opaque" as const : "transparent" as const,
+    background: slot.alpha === "opaque" ? "opaque" as const : "transparent" as const,
     needsStyleReference: slot.needsStyleReference,
     alpha: slot.alpha,
   };

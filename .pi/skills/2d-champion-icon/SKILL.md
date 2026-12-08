@@ -42,7 +42,7 @@ Start from the approved champion concept and its palette.
 
 Call `generate_2d_asset` with `action=refs` and `type=champion_move`. Choose an original Move that shows a similar action at icon size.
 
-| Meshy input | Tool parameter | Purpose |
+| Ark input | Tool parameter | Purpose |
 | --- | --- | --- |
 | Image 1 | `reference` | The selected original Move ID. Match its framing, pixel scale and shading. |
 | Image 2 | `palette` | The approved champion's `palette.gpl`. The tool builds a color swatch from it. |
@@ -62,7 +62,7 @@ Example only. Replace this subject with the player’s champion and action.
 Draw a game pixel-art icon for Force of Will. Show the champion from image 3 raising his lighthouse shield with resolve.
 ```
 
-The tool sends `aspect_ratio: "1:1"` and `background: "opaque"`. The finished Move icon uses a transparent 48 × 48 canvas.
+The tool requests a transparent 1024 × 1024 PNG from Ark. The finished Move icon uses a transparent 48 × 48 canvas.
 
 ### Generate and check one Move
 
@@ -95,7 +95,7 @@ Inspect the raw PNG and the finished icon on light and dark backgrounds. At nati
 
 ### Deliver the design card
 
-Show the raw Meshy image, finished icon and original Move side by side. Include nearest-neighbor enlargements and native-size views of both icons. Label the card with the in-game Move name, its gameplay effect and the champion's palette. Deliver the finished PNG with the card.
+Show the raw PNG, finished icon and original Move side by side. Include nearest-neighbor enlargements and native-size views of both icons. Label the card with the in-game Move name, its gameplay effect and the champion's palette. Deliver the finished PNG with the card.
 
 ### Bind and check the Move icon
 
@@ -124,7 +124,7 @@ Use the approved champion’s `palette.gpl` for new art. Add light effects only 
 
 The pair category describes team eligibility through `pair_champion_job`. A symbol or equipment detail can represent the partner’s contribution on its own.
 
-| Meshy input | Tool parameter | Purpose |
+| Ark input | Tool parameter | Purpose |
 | --- | --- | --- |
 | Image 1 | `reference` | The original Upgrade ID from `refs`. Match its composition, pixel scale and shading. |
 | Image 2 | `palette` | The approved champion's `palette.gpl`, which the tool sends as a swatch. |
@@ -147,7 +147,7 @@ Example subjects only. Replace the subject with the player’s Upgrade.
 Match the pixel scale of image 1. Use image 2’s palette. Use a few large shapes, broad shadows and sparse highlights. Fill the square with opaque color, including all four corners.
 ```
 
-The tool sends `aspect_ratio: "1:1"` and `background: "opaque"`. The style input uses a 1024 × 1024 guide. Each original pixel becomes a 42 × 42 block in the centered 1008 × 1008 region. The finished icon is the opaque 24 × 24 square.
+The tool requests an opaque 1024 × 1024 PNG from Ark. The style input uses a 1024 × 1024 guide. Each original pixel becomes a 42 × 42 block in the centered 1008 × 1008 region. The finished icon is the opaque 24 × 24 square.
 
 See the [19 worked subjects](upgrade-examples.md) for one complete champion set. Replace each example with the player's subject.
 
@@ -191,7 +191,7 @@ For an integrated mod, follow [Package and bind a PNG](../2d-art/SKILL.md#packag
 
 Before delivery, check the final icon and card against the player's requested Upgrade name, effect and design.
 
-Run this command from the workspace root. Pass the preview directory that contains the finished `asset.png`. Use the new preview directory if you reprocessed the raw image. For a manually edited source, add `--raw "<original_meshy_png>"`. Use a provisional name or state that the gameplay effect is pending if the player has yet to provide either.
+Run this command from the workspace root. Pass the preview directory that contains the finished `asset.png`. Use the new preview directory if you reprocessed the raw image. For a manually edited source, add `--raw "<original_generated_png>"`. Use a provisional name or state that the gameplay effect is pending if the player has yet to provide either.
 
 Example design card command. Use the requested Upgrade name and effect.
 
@@ -199,4 +199,4 @@ Example design card command. Use the requested Upgrade name and effect.
 node tools/art-card/render.mjs --job "your_mods/<mod_directory_name>/.preview/static-art-<upgrade_preview_name>" --name "<in_game_upgrade_name>" --effect "<gameplay_effect>"
 ```
 
-Open `design-card.modpage.html` and check the raw Meshy image, finished icon and original icon. Check the native-size views, nearest-neighbor enlargements, name, effect and palette. Include any change you recommend in chat in the suggestions list on this version’s card.
+Open `design-card.modpage.html` and check the raw PNG, finished icon and original icon. Check the native-size views, nearest-neighbor enlargements, name, effect and palette. Include any change you recommend in chat in the suggestions list on this version’s card.

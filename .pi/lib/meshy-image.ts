@@ -6,11 +6,8 @@ const API_TIMEOUT_MS = 30_000;
 const DOWNLOAD_TIMEOUT_MS = 120_000;
 const TASK_TIMEOUT_MS = 15 * 60_000;
 const POLL_MS = 5_000;
-const MAX_REFERENCE_BYTES = 20_000_000;
 const MAX_IMAGE_REDIRECTS = 5;
 
-const IMAGE_MODEL = "gpt-image-2-6-sunburst";
-const ASPECT_RATIOS = new Set(["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3"]);
 const FAILED_STATUSES = new Set(["FAILED", "CANCELED", "CANCELLED", "EXPIRED"]);
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
@@ -28,11 +25,7 @@ export class MeshyImageError extends Error {
 interface RequestOptions {
   baseUrl: string;
   apiKey: string;
-  prompt?: string;
-  refs?: readonly string[];
-  aspectRatio?: string;
-  background?: "transparent" | "opaque";
-  taskId?: string;
+  taskId: string;
   signal?: AbortSignal;
   recordTask: (id: string) => Promise<void>;
   fetchImpl?: typeof fetch;
@@ -51,46 +44,6 @@ function parseUrl(value: string, base?: string): URL | undefined {
   } catch {
     return undefined;
   }
-}
-
-function taskIdFromLocation(value: string | null, baseUrl: string): string | undefined {
-  if (!value) return undefined;
-  const base = new URL(baseUrl);
-  const location = parseUrl(value, baseUrl + "/");
-  if (!location || location.origin !== base.origin || location.search || location.hash) return undefined;
-  const prefix = base.pathname + "/tasks/";
-  if (!location.pathname.startsWith(prefix)) return undefined;
-  const id = location.pathname.slice(prefix.length);
-  if (validMeshyTaskId(id)) return id;
-}
-
-function validReference(value: string): boolean {
-  if (value.startsWith("data:")) {
-    const separator = value.indexOf(",");
-    const mediaType = value.slice(0, separator);
-    const body = value.slice(separator + 1);
-    return /^data:image\/(?:png|jpe?g|webp);base64$/.test(mediaType)
-      && body.length % 4 === 0
-      && Buffer.byteLength(body, "base64") <= MAX_REFERENCE_BYTES
-      && /^[A-Za-z0-9+/]+={0,2}$/.test(body);
-  }
-  return parseUrl(value)?.protocol === "https:";
-}
-
-function submissionBody(options: RequestOptions) {
-  const { prompt, refs = [], aspectRatio = "1:1", background = "transparent" } = options;
-  if (!prompt?.trim()) throw new MeshyImageError("INVALID_ARGS", "A nonempty image prompt is required.");
-  if (!ASPECT_RATIOS.has(aspectRatio) || (background !== "opaque" && background !== "transparent"))
-    throw new MeshyImageError("INVALID_ARGS", "Invalid Meshy image aspect ratio or background.");
-  if (refs.length > 5 || refs.some((ref) => !validReference(ref)))
-    throw new MeshyImageError("INVALID_ARGS", "Use up to five HTTPS or base64 image references within the Meshy size limit.");
-  return {
-    prompt,
-    ai_model: IMAGE_MODEL,
-    aspect_ratio: aspectRatio,
-    background,
-    ...(refs.length ? { reference_image_urls: refs } : {}),
-  };
 }
 
 async function request<T>(
@@ -144,11 +97,9 @@ function api(options: RequestOptions) {
     path: string,
     signal: AbortSignal | undefined,
     read: (response: Response) => Promise<T>,
-    body?: ReturnType<typeof submissionBody>,
   ) => request(fetchImpl, baseUrl + path, {
-    method: body === undefined ? "GET" : "POST",
+    method: "GET",
     headers: new Headers({ Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }),
-    body: body === undefined ? undefined : JSON.stringify(body),
     redirect: "error",
     signal: timedSignal(signal, API_TIMEOUT_MS),
   }, options.signal, (response) => {
@@ -164,13 +115,12 @@ function api(options: RequestOptions) {
 async function waitForTask(
   callApi: ReturnType<typeof api>,
   id: string,
-  initialWait: number,
   pollMs: number,
   signal?: AbortSignal,
 ): Promise<string> {
   const deadline = AbortSignal.timeout(TASK_TIMEOUT_MS);
   const pollSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
-  let waitMs = initialWait;
+  let waitMs = 0;
   try {
     for (;;) {
       pollSignal.throwIfAborted();
@@ -238,25 +188,9 @@ async function downloadImage(url: string, id: string, options: RequestOptions): 
 export async function requestMeshyImage(options: RequestOptions): Promise<Buffer> {
   if (!(Object.values(MESHY_BASE_URLS) as readonly string[]).includes(options.baseUrl))
     throw new MeshyImageError("MESHY_CONFIG_INVALID", "Invalid Meshy API site.");
-  const { signal, recordTask, pollMs = POLL_MS } = options;
-  const callApi = api(options);
-  let id = options.taskId;
-  let initialWait = 0;
-  if (id === undefined) {
-    const body = submissionBody(options);
-    const created = await callApi(options.refs?.length ? "/image-to-image" : "/text-to-image", signal, async (response) => {
-      // The accepted Location can be saved even if cancellation interrupts the body.
-      const locationId = taskIdFromLocation(response.headers.get("Location"), options.baseUrl);
-      if (locationId) stopReading(response);
-      const id = locationId ?? (await readJson(response)).id;
-      if (!validMeshyTaskId(id)) throw new MeshyImageError("NO_TASK_ID", "Meshy returned no valid task ID.");
-      return { id, initialWait: retryAfter(response, pollMs) };
-    }, body);
-    id = created.id;
-    initialWait = created.initialWait;
-  }
-  if (!validMeshyTaskId(id)) throw new MeshyImageError("INVALID_TASK_ID", "Invalid Meshy task ID.");
-  await recordTask(id);
-  const url = await waitForTask(callApi, id, initialWait, pollMs, signal);
-  return downloadImage(url, id, options);
+  const { signal, taskId, recordTask, pollMs = POLL_MS } = options;
+  if (!validMeshyTaskId(taskId)) throw new MeshyImageError("INVALID_TASK_ID", "Invalid Meshy task ID.");
+  await recordTask(taskId);
+  const url = await waitForTask(api(options), taskId, pollMs, signal);
+  return downloadImage(url, taskId, options);
 }

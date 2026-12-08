@@ -14,8 +14,8 @@ import {
 
 const actions = ["refs", "generate", "process", "check", "assemble"] as const;
 const consentDialog = {
-  title: "Use Meshy API credits?",
-  message: "Generate this image with Meshy? This sends the prompt and reference images to the selected Meshy site and may use Meshy credits.",
+  title: "Use Ark generation credits?",
+  message: "Generate one image with Ark? This sends the prompt and any reference images to the selected Ark site and may incur a charge.",
 };
 
 const staticPoseDialog = {
@@ -41,7 +41,7 @@ function renderVideo(result: BattleVideoResult): string {
     if (value !== undefined) lines.push(`${key}: ${typeof value === "string" ? value : JSON.stringify(value)}`);
   }
   if (!result.ok) {
-    if (["ARK_GENERATION_CANCELLED_BY_PLAYER", "ARK_GENERATION_NOT_CONFIRMED"].includes(result.code)) return renderPoseFailure(lines, result);
+    if (isArkConsentFailure(result.code)) return renderPoseFailure(lines, result);
     lines.push(result.code === "VIDEO_DECODER_REQUIRED"
       ? "NEXT: Make ffmpeg and ffprobe available to Pi Desktop and retry."
       : "NEXT: Review the saved job and the reported error before submitting another task.");
@@ -96,6 +96,10 @@ function renderSingleBattleFrame(result: SingleBattleFrameResult): string {
   return lines.join("\n");
 }
 
+function isArkConsentFailure(code: string | undefined): code is "ARK_GENERATION_CANCELLED_BY_PLAYER" | "ARK_GENERATION_NOT_CONFIRMED" {
+  return code === "ARK_GENERATION_CANCELLED_BY_PLAYER" || code === "ARK_GENERATION_NOT_CONFIRMED";
+}
+
 function renderPoseFailure(lines: string[], result: { code: string; raw?: string }): string {
   if (result.raw) lines.push(`raw: ${result.raw}`);
   let nextStep: string;
@@ -141,12 +145,15 @@ function next(code: string, taskId?: string) {
   switch (code) {
     case "BATTLE_CONCEPT_REQUIRED":
       return "Pass the approved champion concept as playerRef.";
+    case "ARK_KEY_REQUIRED":
+    case "ARK_CONFIG_INVALID":
+      return "Check the Ark site and API key in app settings.";
+    case "ARK_IMAGE_SIZE_MISMATCH":
+      return "Inspect the saved PNG and its dimensions before requesting another version.";
     case "MESHY_KEY_REQUIRED":
     case "MESHY_CONFIG_INVALID":
     case "TASK_REGION_MISMATCH":
       return "Configure Meshy for the selected site in app settings.";
-    case "CREDIT_DECLINED":
-      return "Tell the player what happened. Wait for the player to request another generation.";
     case "OUTPUT_EXISTS":
     case "OUTPUT_CONFLICT":
       return "Choose a new preview name.";
@@ -202,6 +209,7 @@ function render(result: StaticArtResult | Awaited<ReturnType<typeof runConceptAr
     }
     if ("rawReference" in result && result.rawReference) lines.push(`grain: ${JSON.stringify(result.rawReference)}`);
   }
+  if (isArkConsentFailure(code)) return renderPoseFailure(lines, { code });
   if (code) {
     const instruction = next(code, "taskId" in result ? result.taskId : undefined);
     lines.push(`NEXT: ${instruction}`);
@@ -227,7 +235,8 @@ function renderBattle(result: BattleArtResult): string {
       lines.push(`clip: ${name} | frames=${clip.frames.length} fps=${clip.fps} loop=${clip.loop} seconds=${Number(seconds.toFixed(6))}`);
     }
   }
-  const fields = code === "CREDIT_DECLINED" ? ["reason"] as const : [
+  if (isArkConsentFailure(code)) return renderPoseFailure(lines, { code });
+  const fields = [
     "template", "page", "frameSize", "groundOrigin", "reference", "references", "requiredPages", "clips",
     "clipDetails", "role", "attackStyle", "motion", "releaseRegisterFrame", "slots", "path", "metadata", "manifest", "loader", "raw", "sourceSize", "preview", "designCard",
     "reason", "taskId", "missingPages", "check",
@@ -251,7 +260,7 @@ export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Generate concepts, static artwork, static battle poses, single battle frames and battle pages. For static_pose, use generate or check. The tool automatically sends the 1200x1020 Bastion idle reference as image 1 and the approved concept from playerRef as image 2. Include <palette_colors> once in the prompt for substitution from palette. For static_pose, raw identifies the 1200x1020 PNG before unfake. Once the player approves that version, use it as the approved starting frame. The tool keeps the full canvas and returns the 80x68 unfake result in path. Use path as source for check with the approved palette. The preview field contains the game-size comparison. For single_battle_frame, select a game clip and generate one frame with Ark. The tool sends firstFrame as the only image reference and sends prompt as supplied. The palette applies to local processing. The tool keys out magenta across the full 1200x1020 canvas. On success, raw is the full-resolution action PNG and path is the 80x68 unfake result. The preview shows the action and starting frame at the same scale and ground origin. Use process to process an existing 1200x1020 action PNG without an Ark request. Use check with the 80x68 PNG as source to check size, alpha and palette. For battle_video, generate one idle_forward, release_forward or cast_forward clip with Ark. Send the approved 1200x1020 starting frame as both first_frame and last_frame. The tool saves the source video, eight 80x68 frames, a 640x68 atlas and an animated preview. Use process with a source MP4 for offline extraction. Use check with the saved job name to resume a submitted task. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. List references, resume Meshy tasks, process or check assets, and assemble clips and previews.",
+    description: "Use Ark to generate concepts, static artwork, static battle poses, single battle frames and battle pages. For static_pose, use generate or check. The tool automatically sends the 1200x1020 Bastion idle reference as image 1 and the approved concept from playerRef as image 2. Include <palette_colors> once in the prompt for substitution from palette. For static_pose, raw identifies the 1200x1020 PNG before unfake. Once the player approves that version, use it as the approved starting frame. The tool keeps the full canvas and returns the 80x68 unfake result in path. Use path as source for check with the approved palette. The preview field contains the game-size comparison. For single_battle_frame, select a game clip and generate one frame with Ark. The tool sends firstFrame as the only image reference and sends prompt as supplied. The palette applies to local processing. The tool keys out magenta across the full 1200x1020 canvas. On success, raw is the full-resolution action PNG and path is the 80x68 unfake result. The preview shows the action and starting frame at the same scale and ground origin. Use process to process an existing 1200x1020 action PNG without an Ark request. Use check with the 80x68 PNG as source to check size, alpha and palette. For battle_video, generate one idle_forward, release_forward or cast_forward clip with Ark. Send the approved 1200x1020 starting frame as both first_frame and last_frame. The tool saves the source video, eight 80x68 frames, a 640x68 atlas and an animated preview. Use process with a source MP4 for offline extraction. Use check with the saved job name to resume a submitted task. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. Ark image generation returns a PNG in the same call. Use taskId only to retrieve a previously submitted Meshy task with its original preview name. List references, process or check assets, and assemble clips and previews.",
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
       type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("static_pose"), Type.Literal("single_battle_frame"), Type.Literal("battle_video"), Type.Literal("concept"), Type.Literal("zodiac_concept")]),
@@ -268,7 +277,7 @@ export default function artTool(pi: ExtensionAPI) {
       palette: Type.Optional(Type.Union([Type.String(), Type.Array(Type.String())], { description: "For static poses, single battle frames, battle videos and champion Scrolls, pass the approved champion palette. For common Scrolls, omit palette." })),
       source: Type.Optional(Type.String()),
       styleRef: Type.Optional(Type.String({ description: "For a champion concept, use the original champion ID. For a Zodiac concept, use the original ID from zodiac_portrait references." })),
-      playerRef: Type.Optional(Type.String({ description: "Workspace-relative path to a JPG, JPEG, PNG or WebP player reference. Each image sent to Meshy must be at most 20 MB, at least 32 pixels wide and at least 32 pixels high. Copy chat attachments into the .preview/ directory of the bound mod first. For a static pose, pass the approved champion concept here. Omit playerRef for Upgrades, Scrolls and Zodiac Moves." })),
+      playerRef: Type.Optional(Type.String({ description: "Workspace-relative path to a JPG, JPEG, PNG or WebP player reference. The file must be at most 20 MB. Its width and height must each be at least 32 pixels. Copy chat attachments into the .preview/ directory of the bound mod first. For a static pose, pass the approved champion concept here. Omit playerRef for Upgrades, Scrolls and Zodiac Moves." })),
       reference: Type.Optional(Type.String({ description: "For Scrolls, choose an original from the same pool. The reference selects the champion or common workflow." })),
       taskId: Type.Optional(Type.String()),
       size: Type.Optional(Type.Array(Type.Integer({ minimum: 1 }), { minItems: 2, maxItems: 2 })),

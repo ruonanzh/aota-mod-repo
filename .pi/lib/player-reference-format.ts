@@ -1,4 +1,4 @@
-// Read image headers without decoding or re-encoding the bytes sent to Meshy.
+// Read image headers without decoding or re-encoding the original image bytes.
 export function referenceFormat(bytes: Buffer): "png" | "jpeg" | "webp" {
   if (bytes.length >= 8 && bytes.readUInt32BE(0) === 0x89504e47 && bytes.readUInt32BE(4) === 0x0d0a1a0a) return "png";
   if (bytes.length >= 4 && bytes.readUInt16BE(0) === 0xffd8 && bytes[2] === 0xff) return "jpeg";

@@ -50,7 +50,7 @@ Replace every value in angle brackets before calling a tool. Use workspace-relat
 | [Cluster Bomb](../../../reference/art-samples/zodiac-move/skill_cluster_bomb.png) | `SKILL_CLUSTER_BOMB` |
 | [Earthshaker](../../../reference/art-samples/zodiac-move/skill_earthshaker.png) | `SKILL_EARTHSHAKER` |
 
-| Meshy input | Tool parameter | Purpose |
+| Ark input | Tool parameter | Purpose |
 | --- | --- | --- |
 | Image 1 | `reference` | The selected original Move, enlarged 21× with nearest-neighbor sampling. Study its framing, pixel scale and shading. |
 | Image 2 | `palette` | The tool sends a swatch from the shared Zodiac palette. |
@@ -72,7 +72,7 @@ Draw a pixel-art icon for Crescent Ward. Show two violet moth wings folded aroun
 Match the framing, pixel scale and shading of image 1. Use the palette in image 2. Use large shapes, broad shadows and sparse highlights. Keep the main shape inside image 3's button mask. Paint solid forms and their shadows with opaque colors.
 ```
 
-The tool sends `aspect_ratio: "1:1"` and `background: "opaque"`. The finished icon uses a 48 × 48 PNG with binary alpha and four transparent corners. The game draws the button frame.
+The tool requests a transparent 1024 × 1024 PNG from Ark. The finished icon uses a 48 × 48 PNG with binary alpha and four transparent corners. The game draws the button frame.
 
 ## Generate and check one icon
 
@@ -139,7 +139,7 @@ Example chat pair. Use the actual workspace-relative paths for both artifacts.
 
 If processing produced only a raw image, show it and explain what blocked the finished PNG.
 
-For an approved local correction, call `action=process` with a fresh `name` and the raw PNG as `source`. To trim only the base of an existing Move icon, pass the finished 48 × 48 PNG as the source. Keep the same `type`, original `reference` and `palette`. Pass the approved crop or background key when needed. Check and deliver the new result with a new card. If the source is an edited copy, pass the original Meshy PNG to the renderer with `--raw`.
+For an approved local correction, call `action=process` with a fresh `name` and the raw PNG as `source`. To trim only the base of an existing Move icon, pass the finished 48 × 48 PNG as the source. Keep the same `type`, original `reference` and `palette`. Pass the approved crop or background key when needed. Check and deliver the new result with a new card. If the source is an edited copy, pass the original generated PNG to the renderer with `--raw`.
 
 ## Bind the icon
 

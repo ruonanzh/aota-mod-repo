@@ -353,7 +353,7 @@ test("Scroll clip counts distinguish adjacent pixels on opposite sides of the ga
 });
 
 test("Zodiac Move validation measures the normal button mask without clipping the delivered art", async () => {
-  assert.equal(getStaticSpec("zodiac_move").background, "opaque");
+  assert.equal(getStaticSpec("zodiac_move").background, "transparent");
   const { rgba } = image(48, 48, (x, y) => y === 24 && (x === 5 || x === 6) ? orange : clear);
   const source = encodeGridPng({ width: 48, height: 48, rgba });
   const report = await processStatic({ type: "zodiac_move", source, palette: ["#e47c32"] });

@@ -9,6 +9,8 @@ import { runConceptArtTool } from "../.pi/lib/concept-art-tool.ts";
 import { runStaticArtTool } from "../.pi/lib/static-art-tool.ts";
 import { decodePng, encodePng, readPngSize } from "../.pi/lib/art-png.ts";
 
+import { arkPlanImageEndpoint, arkPngResponse, useArkImageCredential } from "./fixtures/ark-image.mjs";
+
 const modDir = "your_mods/sample";
 const face = encodePng({ width: 48, height: 48, rgba: Buffer.alloc(48 * 48 * 4, 255) });
 const opaqueSquare = encodePng({ width: 1024, height: 1024, rgba: Buffer.alloc(1024 * 1024 * 4, 255) });
@@ -18,6 +20,7 @@ function fixture(t) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, modDir), { recursive: true });
   const events = { posts: [], gets: 0, downloads: 0, confirms: 0 };
+  useArkImageCredential(t, root);
   const settings = { meshy: { region: "cn", confirmBeforeUse: true } };
   const pi = { getSettings: () => settings };
   const ctx = {
@@ -27,11 +30,12 @@ function fixture(t) {
     ui: { confirm: async () => { events.confirms++; events.onConfirm?.(); return !events.decline; } },
   };
   t.mock.method(globalThis, "fetch", async (url, init) => {
-    if (url === "https://api.meshy.cn/openapi/v2/text-to-image" || url === "https://api.meshy.cn/openapi/v2/image-to-image") {
+    if (url === arkPlanImageEndpoint) {
       assert.equal(init.method, "POST");
-      events.posts.push({ url, body: JSON.parse(init.body) });
+      const body = JSON.parse(init.body);
+      events.posts.push({ url, body });
       if (events.unknown) throw new Error("fixture lost the response after a potential submission");
-      return Response.json({ id: "fixture-123", status: "PENDING" }, { status: 202, headers: { "Retry-After": "0" } });
+      return arkPngResponse(events.raw ?? opaqueSquare);
     }
     if (url === "https://api.meshy.cn/openapi/v2/tasks/fixture-123") {
       events.gets++;
@@ -53,41 +57,37 @@ function fixture(t) {
   };
 }
 
-test("a cancelled paid task keeps its ID, cannot submit twice, and resumes with saved options", async (t) => {
+test("a cancelled legacy Meshy task retrieves its saved options without submitting to Ark", async t => {
   const { call, root, events, settings } = fixture(t);
+  const job = join(root, modDir, ".preview/static-art-mask");
+  mkdirSync(job, { recursive: true });
+  writeFileSync(join(job, "task.json"), JSON.stringify({
+    version: 1, region: "cn", type: "champion_face", prompt: "An ivory mask facing right",
+    aspectRatio: "1:1", background: "transparent",
+  }));
+  writeFileSync(join(job, "task-id.txt"), "fixture-123");
+  const retrieve = signal => call({ action: "generate", name: "mask", taskId: "fixture-123" }, signal);
   const abort = new AbortController();
   events.onStatus = () => abort.abort();
-  const params = { action: "generate", name: "mask", prompt: "An ivory mask facing right" };
-  const concurrent = await Promise.all([call(params, abort.signal), call(params)]);
-  assert.equal(events.posts.length, 1);
-  assert.equal(events.confirms, 1);
-  assert(concurrent.every((result) => !result.ok));
-  assert(concurrent.some((result) => result.taskId === "fixture-123"));
-  assert.equal(readFileSync(join(root, modDir, ".preview/static-art-mask/task-id.txt"), "utf8").trim(), "fixture-123");
-  assert.equal(events.posts[0].url, "https://api.meshy.cn/openapi/v2/text-to-image");
-  assert.equal(events.posts[0].body.prompt, params.prompt);
-  assert.equal(events.posts[0].body.reference_image_urls, undefined);
+  assert.equal((await retrieve(abort.signal)).code, "CANCELLED");
   delete events.onStatus;
   settings.meshy.region = "global";
-  const wrongRegion = await call({ action: "generate", name: "mask", taskId: "fixture-123" });
-  assert.equal(wrongRegion.code, "TASK_REGION_MISMATCH");
+  assert.equal((await retrieve()).code, "TASK_REGION_MISMATCH");
   assert.equal(events.gets, 1);
   settings.meshy.region = "cn";
-  const recovered = await call({ action: "generate", name: "mask", taskId: "fixture-123" });
+  const recovered = await retrieve();
   assert.equal(recovered.ok, true);
-  assert.equal(events.posts.length, 1);
   assert.deepEqual(readFileSync(join(root, recovered.raw)), face);
   assert.deepEqual(readPngSize(readFileSync(join(root, recovered.path))), { width: 48, height: 48 });
   assert.deepEqual(readPngSize(readFileSync(join(root, recovered.preview))), { width: 384, height: 384 });
-  assert.equal((await call(params)).ok, false);
-  const downloaded = events.downloads;
-  const reread = await call({ action: "generate", name: "mask", taskId: "fixture-123" });
-  assert.equal(reread.ok, true);
-  assert.equal(events.downloads, downloaded);
-  assert.equal(events.posts.length, 1);
+  assert.equal((await call({ action: "generate", name: "mask", prompt: "An ivory mask." })).code, "EXISTING_TASK");
+  assert.equal((await retrieve()).ok, true);
+  assert.equal(events.downloads, 1);
+  assert.equal(events.posts.length, 0);
+  assert.equal(events.confirms, 0);
 });
 
-test("Zodiac concept sends the enlarged stock portrait and optional original JPEG, then resumes its own task", async t => {
+test("Zodiac concept sends the enlarged stock portrait and optional original JPEG to Ark", async t => {
   const { concept, events, root } = fixture(t);
   const styleRef = "SUMMON_GREED";
   const original = readFileSync(new URL("../reference/art-samples/zodiac-portrait/summon_greed.png", import.meta.url));
@@ -101,46 +101,40 @@ test("Zodiac concept sends the enlarged stock portrait and optional original JPE
   assert.equal(events.posts.length, 0);
   assert.equal(events.confirms, 0);
 
-  const abort = new AbortController();
-  events.onStatus = () => abort.abort();
-  const cancelled = await concept({ name: "spring", styleRef, playerRef, prompt }, abort.signal);
-  delete events.onStatus;
-  assert.equal(cancelled.type, "zodiac_concept");
-  assert.equal(cancelled.taskId, "fixture-123");
-  assert.deepEqual(events.posts.map(({ body }) => [body.prompt, body.aspect_ratio, body.background]), [[prompt, "3:4", "opaque"]]);
-  assert.deepEqual(events.posts[0].body.reference_image_urls, [
+  events.raw = expectedStyle.png;
+  const done = await concept({ name: "spring", styleRef, playerRef, prompt });
+  assert.equal(done.ok, true);
+  assert.equal(done.type, "zodiac_concept");
+  assert.deepEqual(events.posts.map(({ body }) => [body.prompt, body.size, body.background]), [[prompt, "1152x1536", "transparent"]]);
+  assert.deepEqual(events.posts[0].body.image, [
     "data:image/png;base64," + expectedStyle.png.toString("base64"),
     "data:image/jpeg;base64," + jpg.toString("base64"),
   ]);
-  await assert.rejects(concept({ type: "concept", name: "spring", taskId: cancelled.taskId }), /TASK_MISMATCH/);
-  const done = await concept({ name: "spring", taskId: cancelled.taskId });
-  assert.equal(done.ok, true);
-  assert.equal(done.type, "zodiac_concept");
-  assert.deepEqual(readFileSync(join(root, done.path)), face);
+  assert.deepEqual(readFileSync(join(root, done.path)), events.raw);
   assert.equal(events.posts.length, 1);
   assert.equal(events.confirms, 1);
   const noPlayerRef = await concept({ name: "style-only", styleRef, prompt });
   assert.equal(noPlayerRef.ok, true);
-  assert.deepEqual(events.posts[1].body.reference_image_urls, [events.posts[0].body.reference_image_urls[0]]);
+  assert.deepEqual(events.posts[1].body.image, [events.posts[0].body.image[0]]);
 });
 
-test("a finished download survives invalid crop mapping and lets an agent fix it offline", async (t) => {
+test("an unexpected Ark image size preserves the raw image and lets an agent fix it offline", async (t) => {
   const { call, root, events } = fixture(t);
   const refs = await call({ action: "refs", type: "upgrade" });
   const reference = refs.references.find((item) => item.path.endsWith("/chivalry.png"));
   assert(reference);
   const options = { type: "upgrade", palette: ["#ffffff"] };
+  events.raw = face;
   const rejected = await call({ ...options, action: "generate", name: "crop", reference: reference.path, prompt: "An upgrade icon" });
   assert.equal(rejected.ok, false);
-  assert.equal(rejected.code, "PROCESS_FAILED");
-  assert.match(rejected.reason, /raw 48x48 PNG/);
-  assert.equal(rejected.taskId, "fixture-123");
+  assert.equal(rejected.code, "ARK_IMAGE_SIZE_MISMATCH");
+  assert.equal(rejected.taskId, undefined);
   assert.deepEqual(readFileSync(join(root, rejected.raw)), face);
   const recropped = await call({ ...options, action: "process", name: "cropped", source: rejected.raw, crop: [0, 0, 48, 48] });
   assert.equal(recropped.ok, true);
   assert.deepEqual(readPngSize(readFileSync(join(root, recropped.path))), { width: 24, height: 24 });
   assert.equal(events.posts.length, 1);
-  assert.equal(events.downloads, 1);
+  assert.equal(events.downloads, 0);
 });
 
 test("generate requests an opaque canvas for an explicit key and rejects palette conflicts before payment", async (t) => {
@@ -155,18 +149,19 @@ test("generate requests an opaque canvas for an explicit key and rejects palette
   assert.equal(events.posts[0].body.prompt, prompt);
 });
 
-test("uncertain submission reserves the name and accepts a recovered task ID", async (t) => {
-  const { call, events } = fixture(t);
+test("uncertain Ark submission reserves the name without permitting another request", async (t) => {
+  const { call, events, root } = fixture(t);
   events.unknown = true;
   const params = { action: "generate", name: "uncertain", prompt: "a portrait" };
   assert.equal((await call(params)).ok, false);
   assert.equal((await call(params)).ok, false);
   assert.equal(events.posts.length, 1);
-  assert.equal((await call({ action: "generate", name: "uncertain", taskId: "fixture-123" })).ok, true);
+  assert.equal((await call({ action: "generate", name: "uncertain", taskId: "fixture-123" })).code, "MISSING_TASK_RECEIPT");
+  assert.equal(JSON.parse(readFileSync(join(root, modDir, ".preview/static-art-uncertain/request.json"))).prompt, params.prompt);
   assert.equal(events.posts.length, 1);
 });
 
-test("same-slot reference and independent palette enter Meshy in order, then permit offline recoloring", async (t) => {
+test("same-slot reference and independent palette enter Ark in order, then permit offline recoloring", async (t) => {
   const { call, root, events, settings } = fixture(t);
   const refs = await call({ action: "refs", type: "upgrade" });
   const reference = refs.references.find((item) => item.path.endsWith("/chivalry.png"));
@@ -179,10 +174,10 @@ test("same-slot reference and independent palette enter Meshy in order, then per
   const done = await call({ action: "generate", name: "chivalry", type: "upgrade", reference: reference.id, palette: `${modDir}/palette.txt`, prompt });
   assert.equal(done.ok, true);
   const [post] = events.posts;
-  assert.equal(post.url, "https://api.meshy.cn/openapi/v2/image-to-image");
+  assert.equal(post.url, arkPlanImageEndpoint);
   assert.equal(post.body.prompt, prompt);
   assert.equal(post.body.background, "opaque");
-  const referenceBytes = post.body.reference_image_urls.map((uri) => Buffer.from(uri.split(",")[1], "base64"));
+  const referenceBytes = post.body.image.map((uri) => Buffer.from(uri.split(",")[1], "base64"));
   assert.equal(referenceBytes.length, 2);
   assert.deepEqual(readPngSize(referenceBytes[0]), { width: 1024, height: 1024 });
   assert(readPngSize(referenceBytes[1]).width >= 32);
@@ -199,7 +194,7 @@ test("same-slot reference and independent palette enter Meshy in order, then per
   assert.equal(checked.ok, true);
   assert.equal((await call({ action: "process", name: "edit", type: "upgrade", source: done.raw, palette: ["#FFFFFF"] })).ok, false);
   assert.equal(events.posts.length, 1);
-  assert.equal(events.downloads, 1);
+  assert.equal(events.downloads, 0);
 });
 
 test("helper, wrong bindings, traversal, symbolic links and declined credits protect the workspace", async (t) => {
@@ -354,20 +349,20 @@ test("the approved Zodiac crop uses the selected original size and exports its t
   assert.equal(events.confirms, 0);
 });
 
-test("champion Move generation requests opaque while the delivered icon still needs transparent space", async (t) => {
+test("champion Move generation requests transparency while the delivered icon still needs transparent space", async (t) => {
   const { call, events } = fixture(t);
   events.raw = opaqueSquare;
   const result = await call({
     action: "generate", type: "champion_move", name: "shield",
     reference: "SKILL_BASTION_SKILL", palette: ["#ffffff"], prompt: "Raise the shield.",
   });
-  assert.equal(events.posts[0].body.background, "opaque");
+  assert.equal(events.posts[0].body.background, "transparent");
   assert.equal(result.ok, false);
   assert.equal(result.code, "CHECK_FAILED");
   assert.equal(result.check.alpha.transparent, 0);
 });
 
-test("Scroll generation requests opaque and still checks the final four corners", async (t) => {
+test("Scroll generation requests transparency and still checks the final four corners", async (t) => {
   const { call, events, root } = fixture(t);
   events.raw = opaqueSquare;
   const prompt = "Illustrate a shield-shaped shockwave with a warm brown contour.";
@@ -375,9 +370,9 @@ test("Scroll generation requests opaque and still checks the final four corners"
     action: "generate", type: "scroll", name: "shockwave",
     reference: "SPELL_EARTHQUAKE", palette: ["#ffffff"], prompt,
   });
-  assert.equal(events.posts[0].body.background, "opaque");
+  assert.equal(events.posts[0].body.background, "transparent");
   assert.equal(events.posts[0].body.prompt, prompt);
-  const refs = events.posts[0].body.reference_image_urls.map(uri => Buffer.from(uri.split(",")[1], "base64"));
+  const refs = events.posts[0].body.image.map(uri => Buffer.from(uri.split(",")[1], "base64"));
   assert.equal(refs.length, 3);
   assert.deepEqual(refs[0], readFileSync(join(root, modDir, ".preview/static-art-shockwave/style-grid.png")));
   assert.deepEqual(refs[1], readFileSync(join(root, modDir, ".preview/static-art-shockwave/palette.png")));
@@ -534,7 +529,6 @@ test("Zodiac Move sends the selected original, GPL swatch and true mask, then us
   for (const x of [5, 6]) rgba.set([223, 122, 48, 255], 4 * (24 * 48 + x));
   const source = encodePng({ width: 48, height: 48, rgba });
   events.raw = prepareStaticReference(source, canvas).png;
-  events.outputs = ["https://cdn.example.test/asset.png", "https://cdn.example.test/unused.png"];
   const prompt = "Draw one cluster of bombs with broad shadows.";
   const result = await call({ action: "generate", type: "zodiac_move", name: "cluster", reference: reference.path, palette, prompt });
   assert.equal(result.ok, true, (result.check?.errors ?? [result.code]).join(" "));
@@ -545,18 +539,31 @@ test("Zodiac Move sends the selected original, GPL swatch and true mask, then us
   for (const x of [5, 6]) rgba.set([228, 124, 50, 255], 4 * (24 * 48 + x));
   assert.deepEqual(decodePng(readFileSync(join(root, result.path))).rgba, rgba);
   const [post] = events.posts;
-  assert.match(post.url, /image-to-image$/);
-  assert.match(post.body.ai_model, /^gpt-image/);
-  assert.equal(post.body.background, "opaque");
+  assert.equal(post.url, arkPlanImageEndpoint);
+  assert.equal(post.body.model, "doubao-seedream-5.5");
+  assert.equal(post.body.background, "transparent");
   assert.equal(post.body.prompt, prompt);
-  const uploads = post.body.reference_image_urls.map(uri => Buffer.from(uri.split(",")[1], "base64"));
+  const uploads = post.body.image.map(uri => Buffer.from(uri.split(",")[1], "base64"));
   assert.equal(uploads.length, 3);
   assert.deepEqual(uploads[0], prepareStaticReference(stock, canvas).png);
   assert.deepEqual(uploads[1], createPaletteSwatch(["#000000", "#e47c32"]));
   assert.equal(createHash("sha256").update(decodePng(uploads[2]).rgba).digest("hex"), "d445e2d4af62455ccd8a8e66187206e7cdcc6d068aa8e3a4113e55f660383226");
   assert(result.artifacts.includes(`${modDir}/.preview/static-art-cluster/clip-guide.png`));
-  assert.equal(events.downloads, 1);
+  assert.equal(events.downloads, 0);
 });
+
+function markFixtureAsLegacy(root, name) {
+  const job = join(root, modDir, ".preview", "static-art-" + name);
+  const { recipe } = JSON.parse(readFileSync(join(job, "request.json")));
+  writeFileSync(join(job, "task.json"), JSON.stringify(recipe));
+  writeFileSync(join(job, "task-id.txt"), "fixture-123\n");
+  const resultPath = join(job, "result.json");
+  const result = JSON.parse(readFileSync(resultPath));
+  const { source, sourceSize, previewScale, ...rest } = result;
+  writeFileSync(resultPath, JSON.stringify({ source, sourceSize, previewScale, taskId: "fixture-123", ...rest }, null, 2) + "\n");
+  rmSync(join(job, "request.json"));
+  return "fixture-123";
+}
 
 test("Zodiac Move generation trims once, and retrieving a historical untrimmed task preserves its artifacts", { skip: !nativeUnfake }, async (t) => {
   const { call, events, root } = fixture(t);
@@ -576,7 +583,8 @@ test("Zodiac Move generation trims once, and retrieving a historical untrimmed t
   assert.equal(task.ok, true);
   assert(task.trimmedBasePixels > 0);
   assert.equal(task.check.highlightCoveredPixels, 0);
-  const resume = () => call({ action: "generate", type, name, taskId: task.taskId });
+  const taskId = markFixtureAsLegacy(root, name);
+  const resume = () => call({ action: "generate", type, name, taskId });
   assert.equal((await resume()).trimmedBasePixels, task.trimmedBasePixels);
 
   const job = join(root, modDir, ".preview", "static-art-" + name);
@@ -606,7 +614,7 @@ test("Zodiac Move generation trims once, and retrieving a historical untrimmed t
   assert.equal((await resume()).ok, true);
   assert.equal(readFileSync(resultPath, "utf8"), oldRecord);
   assert.equal(events.posts.length, 1);
-  assert.equal(events.downloads, 1);
+  assert.equal(events.downloads, 0);
 });
 
 test("resuming a pre-mask Scroll keeps its receipt and returns the current clipping result", async t => {
@@ -616,13 +624,14 @@ test("resuming a pre-mask Scroll keeps its receipt and returns the current clipp
     type: "scroll", action: "generate", name: "legacy", palette: ["#ffffff"],
     reference: "SPELL_GUARD", prompt: "Draw a shield."
   });
+  const taskId = markFixtureAsLegacy(root, "legacy");
   const path = join(root, modDir, ".preview/static-art-legacy/result.json");
   const legacy = JSON.parse(readFileSync(path, "utf8"));
   delete legacy.check.clippedPixels;
   legacy.check.errors = legacy.check.errors.filter(e => !e.startsWith("The Scroll button clips"));
   const original = JSON.stringify(legacy, null, 2) + "\n";
   writeFileSync(path, original);
-  const resume = () => call({ type: "scroll", action: "generate", name: "legacy", taskId: task.taskId });
+  const resume = () => call({ type: "scroll", action: "generate", name: "legacy", taskId });
   const result = await resume();
   assert.equal(result.code, "CHECK_FAILED");
   assert.equal(result.check.clippedPixels, task.check.clippedPixels);
@@ -631,7 +640,7 @@ test("resuming a pre-mask Scroll keeps its receipt and returns the current clipp
   writeFileSync(path, JSON.stringify(legacy, null, 2) + "\n");
   assert.equal((await resume()).code, "OUTPUT_CONFLICT");
   assert.equal(events.posts.length, 1);
-  assert.equal(events.downloads, 1);
+  assert.equal(events.downloads, 0);
 });
 
 test("common Scroll jobs send only their enlarged source and the real mask, including when the reference is a path", async t => {
@@ -648,12 +657,12 @@ test("common Scroll jobs send only their enlarged source and the real mask, incl
     const result = await call({ ...options, name, reference });
     assert.deepEqual(result.check.errors, []);
     assert.equal(result.check.clippedPixels, 0);
-    const images = events.posts[index].body.reference_image_urls.map(uri => Buffer.from(uri.split(",")[1], "base64"));
+    const images = events.posts[index].body.image.map(uri => Buffer.from(uri.split(",")[1], "base64"));
     assert.equal(images.length, 2);
     assert.deepEqual(images[0], grid);
     assert.equal(createHash("sha256").update(decodePng(images[1]).rgba).digest("hex"), "13aba07869228bf365397e2cf9fbe979f6b414d8e02dcdd32b788935f4da673a");
     assert(!result.artifacts.some(file => /\/(palette\.(png|txt)|identity\.png)$/.test(file)));
-    assert((await call({ type: "scroll", action: "generate", name, taskId: result.taskId })).ok);
+    assert.equal((await call({ type: "scroll", action: "generate", name, prompt: options.prompt, reference })).code, "OUTPUT_EXISTS");
     const local = await call({ type: "scroll", action: "process", name: name + "_reprocess", source: result.raw });
     assert.equal(local.check.clippedPixels, 0);
     const recipe = JSON.parse(readFileSync(join(root, modDir, ".preview/static-art-" + name + "_reprocess/result.json"))).recipe;
@@ -699,6 +708,7 @@ test("resuming historical Scroll results updates the check without rewriting a s
   const ref = readFileSync(new URL("../reference/art-samples/scroll-champion/spell_aegis.png", import.meta.url));
   events.raw = prepareStaticReference(ref, [1024, 1024]).png;
   const result = await call({ type: "scroll", action: "generate", reference: "SPELL_AEGIS", name: "resume-clip", palette: ["#112233"], prompt: "A shield." });
+  const taskId = markFixtureAsLegacy(root, "resume-clip");
   const path = join(root, modDir, ".preview/static-art-resume-clip/result.json");
   const legacy = JSON.parse(readFileSync(path, "utf8"));
   assert.equal(legacy.check.clippedPixels, 8);
@@ -706,7 +716,7 @@ test("resuming historical Scroll results updates the check without rewriting a s
   legacy.check.errors = ["The Scroll button clips 8 visible pixel(s)."];
   const saved = JSON.stringify(legacy, null, 2) + "\n";
   writeFileSync(path, saved);
-  const resume = () => call({ type: "scroll", action: "generate", name: "resume-clip", taskId: result.taskId });
+  const resume = () => call({ type: "scroll", action: "generate", name: "resume-clip", taskId });
   const current = await resume();
   assert(current.ok);
   assert.deepEqual(current.check.errors, []);

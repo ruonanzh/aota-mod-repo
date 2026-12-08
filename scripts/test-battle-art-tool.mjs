@@ -6,6 +6,8 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { decodePng, encodePng, readPngSize } from "../.pi/lib/art-png.ts";
 import { loadBattleCatalog, loadBattlePage } from "../.pi/lib/battle-art.ts";
+import { blitNearest, newImage } from "../.pi/lib/static-art.ts";
+import { arkPlanImageEndpoint, arkPngResponse, useArkImageCredential } from "./fixtures/ark-image.mjs";
 
 const modDir = "your_mods/sample";
 const palette = ["#102030", "#d0e0f0"];
@@ -16,6 +18,7 @@ async function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), "aota-battle-tool-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, modDir), { recursive: true });
+  useArkImageCredential(t, root);
   const events = { posts: [], gets: 0, downloads: 0, confirms: 0 };
   const settings = { meshy: { region: "cn", confirmBeforeUse: true } };
   const pi = { getSettings: () => settings };
@@ -26,11 +29,13 @@ async function fixture(t) {
     ui: { confirm: async () => { events.confirms++; await events.onConfirm?.(); return !events.decline; } },
   };
   t.mock.method(globalThis, "fetch", async (url, init) => {
-    if (url === "https://api.meshy.cn/openapi/v2/image-to-image") {
+    if (url === arkPlanImageEndpoint) {
       assert.equal(init.method, "POST");
       events.posts.push(JSON.parse(init.body));
       if (events.unknown) throw new Error("fixture lost the submission response");
-      return Response.json({ id: "fixture-321", status: "PENDING" }, { status: 202, headers: { "Retry-After": "0" } });
+      events.onPost?.();
+      init.signal?.throwIfAborted();
+      return arkPngResponse(events.raw);
     }
     if (url === "https://api.meshy.cn/openapi/v2/tasks/fixture-321") {
       events.gets++;
@@ -118,7 +123,7 @@ test("two-sheet battle generation sends the marked page, color swatch and approv
   });
   assert.equal(release.ok, true, JSON.stringify(release));
   assert.equal(release.releaseRegisterFrame, 3);
-  const candidates = events.posts[0].reference_image_urls.map(uri => Buffer.from(uri.split(",")[1], "base64"));
+  const candidates = events.posts[0].image.map(uri => Buffer.from(uri.split(",")[1], "base64"));
   assert.equal(candidates.length, 3);
   assert.deepEqual(readPngSize(candidates[0]), { width: 1536, height: 1024 });
   assert.notDeepEqual(candidates[0], defaultReference);
@@ -134,7 +139,8 @@ test("two-sheet battle generation sends the marked page, color swatch and approv
   for (let i = 0; i < swatch.length; i += 4) colors.add(swatch.subarray(i, i + 3).toString("hex"));
   assert.deepEqual([...colors].sort(), ["102030", "d0e0f0"]);
   assert.deepEqual(readPngSize(readFileSync(join(root, release.preview))), { width: 2560, height: 1792 });
-  assert.equal((await call({ action: "generate", name: "release", taskId: release.taskId })).ok, true);
+  assert.equal(events.posts[0].size, "1536x1024");
+  assert.equal(events.posts[0].background, "opaque");
 
   const supportInput = `${modDir}/support.png`;
   writeFileSync(join(root, supportInput), makeRaw(catalog, template, 1));
@@ -169,16 +175,19 @@ test("a battle reference directory cannot redirect the uploaded template through
   await assert.rejects(loadBattlePage(root, "gladiator", 0), /INVALID_PATH/);
 });
 
-test("paid generation sends the template before the player reference and resumes by receipt without another POST", async (t) => {
+test("Ark generation reserves the name and maps the enlarged legacy template. Legacy Meshy retrieval still works.", async (t) => {
   const { call, root, events, settings } = await fixture(t);
   const { reference } = await call({ action: "refs", template: "gladiator", page: 0 });
   const catalog = await loadBattleCatalog(repository);
-  events.raw = makeRaw(catalog, "gladiator", 0);
+  const legacyRaw = makeRaw(catalog, "gladiator", 0);
+  const large = newImage(1536, 1024);
+  blitNearest(large, decodePng(legacyRaw), 0, 0, 2);
+  events.raw = encodePng(large);
   const playerRef = `${modDir}/identity.webp`;
   const identityBytes = readFileSync(new URL("./fixtures/player-ref/reference.webp", import.meta.url));
   writeFileSync(join(root, playerRef), identityBytes);
   const cancel = new AbortController();
-  events.onStatus = () => cancel.abort();
+  events.onPost = () => cancel.abort();
   const requestPrompt = [
     "Draw the Silhouette Tailor with a midnight coat and silver shears. Use image 2 for the character identity.",
     "Match all six poses, their size and foot placement.",
@@ -196,34 +205,44 @@ test("paid generation sends the template before the player reference and resumes
   assert.equal(events.confirms, 1);
   assert.equal(repeated.code, "OUTPUT_BUSY");
   assert.equal(interrupted.code, "CANCELLED");
-  assert.equal(interrupted.taskId, "fixture-321");
-  const [{ reference_image_urls: refs, prompt, aspect_ratio, background }] = events.posts;
+  assert.equal(interrupted.taskId, undefined);
+  const [{ image: refs, prompt, size, background }] = events.posts;
   const [first, second] = refs.map(uri => Buffer.from(uri.split(",")[1], "base64"));
   assert.equal(refs.length, 2);
   assert.deepEqual(first, readFileSync(new URL(`../${reference}`, import.meta.url)));
   assert.deepEqual(second, identityBytes);
   assert.match(refs[1], /^data:image\/webp;base64,/);
-  assert.equal(aspect_ratio, "3:2");
+  assert.equal(size, "1536x1024");
   assert.equal(background, "opaque");
   assert.equal(prompt, requestPrompt);
-  assert.equal(readFileSync(join(root, modDir, ".preview/battle-art-tailor/task-id.txt"), "utf8").trim(), "fixture-321");
-  delete events.onStatus;
-  const resume = { action: "generate", name: "tailor", taskId: "fixture-321" };
+  const submitted = join(root, modDir, ".preview/battle-art-tailor", "request.json");
+  const { recipe } = JSON.parse(readFileSync(submitted));
+  assert.equal((await call(params)).code, "OUTPUT_EXISTS");
+  delete events.onPost;
+  const ark = await call({ ...params, name: "ark-retry" });
+  assert.equal(ark.ok, true, JSON.stringify(ark));
+  assert.deepEqual(readFileSync(join(root, ark.raw)), events.raw);
+  assert(ark.artifacts.some(path => path.endsWith("/identity.webp")));
+  assert.deepEqual(readPngSize(readFileSync(join(root, ark.path))), { width: 240, height: 112 });
+  const reprocessed = await call({ action: "process", name: "offline", source: ark.raw });
+  assert.equal(reprocessed.ok, true);
+  assert.deepEqual(readFileSync(join(root, reprocessed.path)), readFileSync(join(root, ark.path)));
+
+  const oldJob = join(root, modDir, ".preview/battle-art-legacy");
+  mkdirSync(oldJob);
+  writeFileSync(join(oldJob, "task.json"), JSON.stringify(recipe));
+  writeFileSync(join(oldJob, "task-id.txt"), "fixture-321\n");
+  events.raw = legacyRaw;
+  const resume = { action: "generate", name: "legacy", taskId: "fixture-321" };
   settings.meshy.region = "global";
   assert.equal((await call(resume)).code, "TASK_REGION_MISMATCH");
   settings.meshy.region = "cn";
-  const done = await call(resume);
-  assert.equal(done.ok, true);
-  assert.deepEqual(readFileSync(join(root, done.raw)), events.raw);
-  assert(done.artifacts.some(path => path.endsWith("/identity.webp")));
-  assert.deepEqual(readPngSize(readFileSync(join(root, done.path))), { width: 240, height: 112 });
+  const legacy = await call(resume);
+  assert.equal(legacy.ok, true, JSON.stringify(legacy));
+  assert.deepEqual(readFileSync(join(root, legacy.raw)), legacyRaw);
   assert.equal((await call(resume)).ok, true);
-  assert.equal((await call(params)).code, "EXISTING_TASK");
-  const reprocessed = await call({ action: "process", name: "offline", source: done.raw });
-  assert.equal(reprocessed.ok, true);
-  assert.deepEqual(readFileSync(join(root, reprocessed.path)), readFileSync(join(root, done.path)));
+  assert.equal(events.posts.length, 2);
   assert.equal(events.downloads, 1);
-  assert.equal(events.posts.length, 1);
 });
 
 test("offline assembly rejects incomplete, duplicated or cross-template pages and checks its files", async (t) => {
@@ -299,12 +318,12 @@ test("bound paths, helper access, declined credits and unknown submission protec
   ctx.sessionManager.getEntries = oldEntries;
   events.decline = true;
   const declined = await call(params);
-  assert.equal(declined.code, "CREDIT_DECLINED");
+  assert.equal(declined.code, "ARK_GENERATION_NOT_CONFIRMED");
   assert.equal(existsSync(join(root, modDir, ".preview/battle-art-guard")), false);
   assert.equal(events.posts.length, 0);
   events.decline = false;
   events.unknown = true;
-  assert.equal((await call(params)).code, "NETWORK");
+  assert.equal((await call(params)).code, "GENERATION_FAILED");
   assert.equal((await call(params)).code, "OUTPUT_EXISTS");
   assert.equal(events.posts.length, 1);
 });

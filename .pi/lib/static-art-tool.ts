@@ -5,7 +5,7 @@ import { zodiacMoveMaskPng } from "./zodiac-move-ui.ts";
 import { writeGpl } from "./art-gpl.ts";
 import { MAX_IMAGE_PIXELS, readPngSize } from "./art-png.ts";
 import {
-  ART_REPOSITORY, checkedPath, findBoundMod, getPalette, imageUri, jobPath, MAX_METADATA_BYTES, MAX_REFERENCE_BYTES,
+  ART_REPOSITORY, checkedPath, findBoundMod, getPalette, jobPath, MAX_METADATA_BYTES, MAX_REFERENCE_BYTES,
   modFile, pathParts, portablePath, PLAYER_REFERENCE_FILES, readPlayerReference, publish, readChecked, readRequired, reserveJob,
   type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
@@ -87,8 +87,8 @@ function getRecipe(params: StaticArtParams, palette: string[] | undefined): Reci
   return { type, size, crop, scale, outline, chromaKey, reference, palette };
 }
 
-function readRecipe(workspace: string, job: string): GenerationRecipe | undefined {
-  const stored = readGenerationReceipt(workspace, job) as GenerationRecipe | undefined;
+function readRecipe(workspace: string, job: string, allowArk = false): GenerationRecipe | undefined {
+  const stored = readGenerationReceipt(workspace, job, allowArk) as GenerationRecipe | undefined;
   if (!stored) return undefined;
   if (!STATIC_ART_TYPES.includes(stored.type)) throw new Error("INVALID_TASK_RECEIPT");
   getStaticSpec(stored.type, stored.size);
@@ -136,20 +136,19 @@ async function prepareGeneration(workspace: string, mod: string, params: StaticA
   const identity = readPlayerReference(workspace, mod, params.playerRef);
   const clip = recipe.type === "scroll" ? scrollMaskPng() : recipe.type === "zodiac_move" ? zodiacMoveMaskPng() : undefined;
   const clipGuide = clip && prepareStaticReference(clip, spec.canvas).png;
-  const uploads = [grid?.png, swatch, clipGuide ?? identity?.bytes].filter((bytes): bytes is Buffer => Buffer.isBuffer(bytes)).map(imageUri);
   const geometry = grid && recipe.crop === undefined && recipe.scale === undefined &&
     grid.geometry.size.every((value, index) => value === spec.size[index]) ? grid.geometry : undefined;
   const prompt = params.prompt;
-  const files = [
-    { name: "style.png", bytes: style },
-    { name: "style-grid.png", bytes: grid?.png },
-    { name: "palette.png", bytes: swatch },
-    { name: "palette.txt", bytes: recipe.palette && Buffer.from(recipe.palette.join("\n") + "\n") },
-    { name: "clip-guide.png", bytes: clipGuide },
-    ...(identity ? [identity] : []),
-  ].filter((file): file is { name: string; bytes: Buffer } => Buffer.isBuffer(file.bytes));
+  const references = [];
+  if (grid) references.push({ name: "style-grid.png", bytes: grid.png });
+  if (swatch) references.push({ name: "palette.png", bytes: swatch });
+  if (clipGuide) references.push({ name: "clip-guide.png", bytes: clipGuide });
+  if (identity) references.push(identity);
+  const localFiles = [];
+  if (style) localFiles.push({ name: "style.png", bytes: style });
+  if (recipe.palette) localFiles.push({ name: "palette.txt", bytes: Buffer.from(recipe.palette.join("\n") + "\n") });
   return {
-    files, uploads,
+    references, localFiles, canvas: spec.canvas,
     receipt: (region) => ({
       ...recipe, version: 1, region, prompt, geometry, aspectRatio: spec.aspectRatio,
       background: recipe.chromaKey ? "opaque" : spec.background,
@@ -191,7 +190,7 @@ async function finishAsset(
   const record = { source, sourceSize, previewScale, taskId, recipe, mapping, rawReference, check, palettePath: paletteFile, trimmedBasePixels, hardTrimmedPixels };
   publishResult(workspace, metadata, record);
   const raw = action === "generate" ? source : undefined;
-  const jobArtifacts = action === "generate" ? ["raw.png", "task.json", "task-id.txt", "style.png", "style-grid.png", "palette.txt", "palette.png", "clip-guide.png", ...PLAYER_REFERENCE_FILES] : [];
+  const jobArtifacts = action === "generate" ? ["raw.png", "request.json", "task.json", "task-id.txt", "style.png", "style-grid.png", "palette.txt", "palette.png", "clip-guide.png", ...PLAYER_REFERENCE_FILES] : [];
   return {
     action, type: recipe.type, ok: check.ok, code: check.ok ? undefined : "CHECK_FAILED", path: portablePath(workspace, path),
     preview: portablePath(workspace, preview), palettePath: paletteFile, comparison: comparison && portablePath(workspace, comparison), raw,
@@ -266,7 +265,7 @@ async function processLocal(
 ): Promise<AssetResult | Failure> {
   const originalJob = dirname(source);
   const saved = basename(source) === "raw.png" && basename(originalJob).startsWith(JOB_PREFIX) && dirname(originalJob) === dirname(job)
-    ? readRecipe(workspace, originalJob)
+    ? readRecipe(workspace, originalJob, true)
     : undefined;
   const original = saved?.type === params.type ? saved : undefined;
   const inheritsGrid = params.crop === undefined && params.scale === undefined;

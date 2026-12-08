@@ -7,8 +7,6 @@ const DOWNLOAD_TIMEOUT_MS = 120_000;
 
 export const MAX_DOWNLOAD_BYTES = 128 * 1024 * 1024;
 
-export const IMAGE_MODEL = "chat_image_2.5_flare";
-
 export class ImageError extends Error {
   public code: string;
   public next?: string;
@@ -51,12 +49,11 @@ async function readResponse<T>(response: Response, url: string, read: () => Prom
 }
 
 function tripoApi(baseUrl: string, key: string, fetchImpl: Fetch, signal?: AbortSignal) {
-  return async (endpoint: string, body?: unknown): Promise<any> => {
+  return async (endpoint: string): Promise<any> => {
     const url = baseUrl + endpoint;
     const response = await fetchWithTimeout(fetchImpl, url, {
-      method: body === undefined ? "GET" : "POST",
+      method: "GET",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
     }, NET_TIMEOUT_MS, signal);
     const text = await readResponse(response, url, () => response.text(), signal);
     let json: any;
@@ -147,23 +144,14 @@ export function validTaskId(value: unknown): value is string {
 export async function requestConceptImage(options: {
   baseUrl: string;
   apiKey: string;
-  prompt?: string;
-  taskId?: string;
+  taskId: string;
   signal?: AbortSignal;
   recordTask: (id: string) => Promise<void>;
   fetchImpl?: Fetch;
   pollMs?: number;
 }): Promise<Buffer> {
-  const { baseUrl, apiKey, prompt, signal, recordTask, fetchImpl = fetch, pollMs = 2000 } = options;
+  const { baseUrl, apiKey, taskId: id, signal, recordTask, fetchImpl = fetch, pollMs = 2000 } = options;
   const api = tripoApi(baseUrl, apiKey, fetchImpl, signal);
-  let id = options.taskId;
-  if (!id) {
-    const created = await api("/generation/text-to-image", {
-      prompt, model: IMAGE_MODEL, background: "transparent", output_format: "png",
-    });
-    if (!validTaskId(created?.task_id)) throw new ImageError("NO_TASK_ID", "Tripo returned no valid task ID.");
-    id = created.task_id as string;
-  }
   if (!validTaskId(id)) throw new ImageError("INVALID_TASK_ID", "Invalid task ID.");
   await recordTask(id);
   const done = await waitForTask(api, id, pollMs, 900_000, signal);
