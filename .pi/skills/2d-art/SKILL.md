@@ -15,6 +15,7 @@ For a mod change, follow the proposal and confirmation steps in [mod-creator](..
 
 ## Create static artwork
 
+For champion concepts, portraits, faces and symbols, follow [Champion portrait](../2d-champion-portrait/SKILL.md).
 For champion Moves and Upgrades, follow [Champion icons](../2d-champion-icon/SKILL.md).
 For champion and common Scrolls, follow [Champion and common Scrolls](../2d-champion-scroll/SKILL.md).
 For Zodiac concepts, portraits and symbols, follow [Zodiac portrait](../2d-zodiac-portrait/SKILL.md).
@@ -30,7 +31,6 @@ For effects, follow [Create Move effects](#create-move-effects).
 5. Call `action=generate` with the bound mod directory, a new preview name, slot type, prompt and palette.
 6. Open the raw PNG and the finished asset. Compare the result against the original at native size.
 7. Use `action=process` with a new name to change local processing. Use `action=check` to inspect an existing PNG.
-8. To resume a recorded generation, supply its task ID and the same preview name.
 
 For a champion face or champion symbol, the player can supply a character reference or request a direct drawing.
 

@@ -87,8 +87,10 @@ export function inspectArtifacts(modDir: string): ArtifactResult {
       }
       const entryDir = `data/gdpatch/mods/${manifest.identity.id}`;
       const entry = [`${entryDir}/mod.tscn`, `${entryDir}/mod.gd`].find((path) => files.includes(path));
-      const otherEntry = files.find((path) => /^data\/gdpatch\/mods\/[^/]+\/mod\.(tscn|gd)$/.test(path));
-      if (!entry && otherEntry) {
+      const otherEntry = files.find((path) =>
+        /^data\/gdpatch\/mods\/[^/]+\/mod\.(tscn|gd)$/.test(path) && !path.startsWith(`${entryDir}/`),
+      );
+      if (otherEntry) {
         throw new Error(`The mod entry ${otherEntry} does not match the manifest ID. Put the entry under ${entryDir}.`);
       }
       if (entry) readUtf8(join(modDir, entry));

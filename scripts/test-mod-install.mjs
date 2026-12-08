@@ -318,6 +318,46 @@ test("reject a copied entry whose namespace still uses a different ID", t => {
   assert.equal(existsSync(join(f.mods, "new_champion")), false);
 });
 
+for (const [entry, source] of [
+  ["mod.gd", "# Inert packaging fixture.\n"],
+  ["mod.tscn", '[gd_scene format=3]\n[node name="Fixture" type="Node"]\n'],
+]) {
+  test(`reject a foreign ${entry} beside the matching mod entry`, t => {
+    const f = setup(t);
+    const foreign = `data/gdpatch/mods/sibling_sample/${entry}`;
+    write(join(f.source, foreign), source);
+    const validation = f.validate();
+    const installation = f.install();
+    assertFail(validation);
+    assertFail(installation);
+    assert.equal(installation.details.reason, "INVALID_ARTIFACTS");
+    assert.ok(validation.content.includes(`The mod entry ${foreign} does not match the manifest ID.`));
+    assert.equal(existsSync(f.target), false);
+    assert.equal(existsSync(f.record), false);
+  });
+}
+
+test("accept a loose scene and script in the manifest namespace", t => {
+  const f = setup(t);
+  const scene = script.replace(/\.gd$/, ".tscn");
+  const contents = '[gd_scene format=3]\n[node name="Fixture" type="Node"]\n';
+  write(join(f.source, scene), contents);
+  assertPass(f.validate());
+  assertPass(f.install());
+  assert.equal(readFileSync(join(f.target, scene), "utf8"), contents);
+  assert.equal(readFileSync(join(f.target, script), "utf8"), "extends Node\n");
+});
+
+test("accept loose asset replacements with no mod entry", t => {
+  const f = setup(t);
+  const asset = "data/content/fixture.txt";
+  rmSync(join(f.source, script));
+  write(join(f.source, asset), "replacement\n");
+  assertPass(f.validate());
+  assertPass(f.install());
+  assert.equal(readFileSync(join(f.target, asset), "utf8"), "replacement\n");
+});
+
 test("adopt an identical mod with a legacy workspace install record", t => {
   const f = setup(t);
   write(join(f.target, "gdpatch_mod.toml"), manifest);

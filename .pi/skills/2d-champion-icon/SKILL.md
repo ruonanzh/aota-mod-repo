@@ -193,10 +193,10 @@ Before delivery, check the final icon and card against the player's requested Up
 
 Run this command from the workspace root. Pass the preview directory that contains the finished `asset.png`. Use the new preview directory if you reprocessed the raw image. For a manually edited source, add `--raw "<original_generated_png>"`. Use a provisional name or state that the gameplay effect is pending if the player has yet to provide either.
 
-Example design card command. Use the requested Upgrade name and effect.
+Example design card command. Use the requested Upgrade name and effect. Use `--lang en` for English or `--lang zh` for Chinese.
 
 ```sh
-node tools/art-card/render.mjs --job "your_mods/<mod_directory_name>/.preview/static-art-<upgrade_preview_name>" --name "<in_game_upgrade_name>" --effect "<gameplay_effect>"
+node tools/art-card/render.mjs --job "your_mods/<mod_directory_name>/.preview/static-art-<upgrade_preview_name>" --name "<in_game_upgrade_name>" --effect "<gameplay_effect>" --lang "<card_language>"
 ```
 
 Open `design-card.modpage.html` and check the raw PNG, finished icon and original icon. Check the native-size views, nearest-neighbor enlargements, name, effect and palette. Include any change you recommend in chat in the suggestions list on this version’s card.

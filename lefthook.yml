@@ -12,11 +12,11 @@ pre-commit:
     mod-page:
       run: node scripts/test-mod-page.mjs
     art-workspace:
-      run: node --test scripts/test-art-workspace.mjs scripts/test-art-portrait.mjs scripts/test-concept-art.mjs
+      run: node --test scripts/test-art-workspace.mjs scripts/test-art-portrait.mjs
     static-art:
-      run: node --test scripts/test-ark-config.mjs scripts/test-meshy-image.mjs scripts/test-static-art.mjs scripts/test-static-art-tool.mjs scripts/test-static-art-extension.mjs scripts/test-static-pose-tool.mjs scripts/test-art-card.mjs
+      run: node --test scripts/test-ark-config.mjs scripts/test-asset-confirmation.mjs scripts/test-asset-download.mjs scripts/test-static-art.mjs scripts/test-static-art-tool.mjs scripts/test-static-art-extension.mjs scripts/test-static-pose-tool.mjs scripts/test-art-card.mjs
     battle-art:
-      run: node --test scripts/test-battle-art.mjs scripts/test-battle-export.mjs scripts/test-battle-art-tool.mjs scripts/test-battle-extension.mjs scripts/test-battle-template-4x4.mjs
+      run: node --test scripts/test-battle-art.mjs scripts/test-battle-export.mjs scripts/test-battle-art-tool.mjs scripts/test-battle-extension.mjs scripts/test-battle-template-4x4.mjs scripts/test-battle-video-entry.mjs scripts/test-battle-video-tool.mjs
     game-paths:
       run: node --test scripts/test-game-paths.mjs scripts/test-path-tools.mjs
     runtime:
