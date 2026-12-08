@@ -16,6 +16,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathStat, relativeWithin } from "../../.pi/lib/mod-identity.ts";
 
 import { scopedPath } from "../../.pi/lib/game-paths.ts";
+import { stageMacosHeadlessHelpers } from "./macos-helpers.mjs";
 
 const here = import.meta.dirname;
 const godotPath = (path) => path.replaceAll(sep, "/");
@@ -82,16 +83,6 @@ export function copyTestGame(source, game, platform) {
       copyFileSync(join(source, init), join(game, init));
     }
   }
-}
-
-function compile(args) {
-  const result = spawnSync("/usr/bin/clang", args, {
-    encoding: "utf8",
-    timeout: 60000,
-  });
-  if (result.error) throw result.error;
-  if (result.status !== 0)
-    throw Error(result.stderr?.trim() || "clang failed.");
 }
 
 export function prepareLaunch(temp, game, config, workspace, platform) {
@@ -165,24 +156,7 @@ export function prepareLaunch(temp, game, config, workspace, platform) {
       });
     return { command: exe, args: [], env };
   }
-  const guard = join(temp, "quiet.dylib"),
-    isolate = join(temp, "isolate.dylib");
-  compile([
-    "-O2",
-    "-dynamiclib",
-    join(here, "../../scripts/acceptance/quiet_crash.c"),
-    "-o",
-    guard,
-  ]);
-  compile([
-    "-O2",
-    "-dynamiclib",
-    "-framework",
-    "Foundation",
-    join(here, "isolate.m"),
-    "-o",
-    isolate,
-  ]);
+  const [guard, isolate] = stageMacosHeadlessHelpers(workspace, temp);
   Object.assign(env, {
     PATH: "/usr/bin:/bin",
     CFFIXED_USER_HOME: profile,

@@ -1,10 +1,10 @@
 # Test a mod in an isolated game
 
-Run from the AOTA workspace root with Node 22.18 or later. Record the game directory and validate the mod sources first.
+Run from the AOTA workspace root with Node.js 22.19 or later. Record the game directory and validate the mod sources first.
 
 | Platform | Test conditions |
 |---|---|
-| Apple Silicon macOS | Apple command line tools compile the native home and network guards. |
+| Apple Silicon macOS | The runner uses the bundled native libraries. Headless tests need no Xcode Command Line Tools. |
 | Windows | Exit Steam before testing. The runner checks for the client before each launch. Native acceptance is pending. |
 
 The product data root defaults to `~/.gamer-agent-pi`. The runner honors `PI_DESKTOP_DATA_DIR` in isolated app sessions.
@@ -17,6 +17,10 @@ The copy disables automatic Steam initialization and uses an offline Steam autol
 On Windows, the runner starts the copied `astrals_game.exe` with an isolated `APPDATA`, `LOCALAPPDATA`, `USERPROFILE`, and temporary directory.
 The probe starts after Godot confirms the test data path and offline Steam flags. These settings isolate normal game saves.
 The Windows process retains the user's filesystem and network permissions.
+
+On macOS, the runner checks both native library hashes before launch.
+The libraries check the test profile, block network access, and log native crashes.
+If a library is missing or its hash differs, update the AOTA workspace and run the test again.
 
 ## One process
 
@@ -62,6 +66,17 @@ Both print `printerr("CHECK RUN ", Player.run_state.run_id)` and the final `CHEC
 The runner compares the run IDs across processes. The probe checks the actual effect, such as maximum health.
 For a shared probe, read `OS.get_environment("AOTA_TEST_PHASE")`. The values are `initial` and `cold`.
 Use `--with-mod` once for each required active mod in the recorded installation.
+
+## Rebuild the macOS libraries
+
+Maintainers need Node.js 22.19 or later and Xcode Command Line Tools to rebuild these files on Apple Silicon.
+
+```sh
+node tools/headless-test/build-macos-helpers.mjs
+```
+
+The build writes both libraries and their checksums under `vendor/headless/macos-arm64/`.
+Before release, run a probe and a cold restart on an Apple Silicon Mac without Xcode Command Line Tools.
 
 ## Native Windows acceptance
 

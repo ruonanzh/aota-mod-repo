@@ -1,4 +1,4 @@
-// Run from the workspace root with Node 22.18+.
+// Run from the workspace root with Node.js 22.19 or later.
 import { spawnSync } from "node:child_process";
 import {
   closeSync,
@@ -152,7 +152,15 @@ function stage(source, mods, expectedId) {
   return id;
 }
 
+export function requireHeadlessNodeVersion(version = process.versions.node) {
+  const [major, minor] = version.split(".").map(Number);
+  if (!(major > 22 || (major === 22 && minor >= 19))) {
+    throw Error("Headless tests require Node.js 22.19 or later.");
+  }
+}
+
 function run() {
+  requireHeadlessNodeVersion();
   const { values } = parseArgs({
     options: {
       "mod-dir": { type: "string" },

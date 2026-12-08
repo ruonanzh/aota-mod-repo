@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createHash } from "node:crypto";
 import {
   mkdtempSync,
   mkdirSync,
@@ -18,7 +19,13 @@ import {
   prepareLaunch,
   checkSteamProcesses,
 } from "../tools/headless-test/platform.mjs";
-import { checkResult } from "../tools/headless-test/run.mjs";
+import { checkResult, requireHeadlessNodeVersion } from "../tools/headless-test/run.mjs";
+
+test("the headless runner follows the desktop Node.js minimum", () => {
+  assert.throws(() => requireHeadlessNodeVersion("22.18.0"), /Node\.js 22\.19/);
+  assert.doesNotThrow(() => requireHeadlessNodeVersion("22.19.0"));
+  assert.doesNotThrow(() => requireHeadlessNodeVersion("24.0.0"));
+});
 
 const ok = { status: 0, signal: null };
 const startup = [
@@ -144,12 +151,81 @@ test("product scratch honors the data root, separates runs, and rejects game and
   assert.equal(existsSync(join(game, "headless")), false);
 });
 
-test("Windows stages a stand-alone executable, nested assets, verified loader and private profile", (t) => {
-  const { game, product } = fixture(t);
-  const workspace = join(import.meta.dirname, "..");
-  const cfg = JSON.parse(
-    readFileSync(join(workspace, "mod-repo.json"), "utf8"),
-  );
+function macLaunchFixture(t) {
+  const { root, game, product } = fixture(t);
+  const repo = join(import.meta.dirname, "..");
+  const config = JSON.parse(readFileSync(join(repo, "mod-repo.json"), "utf8"));
+  const workspace = join(root, "workspace");
+  const loaderDir = join(workspace, "vendor", "gdpatch");
+  mkdirSync(loaderDir, { recursive: true });
+  const loader = config.runtime.platforms.mac.loaderFile;
+  writeFileSync(join(loaderDir, loader), readFileSync(join(repo, "vendor", "gdpatch", loader)));
+  const helperDir = join(workspace, "vendor", "headless", "macos-arm64");
+  mkdirSync(helperDir, { recursive: true });
+  const helpers = {
+    "quiet.dylib": Buffer.from("inert quiet library fixture"),
+    "isolate.dylib": Buffer.from("inert isolate library fixture"),
+  };
+  const checksums = Object.fromEntries(Object.entries(helpers).map(([name, bytes]) => {
+    writeFileSync(join(helperDir, name), bytes);
+    return [name, createHash("sha256").update(bytes).digest("hex")];
+  }));
+  const checksumFile = join(helperDir, "checksums.json");
+  writeFileSync(checksumFile, JSON.stringify(checksums));
+  const run = newRunDirectory(game, product);
+  const copy = join(run, "game");
+  mkdirSync(join(copy, "astrals_game.app", "Contents", "Resources"), { recursive: true });
+  return { config, workspace, run, copy, helperDir, helpers, checksumFile };
+}
+
+test("macOS stages the bundled libraries instead of building them at startup", (t) => {
+  const { config, workspace, run, copy, helpers } = macLaunchFixture(t);
+  const launch = prepareLaunch(run, copy, config, workspace, "mac");
+  for (const [name, bytes] of Object.entries(helpers)) {
+    assert.deepEqual(readFileSync(join(run, name)), bytes);
+  }
+  const loaderPath = config.runtime.platforms.mac.loaderPath;
+  const paths = [join(run, "quiet.dylib"), join(run, "isolate.dylib"), join(copy, loaderPath)];
+  assert.equal(launch.env.AOTA_LIBRARIES, paths.join(":"));
+  assert.equal(launch.env.CFFIXED_USER_HOME, join(run, "profile"));
+  assert.equal(launch.env.AOTA_HEADLESS_ROOT, dirname(run));
+});
+
+for (const [description, damage, message] of [
+  ["missing library", ({ helperDir }) => rmSync(join(helperDir, "isolate.dylib")), /Missing bundled macOS headless library: isolate\.dylib/],
+  ["changed library", ({ helperDir }) => writeFileSync(join(helperDir, "isolate.dylib"), "different bytes"), /checksum mismatch: isolate\.dylib/],
+  ["missing checksum", ({ checksumFile }) => writeFileSync(checksumFile, "{}"), /Invalid bundled macOS headless library checksums/],
+  ["missing checksum file", ({ checksumFile }) => rmSync(checksumFile), /Invalid bundled macOS headless library checksums/],
+]) {
+  test(`macOS refuses to stage a ${description}`, (t) => {
+    const f = macLaunchFixture(t);
+    damage(f);
+    assert.throws(() => prepareLaunch(f.run, f.copy, f.config, f.workspace, "mac"), message);
+    assert.equal(existsSync(join(f.run, "quiet.dylib")), false);
+    assert.equal(existsSync(join(f.run, "isolate.dylib")), false);
+  });
+}
+
+test("the published macOS helper binaries match their checksum manifest", () => {
+  const directory = join(import.meta.dirname, "../vendor/headless/macos-arm64");
+  const checksums = JSON.parse(readFileSync(join(directory, "checksums.json"), "utf8"));
+  for (const name of ["quiet.dylib", "isolate.dylib"]) {
+    const binary = readFileSync(join(directory, name));
+    assert.equal(binary.readUInt32LE(0), 0xfeedfacf);
+    assert.equal(binary.readUInt32LE(4), 0x0100000c);
+    assert.equal(createHash("sha256").update(binary).digest("hex"), checksums[name]);
+  }
+});
+
+test("Windows stages a verified loader and private profile without the macOS libraries", (t) => {
+  const { root, game, product } = fixture(t);
+  const repo = join(import.meta.dirname, "..");
+  const cfg = JSON.parse(readFileSync(join(repo, "mod-repo.json"), "utf8"));
+  const workspace = join(root, "workspace");
+  const vendor = join(workspace, "vendor", "gdpatch");
+  const loader = cfg.runtime.platforms.windows.loaderFile;
+  mkdirSync(vendor, { recursive: true });
+  writeFileSync(join(vendor, loader), readFileSync(join(repo, "vendor", "gdpatch", loader)));
   mkdirSync(join(game, "GDPatch", "mods", "foreign"), { recursive: true });
   mkdirSync(join(game, "bin"));
   for (const file of [

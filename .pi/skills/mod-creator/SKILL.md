@@ -42,7 +42,7 @@ For a pool question, check the job resource instead. For example, Bastion's `spe
 
 ## Test the mod headlessly
 
-1. After validation, use the [runner instructions and probe examples](../../../tools/headless-test/README.md) on Apple Silicon macOS or a Windows test machine with Steam closed. Write the probe under `.preview/` in the mod directory.
+1. After validation, follow the [runner instructions](../../../tools/headless-test/README.md) on Apple Silicon macOS or Windows. Use Node.js 22.19 or later. On Windows, exit Steam first. Write the probe under `.preview/` in the mod directory.
 2. Exercise the game action the player would use. Check loading, the changed behavior, and an unaffected case.
 3. Run the command from the workspace root. By default, the game copy loads only the mod specified by `--mod-dir`. For dependencies or compatibility tests, pass `--with-mod <mod_id>` once for each additional installed mod you want to load.
 
