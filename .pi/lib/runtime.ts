@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import {
   constants, chmodSync, closeSync, copyFileSync, fstatSync, linkSync, lstatSync, mkdirSync, mkdtempSync,
-  openSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, type Stats,
+  openSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, utimesSync, writeFileSync, type Stats,
 } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { checkGameDir, platformKey, readModRepoConfig, readState, scopedPath } from "./game-paths";
@@ -22,9 +22,12 @@ interface RuntimeConfig {
   platforms: Partial<Record<"mac" | "windows", PlatformRuntime>>;
 }
 
-// These two files are the launcher tested with Steam and the 16,384-file limit.
+const launcherPlist = "Contents/Info.plist";
+const launcherPlistSha256 = "199f7f7a8606e2d8afeb9e64620c515b66ab47b58e3c19b5932b4de2e0f6148d";
+const previousLauncherPlistSha256 = "79bc360cf6954256e26daa58795d8842ddbee9f9b7a6beed62ccc269613d7003";
+const launcherIcon = "Contents/Resources/icon.icns";
 const launcherFiles = [
-  { path: "Contents/Info.plist", sha256: "79bc360cf6954256e26daa58795d8842ddbee9f9b7a6beed62ccc269613d7003" },
+  { path: launcherPlist, sha256: launcherPlistSha256 },
   { path: "Contents/MacOS/start-astrals", sha256: "1bb914504ffa03315327a63ac8c003616e432ed101ec682ebe12083537cb9592", executable: true },
 ];
 
@@ -127,16 +130,31 @@ function loaderIssue(layout: Layout): Issue | undefined {
   return fileIssue(layout.game, layout.loader, layout.loaderDigest, { previous: layout.previousLoaderDigest });
 }
 
-function launcherIssue(root: string, path: string, executable = true): Issue | undefined {
+function regularFileIssue(root: string, path: string): Issue | undefined {
+  const state = scopedStat(root, path);
+  if (!("stat" in state)) return state;
+  if (!state.stat.isFile()) return { path, kind: "mismatch", reason: "is not a regular file" };
+}
+
+function launcherIssue(root: string, path: string, installed = true): Issue | undefined {
   const directory = directoryIssue(root, path);
   if (directory) return directory;
+  let previousPlist: Issue | undefined;
   for (const file of launcherFiles) {
-    const issue = fileIssue(root, join(path, file.path), file.sha256, { executable: executable && file.executable });
-    if (issue) {
-      // An existing bundle with missing or different files is a foreign launcher.
-      return { ...issue, kind: "mismatch" };
+    const target = join(path, file.path);
+    const issue = fileIssue(root, target, file.sha256, { executable: installed && file.executable });
+    if (!issue) continue;
+    if (installed && file.path === launcherPlist && !fileIssue(root, target, previousLauncherPlistSha256)) {
+      previousPlist = { ...issue, kind: "update" };
+      continue;
     }
+    // An existing bundle with missing or different launcher files is foreign.
+    return { ...issue, kind: "mismatch" };
   }
+  if (!installed) return;
+  const icon = regularFileIssue(root, join(path, launcherIcon));
+  if (icon) return icon.kind === "missing" ? { ...icon, kind: "update" } : icon;
+  return previousPlist;
 }
 
 function inspect(layout: Layout): Inspection {
@@ -175,6 +193,32 @@ function makeDirectory(root: string, target: string): boolean {
   }
 }
 
+function updateLauncher(root: string, target: string, staged: string): boolean {
+  const issue = launcherIssue(root, target);
+  if (!issue) return false;
+  if (issue.kind !== "update") throw new Error(`${issue.path} ${issue.reason}`);
+
+  // Publish the icon first so the previous launcher still works if setup stops here.
+  const icon = join(target, launcherIcon);
+  makeDirectory(root, dirname(icon));
+  try {
+    linkSync(join(staged, launcherIcon), icon);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST" || regularFileIssue(root, icon)) throw error;
+  }
+  const plist = join(target, launcherPlist);
+  if (!fileIssue(root, plist, previousLauncherPlistSha256)) {
+    renameSync(join(staged, launcherPlist), plist);
+  } else {
+    const current = fileIssue(root, plist, launcherPlistSha256);
+    if (current) throw new Error(`${current.path} ${current.reason}`);
+  }
+  // Refresh the bundle's timestamp so macOS reloads the icon.
+  const now = new Date();
+  utimesSync(target, now, now);
+  return true;
+}
+
 // Adapted from installBundled in mod-install.ts at STS2 revision 7898013.
 // Prepare and check every requested asset before putting it in the game layout.
 function installBundled(layout: Layout, issues: Inspection, changed: string[]): void {
@@ -204,6 +248,12 @@ function installBundled(layout: Layout, issues: Inspection, changed: string[]): 
         copyFileSync(join(layout.bundledLauncher, file.path), target, constants.COPYFILE_EXCL);
         if (file.executable) chmodSync(target, 0o755);
       }
+      const sourceIcon = join(layout.game, "astrals_game.app", launcherIcon);
+      const sourceIssue = regularFileIssue(layout.game, sourceIcon);
+      if (sourceIssue) throw new Error(`${sourceIssue.path} ${sourceIssue.reason}`);
+      const stagedIcon = join(stagedLauncher, launcherIcon);
+      mkdirSync(dirname(stagedIcon), { recursive: true });
+      writeFileSync(stagedIcon, readRegularFile(sourceIcon), { flag: "wx" });
       const issue = launcherIssue(stage, stagedLauncher);
       if (issue) throw new Error(`${issue.path} ${issue.reason}`);
     }
@@ -226,7 +276,9 @@ function installBundled(layout: Layout, issues: Inspection, changed: string[]): 
         if ((error as NodeJS.ErrnoException).code !== "EEXIST" || fileIssue(layout.game, layout.loader, layout.loaderDigest)) throw error;
       }
     }
-    if (stage && issues.launcher && layout.launcher) {
+    if (stage && issues.launcher?.kind === "update" && layout.launcher) {
+      if (updateLauncher(layout.game, layout.launcher, join(stage, "launcher"))) changed.push(layout.launcher);
+    } else if (stage && issues.launcher && layout.launcher) {
       const target = layout.launcher;
       let created = false;
       try {

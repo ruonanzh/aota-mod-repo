@@ -3,7 +3,7 @@ import childProcess from "node:child_process";
 import { createHash } from "node:crypto";
 import fs, {
   chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
-  readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync,
+  readdirSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync,
 } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
@@ -59,6 +59,7 @@ const accountId = "17";
 const account = "76561197960265745";
 const otherAccount = "76561197960265746";
 const bytes = "stand-in for the bundled GDPatch asset";
+const iconBytes = "stand-in for the installed game's icon";
 const sha256 = createHash("sha256").update(bytes).digest("hex");
 const previousBytes = "stand-in for the previous GDPatch asset";
 const previousSha256 = createHash("sha256").update(previousBytes).digest("hex");
@@ -95,6 +96,8 @@ function fixture(platform, platformOverrides = {}) {
   const launcherName = config.runtime.platforms.mac.launcherPath;
   const launcher = join(gameDir, launcherName);
   const launcherExe = join(launcher, "Contents", "MacOS", "start-astrals");
+  const launcherPlist = join(launcher, "Contents", "Info.plist");
+  const launcherIcon = join(launcher, "Contents", "Resources", "icon.icns");
   const launcherOption = `${shellQuote(launcher)} %command%`;
   const statePath = join(cwd, ".gamer-agent.local.json");
   const vendor = join(cwd, config.runtime.vendorDir);
@@ -105,6 +108,7 @@ function fixture(platform, platformOverrides = {}) {
   write(vendorLoader, bytes);
   if (platform === "mac") {
     cpSync(join(source, config.runtime.vendorDir, launcherName), join(vendor, launcherName), { recursive: true });
+    write(join(gameDir, "astrals_game.app", "Contents", "Resources", "icon.icns"), iconBytes);
     write(options, `"users" { "${account}" { "AccountName" "current" "AutoLogin" "1" } }`);
     write(registry, '"Registry" { "HKCU" { "Software" { "Valve" { "Steam" { "AutoLoginUser" "current" } } } } }');
     write(localConfig, vdfOption("-windowed"));
@@ -115,7 +119,7 @@ function fixture(platform, platformOverrides = {}) {
   }
   return {
     cwd, gameDir, steam, options, registry, localConfig, statePath, vendorLoader, loader,
-    mods, disabled, launcher, launcherExe, launcherOption,
+    mods, disabled, launcher, launcherExe, launcherPlist, launcherIcon, launcherOption,
     check: () => run("check_runtime"),
     install: () => run("install_runtime"),
   };
@@ -144,6 +148,8 @@ testMac("macOS setup installs scoped assets and awaits the current account's Ste
   assert.equal(lstatSync(f.mods).isDirectory(), true);
   assert.equal(existsSync(f.disabled), false);
   assert.ok(lstatSync(join(f.gameDir, "GDPatchLauncher.app", "Contents", "MacOS", "start-astrals")).mode & 0o111);
+  assert.equal(readFileSync(f.launcherIcon, "utf8"), iconBytes);
+  assert.match(readFileSync(f.launcherPlist, "utf8"), /<key>CFBundleIconFile<\/key>\s*<string>icon\.icns<\/string>/);
   assert.deepEqual(readFileSync(f.localConfig), previousConfig);
   assert.equal(existsSync(join(f.cwd, "stale-mod-directory")), false);
 
@@ -163,6 +169,38 @@ testMac("macOS setup installs scoped assets and awaits the current account's Ste
   assert.deepEqual(readFileSync(f.localConfig), config);
   assert.equal(readFileSync(join(f.mods, "active", "gdpatch_mod.toml"), "utf8"), "enabled");
   assert.equal(readFileSync(join(f.disabled, "inactive", "gdpatch_mod.toml"), "utf8"), "disabled");
+});
+
+testMac("macOS setup upgrades the previous launcher and restores a missing icon", async () => {
+  const f = fixture("mac");
+  write(f.localConfig, vdfOption(f.launcherOption));
+  assert.equal((await f.install()).details.ok, true);
+  const plist = readFileSync(f.launcherPlist, "utf8");
+  const previousPlist = plist.replace("\t<key>CFBundleIconFile</key>\n\t<string>icon.icns</string>\n", "");
+  assert.equal(createHash("sha256").update(previousPlist).digest("hex"), "79bc360cf6954256e26daa58795d8842ddbee9f9b7a6beed62ccc269613d7003");
+  const previousLoader = lstatSync(f.loader).mtimeMs;
+  const previousScript = lstatSync(f.launcherExe).mtimeMs;
+  write(f.launcherPlist, previousPlist);
+  rmSync(f.launcherIcon);
+  utimesSync(f.launcher, 1, 1);
+
+  assert.equal((await f.check()).details.ok, false);
+  assert.equal(readFileSync(f.launcherPlist, "utf8"), previousPlist);
+  assert.equal(existsSync(f.launcherIcon), false);
+  const updated = await f.install();
+  assert.equal(updated.details.ok, true, updated.text);
+  assert.deepEqual(updated.details.changed, [f.launcher]);
+  assert.equal(readFileSync(f.launcherPlist, "utf8"), plist);
+  assert.equal(readFileSync(f.launcherIcon, "utf8"), iconBytes);
+  assert.ok(lstatSync(f.launcher).mtimeMs > 1000);
+  assert.equal(lstatSync(f.loader).mtimeMs, previousLoader);
+  assert.equal(lstatSync(f.launcherExe).mtimeMs, previousScript);
+
+  rmSync(f.launcherIcon);
+  assert.equal((await f.check()).details.ok, false);
+  assert.equal((await f.install()).details.ok, true);
+  assert.equal(readFileSync(f.launcherIcon, "utf8"), iconBytes);
+  assert.deepEqual((await f.install()).details.changed, []);
 });
 
 testMac("macOS launch readiness ignores another account and rejects ambiguous account selection", async () => {
