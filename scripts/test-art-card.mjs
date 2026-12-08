@@ -372,7 +372,8 @@ test("eight-frame card compares the same-slot Bastion animation and preserves a 
   file("preview.apng", png); file("source.mp4", Buffer.from("fixture"));
   file("approved.png", encodePng({width:1200,height:1020,rgba:Buffer.alloc(1200*1020*4)}));
   file("process.json", JSON.stringify({kind:"battle-video",version:1,clip:"release_forward",firstFrame:job+"/approved.png",palette:["#123456"],
-    frames, frameSize:[80,68], preview:job+"/preview.apng", raw:job+"/source.mp4", sampledFrames:[0,12,24,36,48,60,72,84], tailFrame:96}));
+    frames, frameSize:[80,68], preview:job+"/preview.apng", raw:job+"/source.mp4", sampledFrames:[0,12,24,36,48,60,72,84], tailFrame:96,
+    fps:8, playbackSeconds:1}));
   file("release-register.json", JSON.stringify({kind:"battle-video-release-register",version:1,clip:"release_forward",releaseRegisterFrame:4}));
   const render = fileURLToPath(new URL("../tools/art-card/render-battle-clip.mjs", import.meta.url));
   execFileSync(process.execPath, [render,"--job",job,"--name","Lamp <Keeper>","--lang","en","--suggestion","Keep <shield>"], {cwd:root,stdio:"pipe"});
@@ -380,6 +381,7 @@ test("eight-frame card compares the same-slot Bastion animation and preserves a 
   assert.equal((card.match(/data-export-frame=/g) ?? []).length,8);
   assert.match(card,/Lamp &lt;Keeper&gt;/);
   assert.match(card,/Frame 5 · index 4 · source 48 · Release cue/);
-  assert.match(card,/Original Bastion/);
+  assert.match(card,/1-second playback/);
+  assert.match(card,/Original Bastion \(matched duration\)/);
   assert.match(card,/Keep &lt;shield&gt;/);
 });

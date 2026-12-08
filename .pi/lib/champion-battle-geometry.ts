@@ -12,6 +12,7 @@ export const BATTLE_FRAME_SCALE = 15;
 export const BATTLE_SOURCE_SIZE = [BATTLE_FRAME_SIZE[0] * BATTLE_FRAME_SCALE, BATTLE_FRAME_SIZE[1] * BATTLE_FRAME_SCALE] as const;
 export const BATTLE_CHROMA_KEY = "#ff00ff";
 export const VIDEO_FRAME_COUNT = 8;
+export const BATTLE_VIDEO_PLAYBACK_FPS = 8;
 export const BATTLE_VIDEO_ATLAS_SIZE = [BATTLE_FRAME_SIZE[0] * VIDEO_FRAME_COUNT, BATTLE_FRAME_SIZE[1]] as const;
 
 // These orders define the packed atlas slots.

@@ -15,7 +15,8 @@ import {
 } from "./battle-video-decode.ts";
 import {
   BATTLE_CHROMA_KEY, BATTLE_FRAME_SIZE, BATTLE_GROUND_ORIGIN, BATTLE_SOURCE_SIZE, BATTLE_SPRITE_OFFSET,
-  BATTLE_VIDEO_ATLAS_SIZE, VIDEO_CLIPS, VIDEO_FRAME_COUNT, hasBattleSourceSize, isBattleVideoReleaseIndex, measureBattleFrame, processBattleFrame,
+  BATTLE_VIDEO_ATLAS_SIZE, BATTLE_VIDEO_PLAYBACK_FPS, VIDEO_CLIPS, VIDEO_FRAME_COUNT,
+  hasBattleSourceSize, isBattleVideoReleaseIndex, measureBattleFrame, processBattleFrame,
 } from "./champion-battle-geometry.ts";
 import { failureCode, type ConsentDialog } from "./paid-art-job.ts";
 import { blitNearest, cropPixels, newImage, validateChromaKey } from "./static-art.ts";
@@ -42,7 +43,6 @@ const paramsForVideo = {
 } as const;
 const frameNames = Array.from({ length: VIDEO_FRAME_COUNT }, (_, i) => `frame-${String(i + 1).padStart(2, "0")}.png`);
 const checks = { frameSize: BATTLE_FRAME_SIZE, groundOrigin: BATTLE_GROUND_ORIGIN, spriteOffset: BATTLE_SPRITE_OFFSET } as const;
-const previewFps = 4;
 const activeJobs = new Set<string>();
 const firstFrameFile = "first-frame.png";
 const rawFile = "source.mp4";
@@ -237,15 +237,19 @@ async function processVideo(
   });
   writeBytes(job, "atlas.png", encodePng(atlas));
   const loop = job.clip !== "release_forward";
-  writeBytes(job, "preview.apng", encodeApng(frames.map(image => ({ image, delay: [1, previewFps] })), loop));
-  writeBytes(job, "preview.gif", await encodeBattleVideoGif(decoder, taskPath(job, "preview.apng"), loop, 100 / previewFps, signal));
+  const fps = BATTLE_VIDEO_PLAYBACK_FPS;
+  const playbackSeconds = VIDEO_FRAME_COUNT / fps;
+  writeBytes(job, "preview.apng", encodeApng(frames.map(image => ({ image, delay: [1, fps] })), loop));
+  // GIF stores whole centiseconds. Round the frame boundaries to preserve the total playback time.
+  const finalGifDelay = Math.round(100 * playbackSeconds) - Math.round(100 * (VIDEO_FRAME_COUNT - 1) / fps);
+  writeBytes(job, "preview.gif", await encodeBattleVideoGif(decoder, taskPath(job, "preview.apng"), loop, finalGifDelay, signal));
   writeBytes(job, "tail-check.png", encodePng(closing));
   const result: BattleVideoProcessReceipt = {
     kind: "battle-video", version: 1, clip: job.clip, ...checks,
     firstFrame: recipe.firstFrame, firstFrameSha256: recipe.firstFrameSha256, palette: recipe.palette,
     atlas: taskRelative(job, "atlas.png"), preview: taskRelative(job, "preview.apng"), gif: taskRelative(job, "preview.gif"), frames: paths,
     raw: taskRelative(job, rawFile), sourceSha256: sha256(raw),
-    sampledFrames, tailFrame, fps: previewFps, playbackSeconds: VIDEO_FRAME_COUNT / previewFps,
+    sampledFrames, tailFrame, fps, playbackSeconds,
     tailCheck: taskRelative(job, "tail-check.png"), frameChecks, tailValidation: measureBattleFrame(closing, recipe.palette),
     tailVsFirst: differingPixels(closing, frames[0]), tailVsApproved: differingPixels(closing, approved),
     sampledEndVsFirst: differingPixels(frames[VIDEO_FRAME_COUNT - 1], frames[0]),

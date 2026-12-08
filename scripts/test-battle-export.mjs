@@ -205,7 +205,7 @@ function tallFrames(clip, count) {
 function championOptions(templateId = "sorcerer") {
   return {
     catalog, templateId, releaseRegisterFrame: 7, palette: framePalette,
-    videos: Object.fromEntries(videoClips.map((clip, index) => [clip, { atlas: tallFrames(index, 8), fps: 4 }])),
+    videos: Object.fromEntries(videoClips.map((clip, index) => [clip, { atlas: tallFrames(index, 8), fps: 8 }])),
     singles: Object.fromEntries(singleClips.map((clip, index) => [clip, tallFrames(index + 3, 1)])),
   };
 }
@@ -229,7 +229,7 @@ test("a champion frame export packs every row at 80x68 and preserves the top, an
     const { frames, fps, loop } = manifest.clips[name];
     assert.equal(frames.length, index < 3 ? 8 : 1);
     const native = catalog.templates.sorcerer.clips[name];
-    assert.equal(fps, index < 3 ? 4 : native.fps);
+    assert.equal(fps, index < 3 ? 8 : native.fps);
     assert.equal(loop, index < 3 ? name !== "release_forward" : native.loop);
     const animation = readAnimation(clipPreviews[name]);
     assert.equal(animation.plays, loop ? 0 : 1);
@@ -297,7 +297,7 @@ test("the assembly command requires seven matching local receipts and an explici
       const atlas = `${source}/atlas.png`;
       writeFileSync(join(workspace, atlas), tallFrames(i, 8));
       writeFileSync(join(dir, "process.json"), JSON.stringify({
-        kind: "battle-video", version: 1, clip, atlas, palette, firstFrame, firstFrameSha256, fps: 4,
+        kind: "battle-video", version: 1, clip, atlas, palette, firstFrame, firstFrameSha256, fps: 8,
         frameSize: [80, 68], groundOrigin: [38, 50], spriteOffset: [2, -16],
       }));
     } else {
@@ -322,6 +322,10 @@ test("the assembly command requires seven matching local receipts and an explici
   const output = join(workspace, accepted.stdout.trim());
   const manifest = JSON.parse(readFileSync(join(output, "battle-animations.json")));
   assert.equal(manifest.release_register_frame, 0);
+  for (const name of videoClips) {
+    assert.equal(manifest.clips[name].fps, 8);
+    assert.equal(manifest.clips[name].frames.length, 8);
+  }
   assert.deepEqual(manifest.sprite_offset, [2, -16]);
   assert.equal(JSON.parse(readFileSync(join(output, "result.json"))).firstFrameSha256, firstFrameSha256);
   assert.match(run("guard", "--release-register-frame", "2").stderr, /output exists/i);

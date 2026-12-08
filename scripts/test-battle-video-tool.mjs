@@ -75,8 +75,8 @@ function verifyOutput(cwd, result) {
   assert.deepEqual(result.sampledFrames, [0, 6, 12, 18, 24, 29, 35, 41]);
   assert.equal(result.tailFrame, 47);
   assert.equal(result.frames.length, 8);
-  assert.equal(result.fps, 4);
-  assert.equal(result.playbackSeconds, 2);
+  assert.equal(result.fps, 8);
+  assert.equal(result.playbackSeconds, 1);
   const atlas = decodePng(readFileSync(join(cwd, result.path)));
   assert.deepEqual([atlas.width, atlas.height], [640, 68]);
   assert.equal(atlas.rgba[3], 0);
@@ -91,10 +91,12 @@ function verifyOutput(cwd, result) {
     }
     offset += 12 + length;
   }
-  assert.deepEqual(delays, Array(8).fill(0.25));
+  assert.deepEqual(delays, Array(8).fill(0.125));
   const gifInfo = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-count_frames", "-show_entries",
-    "stream=nb_read_frames,duration", "-of", "json", join(cwd, result.gif)]));
-  assert.deepEqual(gifInfo.streams, [{ nb_read_frames: "8", duration: "2.000000" }]);
+    "stream=nb_read_frames,duration:packet=duration_time", "-of", "json", join(cwd, result.gif)]));
+  assert.deepEqual(gifInfo.streams, [{ nb_read_frames: "8", duration: "1.000000" }]);
+  assert.deepEqual(gifInfo.packets.map(packet => Number(packet.duration_time)),
+    [0.13, 0.12, 0.13, 0.12, 0.13, 0.12, 0.13, 0.12]);
   assert(existsSync(join(cwd, result.tailCheck)));
   const receipt = JSON.parse(readFileSync(join(cwd, result.receipt), "utf8"));
   assert.equal(receipt.kind, "battle-video");

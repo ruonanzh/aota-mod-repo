@@ -105,13 +105,13 @@ export async function decodeBattleVideo(decoder: VideoDecoder, path: string, sig
 }
 
 export async function encodeBattleVideoGif(
-  decoder: VideoDecoder, apng: string, loop: boolean, frameDelayCentiseconds: number, signal?: AbortSignal,
+  decoder: VideoDecoder, apng: string, loop: boolean, finalDelayCentiseconds: number, signal?: AbortSignal,
 ): Promise<Buffer> {
   try {
     const { stdout } = await run(decoder.ffmpeg, [
       "-v", "error", "-nostdin", "-ignore_loop", "1", "-i", apng,
       "-filter_complex", "split[frames][colors];[colors]palettegen[palette];[frames][palette]paletteuse=dither=none",
-      "-fps_mode", "passthrough", "-loop", loop ? "0" : "-1", "-final_delay", String(frameDelayCentiseconds),
+      "-fps_mode", "passthrough", "-loop", loop ? "0" : "-1", "-final_delay", String(finalDelayCentiseconds),
       "-f", "gif", "pipe:1",
     ], { signal, encoding: "buffer", windowsHide: true, timeout: 30_000, maxBuffer: 1024 * 1024 });
     return stdout;
