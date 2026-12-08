@@ -5,7 +5,7 @@ import {
   type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
 import {
-  readGenerationReceipt, runPaidArtJob, type ArtJobFailure, type ConsentDialog, type GenerationReceipt,
+  runPaidArtJob, type ArtJobFailure, type ConsentDialog, type GenerationReceipt,
 } from "./paid-art-job.ts";
 import { getStaticSpec, listStaticReferences, prepareStaticReference } from "./static-art.ts";
 
@@ -16,28 +16,26 @@ interface ConceptArtParams {
   prompt?: string;
   playerRef?: string;
   styleRef?: string;
-  taskId?: string;
 }
 
 type ConceptType = NonNullable<ConceptArtParams["type"]>;
 type ConceptReceipt = GenerationReceipt & { type: ConceptType; styleRef?: string };
 type ConceptResult = { action: "generate"; type: ConceptType } & (
-  | { ok: true; path: string; taskId?: string }
+  | { ok: true; path: string }
   | ({ ok: false } & ArtJobFailure)
 );
 
 export async function runConceptArtTool(
   pi: ArtSettingsSource, ctx: ArtToolContext, params: ConceptArtParams, signal: AbortSignal | undefined, dialog: ConsentDialog,
 ): Promise<ConceptResult> {
-  const { type = "concept", taskId, prompt, playerRef, styleRef } = params;
+  const { type = "concept", prompt, playerRef, styleRef } = params;
   if (!params.modDir) throw new Error("INVALID_MOD_DIR");
-  if (taskId !== undefined && (prompt !== undefined || playerRef !== undefined || styleRef !== undefined)) throw new Error("INVALID_RESUME_OPTIONS");
 
   const workspace = realpathSync(ctx.cwd);
   const mod = findBoundMod(ctx, workspace, params);
   const job = jobPath(workspace, mod, "concept-art-", params.name);
   return runPaidArtJob<ConceptReceipt, ConceptResult>({
-    pi, ctx, workspace, job, taskId, signal, dialog,
+    pi, ctx, workspace, job, signal, dialog,
     prepare: async () => {
       if (!prompt?.trim() || Buffer.byteLength(prompt) > MAX_METADATA_BYTES / 2) throw new Error("INVALID_PROMPT");
       const files: Array<{ name: string; bytes: Buffer }> = [];
@@ -65,13 +63,8 @@ export async function runConceptArtTool(
         receipt: region => ({ type, version: 1, region, prompt, styleRef, aspectRatio: "3:4", background: "transparent" }),
       };
     },
-    restore: () => {
-      const stored = readGenerationReceipt(workspace, job);
-      if (stored && (!("type" in stored) || stored.type !== type)) throw new Error("TASK_MISMATCH");
-      return stored as ConceptReceipt | undefined;
-    },
-    finish: async (_receipt, _bytes, path, savedTaskId) => ({
-      action: "generate", type, ok: true, path, taskId: savedTaskId,
+    finish: async (_receipt, _bytes, path) => ({
+      action: "generate", type, ok: true, path,
     }),
     failed: error => ({ action: "generate", type, ok: false, ...error }),
   });

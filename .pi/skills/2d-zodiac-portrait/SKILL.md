@@ -118,7 +118,7 @@ Draw a game pixel-art portrait. Match the pixel scale of image 1. Group light an
 
 ### Revise or regenerate the concept
 
-For a targeted concept revision, pass the current concept PNG as `playerRef` and describe the requested changes to image 2. For a fresh interpretation, return to the original inputs and apply the updated brief. Use `taskId` with the same preview name to retrieve the same generation.
+For a targeted concept revision, pass the current concept PNG as `playerRef` and describe the requested changes to image 2. For a fresh interpretation, return to the original inputs and apply the updated brief.
 
 ## 2. Process the portrait and export the palette
 

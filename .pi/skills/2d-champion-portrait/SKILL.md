@@ -121,7 +121,7 @@ If the player wants to keep the design and change specific details, use the curr
 
 For a fresh interpretation, use the original inputs and the updated brief. For text only, pass the updated prompt and `styleRef`. For a player image, use the original attachment copy as `playerRef` and add the player's changes to the prompt. Choose a different `styleRef` if the requested style changes.
 
-Use a fresh preview name in either case. Use `taskId` only to retrieve the result of the same generation task. Keep the prior preview available for comparison. Repeat the transparency check and show the new concept for approval.
+Use a fresh preview name in either case. Keep the prior preview available for comparison. Repeat the transparency check and show the new concept for approval.
 
 **Example of a revision to the current concept**
 

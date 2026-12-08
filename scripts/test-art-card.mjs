@@ -93,7 +93,7 @@ test("a delivered card embeds the original render, native icons, reference, full
     readFileSync(cardPath, "utf8"),
     /<section class="suggestions"/,
   );
-  // Reprocessing a cutout must still show the original Meshy image on the card.
+  // Reprocessing a cutout must still show the original generated image on the card.
   unlinkSync(join(root, job, "raw.png"));
   unlinkSync(join(root, job, "style.png"));
   const originalPath = "your_mods/sample/.preview/original.png";

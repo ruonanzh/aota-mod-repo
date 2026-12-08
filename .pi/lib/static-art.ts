@@ -440,26 +440,16 @@ interface ProcessStaticOptions extends StaticCheckOptions {
   geometry?: StaticGeometry;
   scale?: number;
   exportPortraitPalette?: boolean;
-  recordedZodiacMove?: Buffer;
   signal?: AbortSignal;
 }
 
 function finishStaticPixels(
-  image: PngImage, options: StaticCheckOptions, recordedZodiacMove?: Buffer, check = measure(image, options),
+  image: PngImage, options: StaticCheckOptions, check = measure(image, options),
 ) {
   const png = encodePng(image);
   if (options.type !== "zodiac_move") return { png, check };
   const unchanged = { png, check, trimmedBasePixels: 0, hardTrimmedPixels: 0 };
   if (!check.ok) return unchanged;
-
-  // Resume never replaces an asset published by either earlier trim policy.
-  if (recordedZodiacMove?.equals(png)) return unchanged;
-  if (recordedZodiacMove) {
-    const legacy = trimZodiacMoveBase(image, false);
-    if (legacy.removed && recordedZodiacMove.equals(encodePng(legacy.image))) {
-      return { ...unchanged, png: recordedZodiacMove, check: measure(legacy.image, options), trimmedBasePixels: legacy.removed };
-    }
-  }
 
   const trim = trimZodiacMoveBase(image);
   const candidate = trim.removed ? measure(trim.image, options) : check;
@@ -522,18 +512,18 @@ export async function processStatic(options: ProcessStaticOptions) {
   }
   if (scale === 1 && !geometry && !options.crop && !chromaKey) {
     const ready = measure(image, checkOptions);
-    if (ready.ok) return { ...finishStaticPixels(image, checkOptions, options.recordedZodiacMove, ready), mapping, rawReference };
+    if (ready.ok) return { ...finishStaticPixels(image, checkOptions, ready), mapping, rawReference };
   }
   const binary = spec.alpha !== "opaque" && type !== "champion_portrait";
   cleanAlpha(image, binary, isBackground);
   if (spec.alpha === "opaque" && palette) compositeOver(image, rgb(palette[0]));
   const before = scale === 1 ? measure(image, checkOptions) : undefined;
-  if (before?.ok) return { ...finishStaticPixels(image, checkOptions, options.recordedZodiacMove, before), mapping, rawReference };
+  if (before?.ok) return { ...finishStaticPixels(image, checkOptions, before), mapping, rawReference };
   const needsPalette = palette && (!before || before.paletteMismatches > 0);
   const reserveOutline = type.endsWith("_symbol") && before && needsPalette &&
     measure(image, { ...checkOptions, palette: undefined }).ok ? outline : undefined;
   image = await unfakePixels(image, scale, needsPalette ? palette : undefined, signal, reserveOutline);
   cleanAlpha(image, binary);
   if (outline) image = addOutline(image, rgb(outline), type === "scroll").image;
-  return { ...finishStaticPixels(image, checkOptions, options.recordedZodiacMove), mapping, rawReference };
+  return { ...finishStaticPixels(image, checkOptions), mapping, rawReference };
 }

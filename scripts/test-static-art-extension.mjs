@@ -58,7 +58,6 @@ function conceptFixture(t) {
     cwd,
     hasUI: true,
     sessionManager: { getEntries: () => [{ type: "custom", customType: "mod", data: { modPath: join(cwd, modDir) } }] },
-    modelRegistry: { getApiKeyForProvider: async () => assert.fail("Do not read a Meshy key for new artwork") },
     ui: { confirm: async () => { events.confirmations++; return true; } },
   };
   t.mock.method(globalThis, "fetch", async (url, init) => {
@@ -108,7 +107,7 @@ for (const [mode, params] of [
   });
 }
 
-test("missing Ark credentials do not prompt for payment or fall back to Meshy", async t => {
+test("missing Ark credentials prevent confirmation and image requests", async t => {
   const { call, cwd, modDir, events } = conceptFixture(t);
   writeFileSync(join(cwd, "agent/auth.json"), "{}");
   const result = await call({ prompt: "Draw a tailor." });
@@ -191,12 +190,20 @@ test("a concept uploads the bound guide directly to Ark and shows the selected m
   assert.deepEqual(events.posts[0].body.image, ["data:image/png;base64," + guidePng.toString("base64")]);
 });
 
-test("concept rejects processing parameters, out-of-mod inputs and options that could change a resumed task", async t => {
+test("only Ark video checks accept a task ID", async t => {
+  const { call, events } = conceptFixture(t);
+  for (const type of ["concept", "zodiac_concept", "upgrade", "battle"]) {
+    await assert.rejects(call({ type, taskId: "old-task" }), /INVALID_TASK_ID/);
+  }
+  assert.equal(events.confirmations, 0);
+  assert.equal(events.posts.length, 0);
+});
+
+test("concept rejects processing parameters and out-of-mod inputs", async t => {
   const { call, modDir, guide, events } = conceptFixture(t);
   await assert.rejects(call({ action: "process", source: guide }), /INVALID_CONCEPT_OPTIONS/);
   await assert.rejects(call({ prompt: "Draw", palette: ["#000000"] }), /INVALID_CONCEPT_OPTIONS/);
   await assert.rejects(call({ prompt: "Draw", playerRef: modDir + "/../guide.png" }), /INVALID_PATH/);
-  await assert.rejects(call({ playerRef: guide, taskId: "concept-fixture" }), /INVALID_RESUME_OPTIONS/);
   assert.equal(events.confirmations, 0);
   assert.equal(events.posts.length, 0);
 });
@@ -232,7 +239,6 @@ test("style IDs apply only to new champion concepts and must identify a bundled 
   for (const styleRef of ["../oracle", "unknown", "oracle.png"]) {
     await assert.rejects(call({ prompt: "Draw", styleRef }), /INVALID_REFERENCE/);
   }
-  await assert.rejects(call({ taskId: "concept-fixture", styleRef: "oracle" }), /INVALID_RESUME_OPTIONS/);
   await assert.rejects(call({ type: "battle", action: "refs", styleRef: "oracle" }), /INVALID_BATTLE_OPTIONS/);
   await assert.rejects(call({ type: "upgrade", action: "refs", styleRef: "oracle" }), /INVALID_STATIC_OPTIONS/);
   assert.equal(events.posts.length, 0);

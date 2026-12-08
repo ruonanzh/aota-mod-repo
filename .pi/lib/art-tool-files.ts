@@ -9,7 +9,7 @@ import { decodePng } from "./art-png.ts";
 import { pathStat, relativeWithin, resolveModDir } from "./mod-identity.ts";
 import { enlargePng, normalizePalette } from "./static-art.ts";
 
-export type ArtToolContext = Pick<ExtensionContext, "cwd" | "hasUI" | "modelRegistry" | "sessionManager" | "ui">;
+export type ArtToolContext = Pick<ExtensionContext, "cwd" | "hasUI" | "sessionManager" | "ui">;
 export type ArtSettingsSource = Pick<ExtensionAPI, "getSettings">;
 export const ART_REPOSITORY = realpathSync(fileURLToPath(new URL("../../", import.meta.url)));
 export const MAX_REFERENCE_BYTES = 20_000_000;

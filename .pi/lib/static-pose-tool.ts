@@ -18,7 +18,7 @@ import {
 } from "./champion-battle-geometry.ts";
 import { failureCode, type ArtJobFailure, type ConsentDialog } from "./paid-art-job.ts";
 import { blitNearest, newImage, padComparison, validateChromaKey } from "./static-art.ts";
-import { askAssetPermissionResult } from "./tripo.ts";
+import { askAssetPermissionResult } from "./asset-confirmation.ts";
 
 export const STATIC_POSE_REFERENCE = "reference/animation-templates/bastion-idle-1200x1020.png";
 const palettePlaceholder = "<palette_colors>";

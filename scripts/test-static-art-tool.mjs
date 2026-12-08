@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { checkStatic, createPaletteSwatch, padComparison, prepareStaticReference } from "../.pi/lib/static-art.ts";
+import { createPaletteSwatch, prepareStaticReference } from "../.pi/lib/static-art.ts";
 import { runConceptArtTool } from "../.pi/lib/concept-art-tool.ts";
 import { runStaticArtTool } from "../.pi/lib/static-art-tool.ts";
 import { decodePng, encodePng, readPngSize } from "../.pi/lib/art-png.ts";
@@ -19,14 +19,12 @@ function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), "aota-static-tool-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, modDir), { recursive: true });
-  const events = { posts: [], gets: 0, downloads: 0, confirms: 0 };
+  const events = { posts: [], confirms: 0 };
   useArkImageCredential(t, root);
-  const settings = { meshy: { region: "cn", confirmBeforeUse: true } };
-  const pi = { getSettings: () => settings };
+  const pi = { getSettings: () => ({}) };
   const ctx = {
     cwd: root, hasUI: true,
     sessionManager: { getEntries: () => [{ type: "custom", customType: "mod", data: { modPath: join(root, modDir) } }] },
-    modelRegistry: { getApiKeyForProvider: async (provider) => { assert.equal(provider, `meshy-${settings.meshy.region}`); return "msy_fixture"; } },
     ui: { confirm: async () => { events.confirms++; events.onConfirm?.(); return !events.decline; } },
   };
   t.mock.method(globalThis, "fetch", async (url, init) => {
@@ -37,54 +35,26 @@ function fixture(t) {
       if (events.unknown) throw new Error("fixture lost the response after a potential submission");
       return arkPngResponse(events.raw ?? opaqueSquare);
     }
-    if (url === "https://api.meshy.cn/openapi/v2/tasks/fixture-123") {
-      events.gets++;
-      events.onStatus?.();
-      if (init.signal?.aborted) throw init.signal.reason;
-      return Response.json({ id: "fixture-123", status: "SUCCEEDED", output: { image_urls: events.outputs ?? ["https://cdn.example.test/asset.png"] } });
-    }
-    if (url === "https://cdn.example.test/asset.png") {
-      assert.equal(new Headers(init.headers).get("Authorization"), null);
-      events.downloads++;
-      return new Response(events.raw ?? face);
-    }
     throw new Error(`Unexpected URL ${url}`);
   });
   return {
-    root, ctx, events, settings,
+    root, ctx, events,
     call: (args, signal) => runStaticArtTool(pi, ctx, { modDir, type: "champion_face", ...args }, signal, { title: "Fixture", message: "Fixture" }),
     concept: (args, signal) => runConceptArtTool(pi, ctx, { modDir, type: "zodiac_concept", ...args }, signal, { title: "Fixture", message: "Fixture" }),
   };
 }
 
-test("a cancelled legacy Meshy task retrieves its saved options without submitting to Ark", async t => {
-  const { call, root, events, settings } = fixture(t);
+test("an old preview name still blocks another paid request", async t => {
+  const { call, root, events } = fixture(t);
   const job = join(root, modDir, ".preview/static-art-mask");
   mkdirSync(job, { recursive: true });
-  writeFileSync(join(job, "task.json"), JSON.stringify({
-    version: 1, region: "cn", type: "champion_face", prompt: "An ivory mask facing right",
-    aspectRatio: "1:1", background: "transparent",
-  }));
-  writeFileSync(join(job, "task-id.txt"), "fixture-123");
-  const retrieve = signal => call({ action: "generate", name: "mask", taskId: "fixture-123" }, signal);
-  const abort = new AbortController();
-  events.onStatus = () => abort.abort();
-  assert.equal((await retrieve(abort.signal)).code, "CANCELLED");
-  delete events.onStatus;
-  settings.meshy.region = "global";
-  assert.equal((await retrieve()).code, "TASK_REGION_MISMATCH");
-  assert.equal(events.gets, 1);
-  settings.meshy.region = "cn";
-  const recovered = await retrieve();
-  assert.equal(recovered.ok, true);
-  assert.deepEqual(readFileSync(join(root, recovered.raw)), face);
-  assert.deepEqual(readPngSize(readFileSync(join(root, recovered.path))), { width: 48, height: 48 });
-  assert.deepEqual(readPngSize(readFileSync(join(root, recovered.preview))), { width: 384, height: 384 });
-  assert.equal((await call({ action: "generate", name: "mask", prompt: "An ivory mask." })).code, "EXISTING_TASK");
-  assert.equal((await retrieve()).ok, true);
-  assert.equal(events.downloads, 1);
+  const taskId = join(job, "task-id.txt");
+  writeFileSync(taskId, "fixture-123");
+  const duplicate = await call({ action: "generate", name: "mask", prompt: "An ivory mask." });
+  assert.equal(duplicate.code, "OUTPUT_EXISTS");
   assert.equal(events.posts.length, 0);
   assert.equal(events.confirms, 0);
+  assert.equal(readFileSync(taskId, "utf8"), "fixture-123");
 });
 
 test("Zodiac concept sends the enlarged stock portrait and optional original JPEG to Ark", async t => {
@@ -128,13 +98,11 @@ test("an unexpected Ark image size preserves the raw image and lets an agent fix
   const rejected = await call({ ...options, action: "generate", name: "crop", reference: reference.path, prompt: "An upgrade icon" });
   assert.equal(rejected.ok, false);
   assert.equal(rejected.code, "ARK_IMAGE_SIZE_MISMATCH");
-  assert.equal(rejected.taskId, undefined);
   assert.deepEqual(readFileSync(join(root, rejected.raw)), face);
   const recropped = await call({ ...options, action: "process", name: "cropped", source: rejected.raw, crop: [0, 0, 48, 48] });
   assert.equal(recropped.ok, true);
   assert.deepEqual(readPngSize(readFileSync(join(root, recropped.path))), { width: 24, height: 24 });
   assert.equal(events.posts.length, 1);
-  assert.equal(events.downloads, 0);
 });
 
 test("generate requests an opaque canvas for an explicit key and rejects palette conflicts before payment", async (t) => {
@@ -156,13 +124,12 @@ test("uncertain Ark submission reserves the name without permitting another requ
   assert.equal((await call(params)).ok, false);
   assert.equal((await call(params)).ok, false);
   assert.equal(events.posts.length, 1);
-  assert.equal((await call({ action: "generate", name: "uncertain", taskId: "fixture-123" })).code, "MISSING_TASK_RECEIPT");
   assert.equal(JSON.parse(readFileSync(join(root, modDir, ".preview/static-art-uncertain/request.json"))).prompt, params.prompt);
   assert.equal(events.posts.length, 1);
 });
 
 test("same-slot reference and independent palette enter Ark in order, then permit offline recoloring", async (t) => {
-  const { call, root, events, settings } = fixture(t);
+  const { call, root, events } = fixture(t);
   const refs = await call({ action: "refs", type: "upgrade" });
   const reference = refs.references.find((item) => item.path.endsWith("/chivalry.png"));
   assert(reference);
@@ -186,7 +153,6 @@ test("same-slot reference and independent palette enter Ark in order, then permi
   assert.equal(done.rawReference.matchesReferenceCanvas, true);
   assert.deepEqual(readPngSize(readFileSync(join(root, done.path))), { width: 24, height: 24 });
   assert.deepEqual(readPngSize(readFileSync(join(root, done.comparison))), { width: 50, height: 24 });
-  settings.meshy.region = "global";
   const edited = await call({ action: "process", name: "edit", type: "upgrade", source: done.raw, palette: ["#123456"] });
   assert.equal(edited.ok, true);
   assert.notDeepEqual(readFileSync(join(root, edited.path)), readFileSync(join(root, done.path)));
@@ -194,7 +160,6 @@ test("same-slot reference and independent palette enter Ark in order, then permi
   assert.equal(checked.ok, true);
   assert.equal((await call({ action: "process", name: "edit", type: "upgrade", source: done.raw, palette: ["#FFFFFF"] })).ok, false);
   assert.equal(events.posts.length, 1);
-  assert.equal(events.downloads, 0);
 });
 
 test("helper, wrong bindings, traversal, symbolic links and declined credits protect the workspace", async (t) => {
@@ -442,7 +407,7 @@ test("Zodiac Move trims only the oversized base in an existing PNG and reports b
   const repeated = await call({ ...options, action: "process", source: result.path, name: "repeated" });
   assert.equal(repeated.trimmedBasePixels, 0);
   assert.deepEqual(readFileSync(join(root, repeated.path)), png);
-  assert.deepEqual(events, { posts: [], gets: 0, downloads: 0, confirms: 0 });
+  assert.deepEqual(events, { posts: [], confirms: 0 });
 });
 
 test("Zodiac Move trims separated arcs of one base and keeps disconnected decoration", async (t) => {
@@ -549,24 +514,10 @@ test("Zodiac Move sends the selected original, GPL swatch and true mask, then us
   assert.deepEqual(uploads[1], createPaletteSwatch(["#000000", "#e47c32"]));
   assert.equal(createHash("sha256").update(decodePng(uploads[2]).rgba).digest("hex"), "d445e2d4af62455ccd8a8e66187206e7cdcc6d068aa8e3a4113e55f660383226");
   assert(result.artifacts.includes(`${modDir}/.preview/static-art-cluster/clip-guide.png`));
-  assert.equal(events.downloads, 0);
 });
 
-function markFixtureAsLegacy(root, name) {
-  const job = join(root, modDir, ".preview", "static-art-" + name);
-  const { recipe } = JSON.parse(readFileSync(join(job, "request.json")));
-  writeFileSync(join(job, "task.json"), JSON.stringify(recipe));
-  writeFileSync(join(job, "task-id.txt"), "fixture-123\n");
-  const resultPath = join(job, "result.json");
-  const result = JSON.parse(readFileSync(resultPath));
-  const { source, sourceSize, previewScale, ...rest } = result;
-  writeFileSync(resultPath, JSON.stringify({ source, sourceSize, previewScale, taskId: "fixture-123", ...rest }, null, 2) + "\n");
-  rmSync(join(job, "request.json"));
-  return "fixture-123";
-}
-
-test("Zodiac Move generation trims once, and retrieving a historical untrimmed task preserves its artifacts", { skip: !nativeUnfake }, async (t) => {
-  const { call, events, root } = fixture(t);
+test("Zodiac Move generation trims the new output once", { skip: !nativeUnfake }, async (t) => {
+  const { call, events } = fixture(t);
   const rgba = Buffer.alloc(48 * 48 * 4);
   for (let y = 0; y < 48; y++) {
     for (let x = 0; x < 48; x++) {
@@ -583,64 +534,7 @@ test("Zodiac Move generation trims once, and retrieving a historical untrimmed t
   assert.equal(task.ok, true);
   assert(task.trimmedBasePixels > 0);
   assert.equal(task.check.highlightCoveredPixels, 0);
-  const taskId = markFixtureAsLegacy(root, name);
-  const resume = () => call({ action: "generate", type, name, taskId });
-  assert.equal((await resume()).trimmedBasePixels, task.trimmedBasePixels);
-
-  const job = join(root, modDir, ".preview", "static-art-" + name);
-  const resultPath = join(job, "result.json");
-  const record = JSON.parse(readFileSync(resultPath, "utf8"));
-  const style = readFileSync(join(job, "style.png"));
-  record.check = checkStatic(untrimmed, { type, palette });
-  delete record.hardTrimmedPixels;
-  record.trimmedBasePixels = 0;
-  const previousRecord = JSON.stringify(record, null, 2) + "\n";
-  writeFileSync(resultPath, previousRecord);
-  writeFileSync(join(root, task.path), untrimmed);
-  writeFileSync(join(root, task.preview), padComparison(untrimmed, style, record.previewScale));
-  writeFileSync(join(root, task.comparison), padComparison(untrimmed, style));
-  const old = await resume();
-  assert.equal(old.ok, true, old.code);
-  assert.equal(old.trimmedBasePixels, 0);
-  assert.equal(old.check.highlightCoveredPixels, 300);
-  assert.deepEqual(readFileSync(join(root, old.path)), untrimmed);
-  assert.equal(old.hardTrimmedPixels, 0);
-  assert.equal(readFileSync(resultPath, "utf8"), previousRecord);
-
-  delete record.check.highlightCoveredPixels;
-  delete record.trimmedBasePixels;
-  const oldRecord = JSON.stringify(record, null, 2) + "\n";
-  writeFileSync(resultPath, oldRecord);
-  assert.equal((await resume()).ok, true);
-  assert.equal(readFileSync(resultPath, "utf8"), oldRecord);
   assert.equal(events.posts.length, 1);
-  assert.equal(events.downloads, 0);
-});
-
-test("resuming a pre-mask Scroll keeps its receipt and returns the current clipping result", async t => {
-  const { call, events, root } = fixture(t);
-  events.raw = opaqueSquare;
-  const task = await call({
-    type: "scroll", action: "generate", name: "legacy", palette: ["#ffffff"],
-    reference: "SPELL_GUARD", prompt: "Draw a shield."
-  });
-  const taskId = markFixtureAsLegacy(root, "legacy");
-  const path = join(root, modDir, ".preview/static-art-legacy/result.json");
-  const legacy = JSON.parse(readFileSync(path, "utf8"));
-  delete legacy.check.clippedPixels;
-  legacy.check.errors = legacy.check.errors.filter(e => !e.startsWith("The Scroll button clips"));
-  const original = JSON.stringify(legacy, null, 2) + "\n";
-  writeFileSync(path, original);
-  const resume = () => call({ type: "scroll", action: "generate", name: "legacy", taskId });
-  const result = await resume();
-  assert.equal(result.code, "CHECK_FAILED");
-  assert.equal(result.check.clippedPixels, task.check.clippedPixels);
-  assert.equal(readFileSync(path, "utf8"), original);
-  legacy.sourceSize = [1, 1];
-  writeFileSync(path, JSON.stringify(legacy, null, 2) + "\n");
-  assert.equal((await resume()).code, "OUTPUT_CONFLICT");
-  assert.equal(events.posts.length, 1);
-  assert.equal(events.downloads, 0);
 });
 
 test("common Scroll jobs send only their enlarged source and the real mask, including when the reference is a path", async t => {
@@ -683,7 +577,7 @@ test("Scroll pool validation runs before reading a forbidden swatch or requestin
   assert.equal(events.posts.length, 0);
 });
 
-test("a saved common Scroll with a champion palette resumes its recorded recipe without a new submission", async t => {
+test("a saved common Scroll uses its historical recipe offline without rewriting existing files", async t => {
   const { call, root, events } = fixture(t);
   const original = readFileSync(new URL("../reference/art-samples/scroll-common/spell_sacrifice_1.png", import.meta.url));
   const { png, geometry } = prepareStaticReference(original, [1024, 1024]);
@@ -696,34 +590,19 @@ test("a saved common Scroll with a champion palette resumes its recorded recipe 
   writeFileSync(join(job, "task.json"), saved);
   writeFileSync(join(job, "task-id.txt"), "fixture-123");
   writeFileSync(join(job, "raw.png"), png);
-  const resumed = await call({ type: "scroll", action: "generate", name: "old", taskId: "fixture-123" });
-  assert(resumed.ok);
-  assert.deepEqual(resumed.check.colors, ["#112233"]);
-  assert.equal(events.posts.length + events.gets + events.confirms, 0);
+  writeFileSync(join(job, "style.png"), original);
+  writeFileSync(join(job, "asset.png"), original);
+  const oldResult = JSON.stringify({ taskId: "fixture-123", check: { ok: false } });
+  writeFileSync(join(job, "result.json"), oldResult);
+  const source = modDir + "/.preview/static-art-old/raw.png";
+  const processed = await call({ type: "scroll", action: "process", name: "old-offline", source });
+  assert(processed.ok);
+  assert.deepEqual(processed.check.colors, ["#112233"]);
+  assert.deepEqual(processed.mapping.crop, geometry.crop);
+  assert(processed.comparison);
+  assert.equal(events.posts.length + events.confirms, 0);
+  assert.deepEqual(readFileSync(join(job, "raw.png")), png);
+  assert.deepEqual(readFileSync(join(job, "asset.png")), original);
+  assert.equal(readFileSync(join(job, "result.json"), "utf8"), oldResult);
   assert.equal(readFileSync(join(job, "task.json"), "utf8"), saved);
-});
-
-test("resuming historical Scroll results updates the check without rewriting a saved rejection", async t => {
-  const { call, root, events } = fixture(t);
-  const ref = readFileSync(new URL("../reference/art-samples/scroll-champion/spell_aegis.png", import.meta.url));
-  events.raw = prepareStaticReference(ref, [1024, 1024]).png;
-  const result = await call({ type: "scroll", action: "generate", reference: "SPELL_AEGIS", name: "resume-clip", palette: ["#112233"], prompt: "A shield." });
-  const taskId = markFixtureAsLegacy(root, "resume-clip");
-  const path = join(root, modDir, ".preview/static-art-resume-clip/result.json");
-  const legacy = JSON.parse(readFileSync(path, "utf8"));
-  assert.equal(legacy.check.clippedPixels, 8);
-  legacy.check.ok = false;
-  legacy.check.errors = ["The Scroll button clips 8 visible pixel(s)."];
-  const saved = JSON.stringify(legacy, null, 2) + "\n";
-  writeFileSync(path, saved);
-  const resume = () => call({ type: "scroll", action: "generate", name: "resume-clip", taskId });
-  const current = await resume();
-  assert(current.ok);
-  assert.deepEqual(current.check.errors, []);
-  assert.equal(current.check.clippedPixels, 8);
-  assert.equal(readFileSync(path, "utf8"), saved);
-  legacy.check.errors.push("Unexpected other change");
-  writeFileSync(path, JSON.stringify(legacy, null, 2) + "\n");
-  assert.equal((await resume()).code, "OUTPUT_CONFLICT");
-  assert.equal(events.posts.length, 1);
 });

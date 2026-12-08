@@ -19,13 +19,11 @@ async function fixture(t) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, modDir), { recursive: true });
   useArkImageCredential(t, root);
-  const events = { posts: [], gets: 0, downloads: 0, confirms: 0 };
-  const settings = { meshy: { region: "cn", confirmBeforeUse: true } };
-  const pi = { getSettings: () => settings };
+  const events = { posts: [], confirms: 0 };
+  const pi = { getSettings: () => ({}) };
   const ctx = {
     cwd: root, hasUI: true,
     sessionManager: { getEntries: () => [{ type: "custom", customType: "mod", data: { modPath: join(root, modDir) } }] },
-    modelRegistry: { getApiKeyForProvider: async () => "msy_fixture" },
     ui: { confirm: async () => { events.confirms++; await events.onConfirm?.(); return !events.decline; } },
   };
   t.mock.method(globalThis, "fetch", async (url, init) => {
@@ -37,21 +35,10 @@ async function fixture(t) {
       init.signal?.throwIfAborted();
       return arkPngResponse(events.raw);
     }
-    if (url === "https://api.meshy.cn/openapi/v2/tasks/fixture-321") {
-      events.gets++;
-      events.onStatus?.();
-      init.signal?.throwIfAborted();
-      return Response.json({ id: "fixture-321", status: "SUCCEEDED", output: { image_urls: ["https://cdn.example.test/page.png"] } });
-    }
-    if (url === "https://cdn.example.test/page.png") {
-      assert.equal(new Headers(init.headers).get("Authorization"), null);
-      events.downloads++;
-      return new Response(events.raw);
-    }
     throw new Error(`Unexpected URL ${url}`);
   });
   return {
-    root, ctx, events, settings,
+    root, ctx, events,
     call: (args, signal) => runBattleArtTool(pi, ctx, { modDir, type: "battle", ...args }, signal, { title: "Fixture", message: "Fixture" }),
   };
 }
@@ -72,8 +59,7 @@ function makeRaw(catalog, template, page) {
 }
 
 test("fixed references list action names, slot indices and the zero-based original page", async (t) => {
-  const { call, ctx } = await fixture(t);
-  ctx.modelRegistry.getApiKeyForProvider = () => assert.fail("Listing references must not read the Meshy credential");
+  const { call } = await fixture(t);
   const all = await call({ action: "refs" });
   assert.equal(all.templates.filter(template => !template.id.endsWith("_4x4")).length, 12);
   assert.equal(all.defaultByMotion.melee, "gladiator_4x4");
@@ -103,7 +89,7 @@ test("two-sheet battle refs describe four enlarged defaults and require the appr
   await assert.rejects(call({
     action: "generate", name: "no-concept", template: "gladiator_4x4", page: 0, palette, prompt: "Draw a short melee strike.",
   }), /BATTLE_CONCEPT_REQUIRED/);
-  assert.deepEqual(events, { posts: [], gets: 0, downloads: 0, confirms: 0 });
+  assert.deepEqual(events, { posts: [], confirms: 0 });
 });
 
 test("two-sheet battle generation sends the marked page, color swatch and approved concept, then assembles a design card", async t => {
@@ -175,8 +161,8 @@ test("a battle reference directory cannot redirect the uploaded template through
   await assert.rejects(loadBattlePage(root, "gladiator", 0), /INVALID_PATH/);
 });
 
-test("Ark generation reserves the name and maps the enlarged legacy template. Legacy Meshy retrieval still works.", async (t) => {
-  const { call, root, events, settings } = await fixture(t);
+test("Ark reserves the preview name and archived battle pages still process offline", async (t) => {
+  const { call, root, events } = await fixture(t);
   const { reference } = await call({ action: "refs", template: "gladiator", page: 0 });
   const catalog = await loadBattleCatalog(repository);
   const legacyRaw = makeRaw(catalog, "gladiator", 0);
@@ -205,7 +191,6 @@ test("Ark generation reserves the name and maps the enlarged legacy template. Le
   assert.equal(events.confirms, 1);
   assert.equal(repeated.code, "OUTPUT_BUSY");
   assert.equal(interrupted.code, "CANCELLED");
-  assert.equal(interrupted.taskId, undefined);
   const [{ image: refs, prompt, size, background }] = events.posts;
   const [first, second] = refs.map(uri => Buffer.from(uri.split(",")[1], "base64"));
   assert.equal(refs.length, 2);
@@ -232,17 +217,16 @@ test("Ark generation reserves the name and maps the enlarged legacy template. Le
   mkdirSync(oldJob);
   writeFileSync(join(oldJob, "task.json"), JSON.stringify(recipe));
   writeFileSync(join(oldJob, "task-id.txt"), "fixture-321\n");
-  events.raw = legacyRaw;
-  const resume = { action: "generate", name: "legacy", taskId: "fixture-321" };
-  settings.meshy.region = "global";
-  assert.equal((await call(resume)).code, "TASK_REGION_MISMATCH");
-  settings.meshy.region = "cn";
-  const legacy = await call(resume);
+  writeFileSync(join(oldJob, "raw.png"), legacyRaw);
+  const legacy = await call({
+    action: "process", name: "legacy-offline", source: modDir + "/.preview/battle-art-legacy/raw.png",
+  });
   assert.equal(legacy.ok, true, JSON.stringify(legacy));
-  assert.deepEqual(readFileSync(join(root, legacy.raw)), legacyRaw);
-  assert.equal((await call(resume)).ok, true);
+  assert.deepEqual(readFileSync(join(oldJob, "raw.png")), legacyRaw);
+  assert.deepEqual(readPngSize(readFileSync(join(root, legacy.path))), { width: 240, height: 112 });
+  assert.deepEqual(JSON.parse(readFileSync(join(root, legacy.metadata))).palette, palette);
   assert.equal(events.posts.length, 2);
-  assert.equal(events.downloads, 1);
+  assert.equal(events.confirms, 2);
 });
 
 test("offline assembly rejects incomplete, duplicated or cross-template pages and checks its files", async (t) => {

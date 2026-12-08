@@ -1,6 +1,6 @@
 import type { ArkConfig } from "./ark.ts";
 import { decodePng } from "./art-png.ts";
-import { readDownloadBody } from "./tripo-image.ts";
+import { readDownloadBody } from "./download-body.ts";
 
 export function arkImageParameters(config: ArkConfig, prompt: string, size: readonly [number, number], background: "opaque" | "transparent") {
   return {
@@ -32,7 +32,7 @@ export async function requestArkImage(
     throw new Error("ARK_IMAGE_REQUEST_FAILED");
   }
   try {
-    const payload = JSON.parse((await readDownloadBody(response, 32 * 1024 * 1024, null)).toString("utf8"));
+    const payload = JSON.parse((await readDownloadBody(response, 32 * 1024 * 1024)).toString("utf8"));
     const images = payload?.data;
     if (!Array.isArray(images) || images.length !== 1 || typeof images[0]?.b64_json !== "string") {
       throw new Error("BAD_ARK_IMAGE");

@@ -14,9 +14,8 @@ import {
 } from "./battle-art.ts";
 import { exportBattle, requiredBattlePages } from "./battle-export.ts";
 import { BATTLE_DESIGN_CARD, readBattleDesignCardInputs, readBattleOriginalPreviews, readBattleOriginalSheet, renderBattleDesignCard } from "./battle-design-card.ts";
-import { validMeshyTaskId } from "./meshy-image.ts";
 import {
-  failureCode, meshFailureReason, readGenerationReceipt, runPaidArtJob,
+  failureCode, readGenerationReceipt, runPaidArtJob,
   type ArtJobFailure, type ConsentDialog, type GenerationReceipt, type PreparedArtJob,
 } from "./paid-art-job.ts";
 import { createPaletteSwatch, enlargePng, selectStaticChromaKey, type ArtSize } from "./static-art.ts";
@@ -36,7 +35,6 @@ export type BattleArtParams = {
   source?: string;
   sources?: readonly string[];
   clips?: readonly string[];
-  taskId?: string;
   releaseRegisterFrame?: number;
 };
 
@@ -83,7 +81,6 @@ type PageResult = Base<"generate" | "process"> & {
   metadata: string;
   source: string;
   sourceSize: ArtSize;
-  taskId?: string;
   raw?: string;
   check: BattleCheck;
   mapping: PageMapping;
@@ -144,7 +141,7 @@ function businessReason(error: unknown): string | undefined {
     if (error.message.startsWith("PAGE_CHECK_FAILED: ")) return error.message.slice("PAGE_CHECK_FAILED: ".length);
     if (/^(The raw |Battle |Select one or more )/.test(error.message)) return error.message;
   }
-  return meshFailureReason(error);
+  return undefined;
 }
 
 function templateOf(catalog: BattleCatalog, id?: string): BattleTemplate {
@@ -220,8 +217,8 @@ function getRecipe(workspace: string, mod: string, params: BattleArtParams, page
   return { ...revision(page.catalog, page.templateId), page: page.pageIndex, palette, chromaKey, releaseRegisterFrame };
 }
 
-function readBattleReceipt(workspace: string, job: string, allowArk = false): BattleReceipt | undefined {
-  const stored = readGenerationReceipt(workspace, job, allowArk) as BattleReceipt | undefined;
+function readBattleReceipt(workspace: string, job: string): BattleReceipt | undefined {
+  const stored = readGenerationReceipt(workspace, job) as BattleReceipt | undefined;
   if (!stored) return undefined;
   if (stored.type !== "battle" || typeof stored.template !== "string" || !Number.isSafeInteger(stored.page) ||
     stored.aspectRatio !== "3:2" || stored.background !== "opaque" || !Array.isArray(stored.palette) ||
@@ -251,7 +248,7 @@ async function prepareGeneration(workspace: string, mod: string, params: BattleA
 
 async function finishPage(
   workspace: string, job: string, action: PageResult["action"], page: BattlePage, recipe: PageRecipe,
-  input: Buffer, source: string, taskId?: string, signal?: AbortSignal,
+  input: Buffer, source: string, signal?: AbortSignal,
 ): Promise<PageResult | Failure> {
   signal?.throwIfAborted();
   const { width, height } = readPngSize(input);
@@ -269,10 +266,9 @@ async function finishPage(
   const names = [PAGE, "preview.png", RESULT];
   publish(workspace, join(job, PAGE), png);
   publish(workspace, join(job, "preview.png"), previewBytes);
-  publish(workspace, join(job, RESULT), json({ ...pageRecord, source, sourceSize, taskId, mapping, check }));
+  publish(workspace, join(job, RESULT), json({ ...pageRecord, source, sourceSize, mapping, check }));
   if (action === "generate") {
-    names.push("raw.png", "template.png", "palette.txt");
-    names.push(...["request.json", "task.json", "task-id.txt"].filter(name => checkedPath(workspace, join(job, name), "file")));
+    names.push("raw.png", "request.json", "template.png", "palette.txt");
     if (modern) names.push("palette.png");
     names.push(...PLAYER_REFERENCE_FILES.filter(name => checkedPath(workspace, join(job, name), "file")));
   }
@@ -281,7 +277,7 @@ async function finishPage(
   return {
     action, type: "battle", template: page.templateId, page: page.pageIndex, ok: check.ok,
     code: check.ok ? undefined : "CHECK_FAILED", path, preview, metadata, source, sourceSize,
-    raw: action === "generate" ? source : undefined, taskId, check, mapping, artifacts, releaseRegisterFrame: recipe.releaseRegisterFrame,
+    raw: action === "generate" ? source : undefined, check, mapping, artifacts, releaseRegisterFrame: recipe.releaseRegisterFrame,
   };
 }
 
@@ -289,27 +285,13 @@ function generate(
   pi: ArtSettingsSource, ctx: ArtToolContext, workspace: string, mod: string, job: string,
   params: BattleArtParams, catalogs: BattleCatalogs, signal: AbortSignal | undefined, dialog: ConsentDialog,
 ) {
-  const { taskId } = params;
-  if (taskId !== undefined && !validMeshyTaskId(taskId)) throw new Error("INVALID_TASK_ID");
   if (params.source !== undefined) throw new Error("INVALID_GENERATE_SOURCE");
-  if (taskId && [params.prompt, params.palette, params.chromaKey, params.playerRef, params.releaseRegisterFrame].some(value => value !== undefined)) {
-    throw new Error("INVALID_RESUME_OPTIONS");
-  }
   return runPaidArtJob({
-    pi, ctx, workspace, job, taskId, signal, dialog,
+    pi, ctx, workspace, job, signal, dialog,
     prepare: () => prepareGeneration(workspace, mod, params, catalogFor(catalogs, params.template)),
-    restore: () => {
-      const recipe = readBattleReceipt(workspace, job);
-      if (recipe) {
-        checkRevision(catalogFor(catalogs, recipe.template), recipe);
-        if ((params.template !== undefined && params.template !== recipe.template) ||
-          (params.page !== undefined && params.page !== recipe.page)) throw new Error("TASK_MISMATCH");
-      }
-      return recipe;
-    },
-    finish: async (recipe, input, raw, savedTaskId) => {
+    finish: async (recipe, input, raw) => {
       const page = await pageOf(catalogFor(catalogs, recipe.template), recipe.template, recipe.page);
-      return finishPage(workspace, job, "generate", page, recipe, input, raw, savedTaskId, signal);
+      return finishPage(workspace, job, "generate", page, recipe, input, raw, signal);
     },
     failed: (error) => failure("generate", error.code, { ...error, template: params.template, page: params.page }),
     failureReason: businessReason,
@@ -323,7 +305,7 @@ async function processLocal(
   const sourcePath = modFile(workspace, mod, params.source, ".png");
   const input = readRequired(workspace, sourcePath);
   const originalJob = dirname(sourcePath);
-  const saved = basename(sourcePath) === "raw.png" && isBattleJob(mod, originalJob) ? readBattleReceipt(workspace, originalJob, true) : undefined;
+  const saved = basename(sourcePath) === "raw.png" && isBattleJob(mod, originalJob) ? readBattleReceipt(workspace, originalJob) : undefined;
   const catalog = catalogFor(catalogs, params.template ?? saved?.template);
   if (saved) {
     checkRevision(catalog, saved);
@@ -334,7 +316,7 @@ async function processLocal(
   const recipe = getRecipe(workspace, mod, params, page, saved);
   if (checkedPath(workspace, job, "directory")) return failure("process", "OUTPUT_EXISTS");
   try {
-    return await finishPage(workspace, job, "process", page, recipe, input, portablePath(workspace, sourcePath), undefined, signal);
+    return await finishPage(workspace, job, "process", page, recipe, input, portablePath(workspace, sourcePath), signal);
   } catch (error) {
     return failure("process", failureCode(error, "PROCESS_FAILED", signal), {
       template: page.templateId, page: page.pageIndex, reason: businessReason(error),
@@ -526,7 +508,7 @@ export async function runBattleArtTool(
   if (params.type !== "battle") throw new Error("INVALID_TYPE");
   if ((params.action !== "assemble" && params.sources !== undefined) ||
     (params.action !== "assemble" && params.action !== "refs" && params.clips !== undefined) ||
-    (params.action !== "generate" && [params.taskId, params.prompt, params.playerRef].some(value => value !== undefined)) ||
+    (params.action !== "generate" && [params.prompt, params.playerRef].some(value => value !== undefined)) ||
     (params.action === "assemble" && [params.source, params.page, params.palette, params.chromaKey].some(value => value !== undefined)) ||
     (params.action === "check" && [params.palette, params.chromaKey].some(value => value !== undefined))) {
     throw new Error("INVALID_BATTLE_OPTIONS");

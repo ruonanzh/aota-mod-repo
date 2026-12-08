@@ -19,8 +19,8 @@ import {
 } from "./champion-battle-geometry.ts";
 import { failureCode, type ConsentDialog } from "./paid-art-job.ts";
 import { blitNearest, cropPixels, newImage, validateChromaKey } from "./static-art.ts";
-import { askAssetPermissionResult } from "./tripo.ts";
-import { MAX_DOWNLOAD_BYTES, readDownloadBody } from "./tripo-image.ts";
+import { askAssetPermissionResult } from "./asset-confirmation.ts";
+import { MAX_DOWNLOAD_BYTES, readDownloadBody } from "./download-body.ts";
 
 export { VIDEO_FRAME_COUNT } from "./battle-video-decode.ts";
 export const VIDEO_CLIPS = ["idle_forward", "release_forward", "cast_forward"] as const;
@@ -292,7 +292,7 @@ async function requestArk(
       void response.body?.cancel().catch(() => {});
       return { status: response.status };
     }
-    const payload = JSON.parse((await readDownloadBody(response, MAX_METADATA_BYTES, null)).toString("utf8")) as TaskPayload;
+    const payload = JSON.parse((await readDownloadBody(response, MAX_METADATA_BYTES)).toString("utf8")) as TaskPayload;
     return { status: response.status, payload };
   } catch {
     signal?.throwIfAborted();
@@ -311,7 +311,7 @@ async function downloadMp4(value: unknown, fetcher: typeof fetch, signal?: Abort
       void response.body?.cancel().catch(() => {});
       throw new Error();
     }
-    const bytes = await readDownloadBody(response, MAX_DOWNLOAD_BYTES, null);
+    const bytes = await readDownloadBody(response, MAX_DOWNLOAD_BYTES);
     if (!isMp4(bytes)) throw new Error();
     return bytes;
   } catch {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { askAssetPermissionResult } from "../.pi/lib/tripo.ts";
+import { askAssetPermissionResult } from "../.pi/lib/asset-confirmation.ts";
 
 const dialog = { title: "Fallback title", message: "Fallback message" };
 const settings = { confirmBeforeUse: true };
@@ -16,7 +16,7 @@ test("uses the advertised provider and forwards optional model, purpose and cost
   const ctx = {
     hasUI: true,
     ui: {
-      supportedAssetCreditsProviders: ["tripo", "meshy", "ark"],
+      supportedAssetCreditsProviders: ["ark"],
       confirm: () => assert.fail("The supported provider must use the localized dialog."),
       confirmLocalizedResult: async (title, message, payload, options) => {
         assert.equal(title, dialog.title);
@@ -34,7 +34,7 @@ test("boolean confirmation handles older desktops and unadvertised providers", a
   const target = { provider: "ark", operation: "image" };
   for (const [providers, hasLocalized, allow] of [
     [undefined, true, false],
-    [["tripo", "meshy"], true, true],
+    [[], true, true],
     [["ark"], false, false],
   ]) {
     let count = 0;
@@ -57,9 +57,8 @@ test("boolean confirmation handles older desktops and unadvertised providers", a
 
 test("passes the selected operation and retains a localized timeout without optional fields", async () => {
   for (const target of [
-    { provider: "tripo", operation: "image" },
-    { provider: "tripo", operation: "model" },
-    { provider: "meshy", operation: "image" },
+    { provider: "ark", operation: "image" },
+    { provider: "ark", operation: "video" },
   ]) {
     const ctx = { hasUI: true, ui: {
       supportedAssetCreditsProviders: [target.provider],

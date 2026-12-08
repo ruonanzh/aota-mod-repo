@@ -9,8 +9,7 @@ import {
   modFile, pathParts, portablePath, PLAYER_REFERENCE_FILES, readPlayerReference, publish, readChecked, readRequired, reserveJob,
   type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
-import { validMeshyTaskId } from "./meshy-image.ts";
-import { failureCode, meshFailureReason, readGenerationReceipt, runPaidArtJob, type ConsentDialog, type GenerationReceipt, type PreparedArtJob } from "./paid-art-job.ts";
+import { failureCode, readGenerationReceipt, runPaidArtJob, type ConsentDialog, type GenerationReceipt, type PreparedArtJob } from "./paid-art-job.ts";
 import {
   STATIC_ART_TYPES, checkStatic, createPaletteSwatch, getStaticSpec, listStaticReferences,
   normalizePalette, padComparison, prepareStaticReference, processStatic, referenceGeometry, selectStaticChromaKey, validateStaticColors,
@@ -31,7 +30,6 @@ export type StaticArtParams = Options & {
   source?: string;
   playerRef?: string;
   reference?: string;
-  taskId?: string;
 };
 
 type Recipe = Options & {
@@ -64,7 +62,6 @@ type AssetResult = {
   raw?: ArtFile;
   source?: ArtFile;
   sourceSize: ArtSize;
-  taskId?: string;
   check: StaticCheck;
   mapping: Processing["mapping"];
   rawReference?: Processing["rawReference"];
@@ -73,7 +70,7 @@ type AssetResult = {
   code?: "CHECK_FAILED";
   artifacts: ArtFile[];
 };
-type Failure = { action: "generate" | "process"; ok: false; type: StaticArtType; code: string; reason?: string; taskId?: string; raw?: ArtFile };
+type Failure = { action: "generate" | "process"; ok: false; type: StaticArtType; code: string; reason?: string; raw?: ArtFile };
 export type StaticArtResult = ReferencesResult | CheckResult | AssetResult | Failure;
 
 const JOB_PREFIX = "static-art-";
@@ -87,8 +84,8 @@ function getRecipe(params: StaticArtParams, palette: string[] | undefined): Reci
   return { type, size, crop, scale, outline, chromaKey, reference, palette };
 }
 
-function readRecipe(workspace: string, job: string, allowArk = false): GenerationRecipe | undefined {
-  const stored = readGenerationReceipt(workspace, job, allowArk) as GenerationRecipe | undefined;
+function readRecipe(workspace: string, job: string): GenerationRecipe | undefined {
+  const stored = readGenerationReceipt(workspace, job) as GenerationRecipe | undefined;
   if (!stored) return undefined;
   if (!STATIC_ART_TYPES.includes(stored.type)) throw new Error("INVALID_TASK_RECEIPT");
   getStaticSpec(stored.type, stored.size);
@@ -158,7 +155,7 @@ async function prepareGeneration(workspace: string, mod: string, params: StaticA
 
 async function finishAsset(
   workspace: string, job: string, action: AssetResult["action"], recipe: Recipe, input: Buffer,
-  style: Buffer | undefined, source: ArtFile, taskId: string | undefined, signal?: AbortSignal,
+  style: Buffer | undefined, source: ArtFile, signal?: AbortSignal,
 ): Promise<AssetResult | Failure> {
   signal?.throwIfAborted();
   const { width, height } = readPngSize(input);
@@ -166,9 +163,8 @@ async function finishAsset(
   const exportPortraitPalette = action === "process" && (recipe.type === "champion_portrait" ||
     (recipe.type === "zodiac_portrait" && recipe.reference !== undefined));
   const path = join(job, "asset.png");
-  const recordedZodiacMove = action === "generate" && recipe.type === "zodiac_move" ? readChecked(workspace, path) : undefined;
   const { png, check, mapping, rawReference, portraitPalette, trimmedBasePixels, hardTrimmedPixels } = await processStatic({
-    ...recipe, source: input, signal, exportPortraitPalette, recordedZodiacMove,
+    ...recipe, source: input, signal, exportPortraitPalette,
   });
   signal?.throwIfAborted();
   const comparisonSize = style && readPngSize(style);
@@ -187,75 +183,43 @@ async function finishAsset(
   if (comparison && comparisonBytes) publish(workspace, comparison, comparisonBytes);
   const metadata = join(job, "result.json");
   const paletteFile = palettePath && portablePath(workspace, palettePath);
-  const record = { source, sourceSize, previewScale, taskId, recipe, mapping, rawReference, check, palettePath: paletteFile, trimmedBasePixels, hardTrimmedPixels };
-  publishResult(workspace, metadata, record);
+  const record = { source, sourceSize, previewScale, recipe, mapping, rawReference, check, palettePath: paletteFile, trimmedBasePixels, hardTrimmedPixels };
+  publish(workspace, metadata, Buffer.from(JSON.stringify(record, null, 2) + "\n"));
   const raw = action === "generate" ? source : undefined;
-  const jobArtifacts = action === "generate" ? ["raw.png", "request.json", "task.json", "task-id.txt", "style.png", "style-grid.png", "palette.txt", "palette.png", "clip-guide.png", ...PLAYER_REFERENCE_FILES] : [];
+  const jobArtifacts = action === "generate" ? ["raw.png", "request.json", "style.png", "style-grid.png", "palette.txt", "palette.png", "clip-guide.png", ...PLAYER_REFERENCE_FILES] : [];
   return {
     action, type: recipe.type, ok: check.ok, code: check.ok ? undefined : "CHECK_FAILED", path: portablePath(workspace, path),
     preview: portablePath(workspace, preview), palettePath: paletteFile, comparison: comparison && portablePath(workspace, comparison), raw,
-    taskId, source, sourceSize, check, mapping, rawReference, trimmedBasePixels, hardTrimmedPixels, artifacts: [path, preview, palettePath, comparison, metadata,
+    source, sourceSize, check, mapping, rawReference, trimmedBasePixels, hardTrimmedPixels, artifacts: [path, preview, palettePath, comparison, metadata,
       ...jobArtifacts.map((name) => join(job, name)).filter((file) => checkedPath(workspace, file, "file")),
     ].filter((entry): entry is string => entry !== undefined)
       .map((entry) => portablePath(workspace, entry)),
   };
 }
 
-// Historical immutable results either omit the mask count or treat clipping as the first check error.
-function publishResult(workspace: string, path: string, record: { check: StaticCheck; taskId?: string; trimmedBasePixels?: number; hardTrimmedPixels?: number }) {
-  const serialize = (value: object) => Buffer.from(JSON.stringify(value, null, 2) + "\n");
-  const { clippedPixels, ...previousCheck } = record.check;
-  if (record.taskId && clippedPixels !== undefined) {
-    const saved = readChecked(workspace, path, MAX_METADATA_BYTES);
-    if (saved) {
-      if (record.check.highlightCoveredPixels !== undefined && record.hardTrimmedPixels === 0) {
-        const earlier = { ...record, hardTrimmedPixels: undefined };
-        if (saved.equals(serialize(earlier))) return;
-        const { highlightCoveredPixels: _highlight, ...legacyCheck } = record.check;
-        if (saved.equals(serialize({ ...earlier, check: legacyCheck, trimmedBasePixels: undefined }))) return;
-      }
-      if (saved.equals(serialize({ ...record, check: previousCheck }))) return;
-      if (clippedPixels > 0) {
-        const errors = [`The Scroll button clips ${clippedPixels} visible pixel(s).`, ...record.check.errors];
-        const oldCheck = { ...record.check, ok: false, errors };
-        if (saved.equals(serialize({ ...record, check: oldCheck }))) return;
-      }
-    }
-  }
-  publish(workspace, path, serialize(record));
-}
-
-function failure(action: Failure["action"], type: StaticArtType, code: string, taskId?: string, raw?: ArtFile, reason?: string): Failure {
-  return { action, type, ok: false, code, taskId, raw, reason };
+function failure(action: Failure["action"], type: StaticArtType, code: string, raw?: ArtFile, reason?: string): Failure {
+  return { action, type, ok: false, code, raw, reason };
 }
 
 function failureReason(error: unknown): string | undefined {
   if (error instanceof Error && /^(The raw |Supply an in-bounds crop|The crop requires a scale )/.test(error.message)) return error.message;
-  return meshFailureReason(error);
+  return undefined;
 }
 
 async function generate(
   pi: ArtSettingsSource, ctx: ArtToolContext, workspace: string, mod: string, job: string,
   params: StaticArtParams, signal: AbortSignal | undefined, dialog: ConsentDialog,
 ): Promise<AssetResult | Failure> {
-  const { taskId, type } = params;
-  if (taskId !== undefined && !validMeshyTaskId(taskId)) throw new Error("INVALID_TASK_ID");
-  if (taskId && [params.prompt, params.palette, params.size, params.crop, params.scale, params.outline,
-    params.chromaKey, params.playerRef, params.reference].some((value) => value !== undefined)) throw new Error("INVALID_RESUME_OPTIONS");
+  const { type } = params;
   if (params.source !== undefined) throw new Error("INVALID_GENERATE_SOURCE");
   return runPaidArtJob({
-    pi, ctx, workspace, job, taskId, signal, dialog,
+    pi, ctx, workspace, job, signal, dialog,
     prepare: () => prepareGeneration(workspace, mod, params),
-    restore: () => {
-      const recipe = readRecipe(workspace, job);
-      if (recipe && recipe.type !== type) throw new Error("TASK_MISMATCH");
-      return recipe;
-    },
-    finish: async (recipe, input, raw, savedTaskId) => {
+    finish: async (recipe, input, raw) => {
       const style = readChecked(workspace, join(job, "style.png"));
-      return finishAsset(workspace, job, "generate", recipe, input, style, raw, savedTaskId, signal);
+      return finishAsset(workspace, job, "generate", recipe, input, style, raw, signal);
     },
-    failed: ({ code, taskId: savedTaskId, raw, reason }) => failure("generate", type, code, savedTaskId, raw, reason),
+    failed: ({ code, raw, reason }) => failure("generate", type, code, raw, reason),
     failureReason,
   });
 }
@@ -265,7 +229,7 @@ async function processLocal(
 ): Promise<AssetResult | Failure> {
   const originalJob = dirname(source);
   const saved = basename(source) === "raw.png" && basename(originalJob).startsWith(JOB_PREFIX) && dirname(originalJob) === dirname(job)
-    ? readRecipe(workspace, originalJob, true)
+    ? readRecipe(workspace, originalJob)
     : undefined;
   const original = saved?.type === params.type ? saved : undefined;
   const inheritsGrid = params.crop === undefined && params.scale === undefined;
@@ -286,9 +250,9 @@ async function processLocal(
       recipe.size = params.size;
       setPortraitSize(recipe, selected.size);
     }
-    return await finishAsset(workspace, job, "process", recipe, input, style, portablePath(workspace, source), undefined, signal);
+    return await finishAsset(workspace, job, "process", recipe, input, style, portablePath(workspace, source), signal);
   } catch (error) {
-    return failure("process", recipe.type, failureCode(error, "PROCESS_FAILED", signal), undefined, undefined, failureReason(error));
+    return failure("process", recipe.type, failureCode(error, "PROCESS_FAILED", signal), undefined, failureReason(error));
   }
 }
 

@@ -113,7 +113,7 @@ export function hardTrimZodiacMove(icon: PngImage) {
   return eraseOutsideDisk(icon, distances.keys());
 }
 
-export function trimZodiacMoveBase(icon: PngImage, allowSeparated = true): { image: PngImage; removed: number } {
+export function trimZodiacMoveBase(icon: PngImage): { image: PngImage; removed: number } {
   checkSize(icon);
   const unchanged = { image: icon, removed: 0 };
   const pixels = Uint32Array.from(distances, (_, i) => icon.rgba.readUInt32BE(i * 4));
@@ -122,8 +122,7 @@ export function trimZodiacMoveBase(icon: PngImage, allowSeparated = true): { ima
     const color = pixels[i];
     if ((color & 255) === 255) counts.set(color, (counts.get(color) ?? 0) + 1);
   }
-  const minCoverage = allowSeparated ? minSeparatedCoverage : minDiskCoverage;
-  const diskColor = [...counts].find(([, count]) => count >= minCoverage)?.[0];
+  const diskColor = [...counts].find(([, count]) => count >= minSeparatedCoverage)?.[0];
   if (diskColor === undefined) return unchanged;
   const hasDistinctSubject = pixels.some((color, i) =>
     color !== diskColor && (color & 255) === 255 && distances[i] <= trimRadius ** 2);
@@ -142,7 +141,7 @@ export function trimZodiacMoveBase(icon: PngImage, allowSeparated = true): { ima
     }
     parts.push({ region, onProbe });
   }
-  if (!allowSeparated || parts.length < 2) return unchanged;
+  if (parts.length < 2) return unchanged;
 
   // Only combine components that trace the same outer rim. Small internal
   // pockets and detached same-color specks do not supply a continuous arc.
