@@ -7,9 +7,9 @@ import {
   checkedPath, imageUri, MAX_METADATA_BYTES, portablePath, publish, readChecked, reserveJob,
   type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
-import { askAssetPermissionResult } from "./asset-confirmation.ts";
+import { askAssetPermissionResult, type ConsentDialog } from "./asset-confirmation.ts";
 
-export type ConsentDialog = { title: string; message: string };
+export type { ConsentDialog } from "./asset-confirmation.ts";
 export type GenerationReceipt = {
   version: 1;
   region: ArkConfig["region"];

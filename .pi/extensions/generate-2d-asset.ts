@@ -1,6 +1,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { registerIconChatDelivery } from "../lib/icon-chat-delivery.ts";
 import { Type } from "typebox";
+import type { AssetPurposeTranslations, ConsentDialog } from "../lib/asset-confirmation.ts";
 import { runConceptArtTool } from "../lib/concept-art-tool.ts";
 import { STATIC_ART_TYPES } from "../lib/static-art.ts";
 import { runStaticArtTool, type StaticArtResult } from "../lib/static-art-tool.ts";
@@ -18,6 +19,87 @@ import {
 } from "../lib/champion-battle-geometry.ts";
 
 const actions = ["refs", "generate", "process", "check", "assemble"] as const;
+const artTypes = [...STATIC_ART_TYPES, "battle", "static_pose", "single_battle_frame", "battle_video", "concept", "zodiac_concept"] as const;
+type ArtType = (typeof artTypes)[number];
+
+const arkPurposes = {
+  concept: {
+    "en-US": "Generate champion concept art",
+    "zh-CN": "生成勇士概念图",
+    "zh-TW": "產生勇士概念圖",
+  },
+  champion_portrait: {
+    "en-US": "Generate a champion portrait",
+    "zh-CN": "生成勇士立绘",
+    "zh-TW": "產生勇士立繪",
+  },
+  champion_face: {
+    "en-US": "Generate a champion avatar",
+    "zh-CN": "生成勇士头像",
+    "zh-TW": "產生勇士頭像",
+  },
+  champion_symbol: {
+    "en-US": "Generate a champion symbol",
+    "zh-CN": "生成勇士标识",
+    "zh-TW": "產生勇士標誌",
+  },
+  champion_move: {
+    "en-US": "Generate a champion move icon",
+    "zh-CN": "生成勇士行动图标",
+    "zh-TW": "產生勇士行動圖示",
+  },
+  upgrade: {
+    "en-US": "Generate a champion upgrade icon",
+    "zh-CN": "生成勇士升级图标",
+    "zh-TW": "產生勇士升級圖示",
+  },
+  scroll: {
+    "en-US": "Generate a scroll icon",
+    "zh-CN": "生成卷轴图标",
+    "zh-TW": "產生卷軸圖示",
+  },
+  zodiac_concept: {
+    "en-US": "Generate Zodiac concept art",
+    "zh-CN": "生成星灵概念图",
+    "zh-TW": "產生星靈概念圖",
+  },
+  zodiac_portrait: {
+    "en-US": "Generate a Zodiac portrait",
+    "zh-CN": "生成星灵立绘",
+    "zh-TW": "產生星靈立繪",
+  },
+  zodiac_symbol: {
+    "en-US": "Generate a Zodiac symbol",
+    "zh-CN": "生成星灵标识",
+    "zh-TW": "產生星靈標誌",
+  },
+  zodiac_move: {
+    "en-US": "Generate a Zodiac move icon",
+    "zh-CN": "生成星灵行动图标",
+    "zh-TW": "產生星靈行動圖示",
+  },
+  static_pose: {
+    "en-US": "Generate a battle starting frame",
+    "zh-CN": "生成战斗起始帧",
+    "zh-TW": "產生戰鬥起始影格",
+  },
+  single_battle_frame: {
+    "en-US": "Generate a single battle action frame",
+    "zh-CN": "生成单帧战斗动作",
+    "zh-TW": "產生單格戰鬥動作",
+  },
+  battle: {
+    "en-US": "Generate a battle sprite sheet page",
+    "zh-CN": "生成一页战斗动画帧",
+    "zh-TW": "產生一頁戰鬥動畫影格",
+  },
+  battle_video: {
+    "en-US": "Generate a battle animation video",
+    "zh-CN": "生成战斗动画视频",
+    "zh-TW": "產生戰鬥動畫影片",
+  },
+} satisfies Record<ArtType, AssetPurposeTranslations>;
+
 const battleFrameSize = BATTLE_FRAME_SIZE.join("x");
 const battleSourceSize = BATTLE_SOURCE_SIZE.join("x");
 const battleVideoAtlasSize = BATTLE_VIDEO_ATLAS_SIZE.join("x");
@@ -44,6 +126,19 @@ const battleVideoDialog = {
   title: "Use Ark generation credits?",
   message: "Generate one battle video with Ark? This sends the prompt and the approved starting frame in both image roles and may incur a charge.",
 };
+
+const battleConsentDialogs: Partial<Record<ArtType, ConsentDialog>> = {
+  static_pose: staticPoseDialog,
+  single_battle_frame: singleBattleFrameDialog,
+  battle_video: battleVideoDialog,
+};
+
+function arkConsentDialog(type: ArtType): ConsentDialog {
+  return {
+    ...(battleConsentDialogs[type] ?? consentDialog),
+    purposeByLanguage: arkPurposes[type],
+  };
+}
 
 function renderVideo(result: BattleVideoResult): string {
   const lines = [result.ok ? `PASS: ${result.action}` : `FAIL: ${result.code}`, "type: battle_video", `clip: ${result.clip}`];
@@ -266,7 +361,7 @@ export default function artTool(pi: ExtensionAPI) {
     description: `Use Ark to generate concepts, static artwork, static battle poses, single battle frames and battle pages. For static_pose, use generate or check. The tool automatically sends the ${battleSourceSize} Bastion idle reference as image 1 and the approved concept from playerRef as image 2. Include <palette_colors> once in the prompt for substitution from palette. For static_pose, raw identifies the ${battleSourceSize} PNG before unfake. Once the player approves that version, use it as the approved starting frame. The tool keeps the full canvas and returns the ${battleFrameSize} unfake result in path. Use path as source for check with the approved palette. The preview field contains the game-size comparison. For single_battle_frame, select a game clip and generate one frame with Ark. The tool sends firstFrame as the only image reference and sends prompt as supplied. The palette applies to local processing. The tool keys out magenta across the full ${battleSourceSize} canvas. On success, raw is the full-resolution action PNG and path is the ${battleFrameSize} unfake result. The preview shows the action and starting frame at the same scale and ground origin. Use process to process an existing ${battleSourceSize} action PNG without an Ark request. Use check with the ${battleFrameSize} PNG as source to check size, alpha and palette. For battle_video, generate one ${videoClipChoices} clip with Ark. Send the approved ${battleSourceSize} starting frame as both first_frame and last_frame. The tool saves the source video, ${VIDEO_FRAME_COUNT} ${battleFrameSize} frames, a ${battleVideoAtlasSize} atlas and an animated preview. Use process with a source MP4 for offline extraction. Use check with the saved job name to resume a submitted task. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. Ark image generation returns a PNG in the same call. List references, process or check assets, and assemble clips and previews.`,
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
-      type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("static_pose"), Type.Literal("single_battle_frame"), Type.Literal("battle_video"), Type.Literal("concept"), Type.Literal("zodiac_concept")]),
+      type: Type.Union(artTypes.map(value => Type.Literal(value))),
       template: Type.Optional(Type.String()),
       page: Type.Optional(Type.Integer({ minimum: 0 })),
       releaseRegisterFrame: Type.Optional(Type.Integer({ minimum: 0, description: `Zero-based release frame. For two-sheet battles, the template supplies the default. For battle_video, use a reviewed index from 0 through ${VIDEO_FRAME_COUNT - 1} for release_forward.` })),
@@ -297,6 +392,7 @@ export default function artTool(pi: ExtensionAPI) {
         throw new Error("INVALID_PLAYER_REF");
       }
       const params = { ...fields, playerRef: fields.playerRef ?? identity };
+      const dialog = arkConsentDialog(params.type);
       if (params.taskId !== undefined && params.type !== "battle_video") {
         throw new Error("INVALID_TASK_ID: Use taskId only for Ark battle video checks.");
       }
@@ -313,7 +409,7 @@ export default function artTool(pi: ExtensionAPI) {
             !isBattleVideoReleaseIndex(releaseRegisterFrame)))) {
           throw new Error("INVALID_BATTLE_VIDEO_OPTIONS");
         }
-        const result = await runBattleVideoTool(pi, ctx, { ...params, clip, action }, signal, battleVideoDialog);
+        const result = await runBattleVideoTool(pi, ctx, { ...params, clip, action }, signal, dialog);
         return { content: [{ type: "text", text: renderVideo(result) }], details: result };
       }
       if (params.type === "single_battle_frame") {
@@ -334,7 +430,7 @@ export default function artTool(pi: ExtensionAPI) {
           (action === "generate" && params.source !== undefined) || (action === "process" && params.prompt !== undefined)) {
           throw new Error("INVALID_BATTLE_FRAME_OPTIONS");
         }
-        const result = await runSingleBattleFrameTool(pi, ctx, { ...params, action, clip }, signal, singleBattleFrameDialog);
+        const result = await runSingleBattleFrameTool(pi, ctx, { ...params, action, clip }, signal, dialog);
         return { content: [{ type: "text", text: renderSingleBattleFrame(result) }], details: result };
       }
       if (params.clip !== undefined || params.firstFrame !== undefined) throw new Error("INVALID_BATTLE_FRAME_OPTIONS");
@@ -344,7 +440,7 @@ export default function artTool(pi: ExtensionAPI) {
         if (params.action !== "generate" || unsupported.some(value => value !== undefined)) {
           throw new Error("INVALID_CONCEPT_OPTIONS");
         }
-        const result = await runConceptArtTool(pi, ctx, params, signal, consentDialog);
+        const result = await runConceptArtTool(pi, ctx, params, signal, dialog);
         return { content: [{ type: "text", text: render(result) }], details: result };
       }
       if (params.type === "static_pose") {
@@ -360,14 +456,14 @@ export default function artTool(pi: ExtensionAPI) {
         if (params.action !== "generate" || params.source !== undefined || unsupported.some(value => value !== undefined)) {
           throw new Error("INVALID_STATIC_POSE_OPTIONS");
         }
-        const result = await runStaticPoseTool(pi, ctx, params, signal, staticPoseDialog);
+        const result = await runStaticPoseTool(pi, ctx, params, signal, dialog);
         return { content: [{ type: "text", text: renderStaticPose(result) }], details: result };
       }
       if (params.type === "battle") {
         if ([params.crop, params.size, params.scale, params.outline, params.reference, params.styleRef].some(value => value !== undefined)) {
           throw new Error("INVALID_BATTLE_OPTIONS");
         }
-        const result = await runBattleArtTool(pi, ctx, { ...params, type: params.type }, signal, consentDialog);
+        const result = await runBattleArtTool(pi, ctx, { ...params, type: params.type }, signal, dialog);
         return { content: [{ type: "text", text: renderBattle(result) }], details: result };
       }
       if (params.action === "assemble" || [params.template, params.page, params.sources, params.clips, params.styleRef, params.releaseRegisterFrame].some(value => value !== undefined)) {
@@ -375,7 +471,7 @@ export default function artTool(pi: ExtensionAPI) {
       }
       const result = await runStaticArtTool(pi, ctx, {
         ...params, type: params.type, action: params.action, size: pair(params.size), crop: rectangle(params.crop),
-      }, signal, consentDialog);
+      }, signal, dialog);
       if ("path" in result && (result.type === "scroll" || result.type === "upgrade" || result.type === "champion_move" || result.type === "zodiac_move")) {
         trackIcon(ctx, result.path);
       }

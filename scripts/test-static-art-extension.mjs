@@ -6,6 +6,14 @@ import test from "node:test";
 import register from "../.pi/extensions/generate-2d-asset.ts";
 import { decodePng, encodePng } from "../.pi/lib/art-png.ts";
 import { arkPlanImageEndpoint, arkPngResponse, useArkImageCredential } from "./fixtures/ark-image.mjs";
+import { useDesktopUiState } from "./fixtures/desktop-ui-state.mjs";
+
+const purposeByType = {
+  concept: "Generate champion concept art",
+  zodiac_concept: "Generate Zodiac concept art",
+  champion_face: "Generate a champion avatar",
+  battle: "Generate a battle sprite sheet page",
+};
 
 test("the registered tool lists a same-slot reference in agent-visible content without provider credentials", async () => {
   const tools = [];
@@ -49,6 +57,7 @@ function conceptFixture(t) {
   writeFileSync(join(cwd, guide), guidePng);
   const events = { posts: [], confirmations: 0 };
   useArkImageCredential(t, cwd);
+  const uiState = useDesktopUiState(t, cwd);
   let tool;
   register({
     registerTool: definition => { tool = definition; },
@@ -68,13 +77,14 @@ function conceptFixture(t) {
     return arkPngResponse(rawPng);
   });
   const call = (options, signal) => tool.execute("test", { action: "generate", type: "concept", modDir, name: "tailor", ...options }, signal, undefined, ctx);
-  return { call, ctx, cwd, modDir, guide, guidePng, rawPng, events };
+  return { call, ctx, cwd, modDir, guide, guidePng, rawPng, events, uiState };
 }
 
 for (const [mode, params] of [
   ["explicit cancel", {}],
   ["timeout", {}],
   ["legacy false", {}],
+  ["explicit cancel", { type: "zodiac_concept", styleRef: "SUMMON_FOCUS" }],
   ["explicit cancel", { type: "champion_face" }],
   ["explicit cancel", { type: "battle", template: "gladiator", page: 0, palette: ["#102030", "#d0e0f0"] }],
 ]) {
@@ -92,7 +102,10 @@ for (const [mode, params] of [
     };
     if (mode !== "legacy false") {
       ctx.ui.confirmLocalizedResult = async (_title, _message, localization, options) => {
-        assert.deepEqual(localization, { id: "asset.credits", provider: "ark", operation: "image", model: "doubao-seedream-5.5" });
+        assert.deepEqual(localization, {
+          id: "asset.credits", provider: "ark", operation: "image", model: "doubao-seedream-5.5",
+          purpose: purposeByType[artType],
+        });
         assert.equal(options.timeout, 120_000);
         requests++;
         return mode === "explicit cancel" ? "cancelled" : "unconfirmed";
@@ -175,11 +188,15 @@ test("a confirmed concept submits once, requests a transparent background and pr
 });
 
 test("a concept uploads the bound guide directly to Ark and shows the selected model", async t => {
-  const { call, cwd, ctx, guide, guidePng, rawPng, events } = conceptFixture(t);
+  const { call, cwd, ctx, guide, guidePng, rawPng, events, uiState } = conceptFixture(t);
+  writeFileSync(uiState, '{"language":"zh-CN"}');
   const prompt = "Keep the ivory mask in image 1. Add silver shears.";
   ctx.ui.supportedAssetCreditsProviders = ["ark"];
   ctx.ui.confirmLocalizedResult = async (_title, _message, localization) => {
-    assert.deepEqual(localization, { id: "asset.credits", provider: "ark", operation: "image", model: "doubao-seedream-5.5" });
+    assert.deepEqual(localization, {
+      id: "asset.credits", provider: "ark", operation: "image", model: "doubao-seedream-5.5",
+      purpose: "生成勇士概念图",
+    });
     return "confirmed";
   };
   const result = await call({ prompt, playerRef: guide });

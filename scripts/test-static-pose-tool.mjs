@@ -9,6 +9,7 @@ import register from "../.pi/extensions/generate-2d-asset.ts";
 import { decodePng, encodePng, readPngSize } from "../.pi/lib/art-png.ts";
 import { blitNearest, newImage } from "../.pi/lib/static-art.ts";
 import { checkStaticPose, runStaticPoseTool, STATIC_POSE_REFERENCE } from "../.pi/lib/static-pose-tool.ts";
+import { useDesktopUiState } from "./fixtures/desktop-ui-state.mjs";
 
 const dialog = { title: "Fixture", message: "Fixture" };
 const config = {
@@ -32,6 +33,7 @@ function fixturePng(width = 1200, height = 1020) {
 function fixture(t, approved = true) {
   const cwd = realpathSync(mkdtempSync(join(tmpdir(), "aota-static-pose-")));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  useDesktopUiState(t, cwd);
   const modDir = "your_mods/sample";
   const mod = join(cwd, modDir);
   const playerRef = modDir + "/.preview/concept.png";
@@ -246,7 +248,10 @@ test("the registered static_pose entry reads the active Pi credential and forbid
     }, signal, undefined, ctx);
     await assert.rejects(call({ reference: params.playerRef }), /INVALID_STATIC_POSE_OPTIONS/);
     assert.equal(calls.length, 0);
-    const arkLocalization = { id: "asset.credits", provider: "ark", operation: "image", model: config.models.image };
+    const arkLocalization = {
+      id: "asset.credits", provider: "ark", operation: "image", model: config.models.image,
+      purpose: "Generate a battle starting frame",
+    };
     for (const [arkSupport, response, code] of [
       [false, "unconfirmed", "ARK_GENERATION_NOT_CONFIRMED"],
       [true, "cancelled", "ARK_GENERATION_CANCELLED_BY_PLAYER"],
@@ -327,7 +332,10 @@ test("single battle frame: preserve the approved input and exact prompt in a one
     ctx.ui.confirmLocalizedResult = async (_title, message, localization) => {
       confirmations++;
       assert.match(message, /one reference image/);
-      assert.deepEqual(localization, { id: "asset.credits", provider: "ark", operation: "image", model: config.models.image });
+      assert.deepEqual(localization, {
+        id: "asset.credits", provider: "ark", operation: "image", model: config.models.image,
+        purpose: "Generate a single battle action frame",
+      });
       return consent;
     };
     await assert.rejects(call({ clip: undefined }), /INVALID_BATTLE_FRAME_CLIP/);

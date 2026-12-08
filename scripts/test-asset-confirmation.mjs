@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { askAssetPermissionResult } from "../.pi/lib/asset-confirmation.ts";
+import { useDesktopUiState } from "./fixtures/desktop-ui-state.mjs";
 
 const dialog = { title: "Fallback title", message: "Fallback message" };
 const settings = { confirmBeforeUse: true };
@@ -28,6 +32,42 @@ test("uses the advertised provider and forwards optional model, purpose and cost
     },
   };
   assert.equal(await askAssetPermissionResult(ctx, settings, dialog, target), "cancelled");
+});
+
+test("reads the saved desktop language on each confirmation and sends a single purpose", async t => {
+  const cwd = mkdtempSync(join(tmpdir(), "aota-purpose-language-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const state = useDesktopUiState(t, cwd);
+  const purposeByLanguage = {
+    "en-US": "Generate a champion move icon",
+    "zh-CN": "生成勇士行动图标",
+    "zh-TW": "產生勇士行動圖示",
+  };
+  const target = { provider: "ark", operation: "image" };
+  const payloads = [];
+  const ctx = { hasUI: true, ui: {
+    supportedAssetCreditsProviders: ["ark"],
+    confirmLocalizedResult: async (_title, _message, payload) => { payloads.push(payload); return "cancelled"; },
+  } };
+  const confirm = () => askAssetPermissionResult(ctx, settings, { ...dialog, purposeByLanguage }, target);
+  const expected = [
+    [undefined, "en-US"],
+    ['{"language":"zh-CN"}', "zh-CN"],
+    ['{"language":"zh-TW"}', "zh-TW"],
+    ['{"language":"en-US"}', "en-US"],
+    ['{"language":"fr-FR"}', "en-US"],
+    ["{}", "en-US"],
+    ['{"language":', "en-US"],
+  ];
+  for (const [savedState, language] of expected) {
+    if (savedState !== undefined) writeFileSync(state, savedState);
+    assert.equal(await confirm(), "cancelled");
+    assert.deepEqual(payloads.pop(), { id: "asset.credits", ...target, purpose: purposeByLanguage[language] });
+  }
+  writeFileSync(state, '{"language":"zh-CN"}');
+  delete process.env.PI_DESKTOP_USER_DATA;
+  assert.equal(await confirm(), "cancelled");
+  assert.deepEqual(payloads.pop(), { id: "asset.credits", ...target, purpose: purposeByLanguage["en-US"] });
 });
 
 test("boolean confirmation handles older desktops and unadvertised providers", async () => {
