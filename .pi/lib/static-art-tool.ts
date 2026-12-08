@@ -6,7 +6,7 @@ import { writeGpl } from "./art-gpl.ts";
 import { MAX_IMAGE_PIXELS, readPngSize } from "./art-png.ts";
 import {
   ART_REPOSITORY, checkedPath, findBoundMod, getPalette, jobPath, MAX_METADATA_BYTES, MAX_REFERENCE_BYTES,
-  modFile, pathParts, portablePath, PLAYER_REFERENCE_FILES, readPlayerReference, publish, readChecked, readRequired, reserveJob,
+  modFile, pathParts, portablePath, PLAYER_REFERENCE_FILES, readPlayerReference, publish, readChecked, readRequired, requireArtPrompt, reserveJob,
   type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
 import { failureCode, readGenerationReceipt, runPaidArtJob, type ConsentDialog, type GenerationReceipt, type PreparedArtJob } from "./paid-art-job.ts";
@@ -111,7 +111,7 @@ function setPortraitSize(recipe: Recipe, referenceSize?: ArtSize) {
 }
 
 async function prepareGeneration(workspace: string, mod: string, params: StaticArtParams): Promise<PreparedArtJob<GenerationRecipe>> {
-  if (!params.prompt?.trim() || Buffer.byteLength(params.prompt) > MAX_METADATA_BYTES / 2) throw new Error("INVALID_PROMPT");
+  const prompt = requireArtPrompt(params.prompt);
   if (params.playerRef !== undefined) {
     if (params.type === "scroll") throw new Error("SCROLL_PLAYER_REF_UNSUPPORTED: Omit playerRef. Scroll generation supplies the game clip mask.");
     if (params.type === "upgrade") throw new Error("UPGRADE_PLAYER_REF_UNSUPPORTED: Omit playerRef for Upgrade generation.");
@@ -135,7 +135,6 @@ async function prepareGeneration(workspace: string, mod: string, params: StaticA
   const clipGuide = clip && prepareStaticReference(clip, spec.canvas).png;
   const geometry = grid && recipe.crop === undefined && recipe.scale === undefined &&
     grid.geometry.size.every((value, index) => value === spec.size[index]) ? grid.geometry : undefined;
-  const prompt = params.prompt;
   const references = [];
   if (grid) references.push({ name: "style-grid.png", bytes: grid.png });
   if (swatch) references.push({ name: "palette.png", bytes: swatch });

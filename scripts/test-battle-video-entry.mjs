@@ -10,4 +10,10 @@ test("the registered battle video entry rejects incompatible clips and page opti
   await assert.rejects(call({ clip: "idle_forward", page: 0 }), /INVALID_BATTLE_VIDEO_OPTIONS/);
   await assert.rejects(call({ clip: "idle_forward", releaseRegisterFrame: 0 }), /INVALID_BATTLE_VIDEO_OPTIONS/);
   await assert.rejects(call({ clip: "release_forward", releaseRegisterFrame: 8 }), /INVALID_BATTLE_VIDEO_OPTIONS/);
+  for (const releaseRegisterFrame of [-1, 1.5, 8]) {
+    await assert.rejects(
+      call({ action: "process", clip: "release_forward", releaseRegisterFrame }),
+      /INVALID_BATTLE_VIDEO_OPTIONS/,
+    );
+  }
 });

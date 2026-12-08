@@ -5,14 +5,26 @@ import { runConceptArtTool } from "../lib/concept-art-tool.ts";
 import { STATIC_ART_TYPES } from "../lib/static-art.ts";
 import { runStaticArtTool, type StaticArtResult } from "../lib/static-art-tool.ts";
 
-import { runBattleVideoTool, VIDEO_CLIPS, type BattleVideoResult } from "../lib/battle-video-tool.ts";
+import { runBattleVideoTool, type BattleVideoResult } from "../lib/battle-video-tool.ts";
 import { runBattleArtTool, type BattleArtResult } from "../lib/battle-art-tool.ts";
 import {
-  checkSingleBattleFrame, checkStaticPose, runSingleBattleFrameTool, runStaticPoseTool, SINGLE_BATTLE_CLIPS,
+  checkSingleBattleFrame, checkStaticPose, runSingleBattleFrameTool, runStaticPoseTool,
   type SingleBattleFrameCheckResult, type SingleBattleFrameResult, type StaticPoseCheckResult, type StaticPoseResult,
 } from "../lib/static-pose-tool.ts";
 
+import {
+  BATTLE_FRAME_SIZE, BATTLE_SOURCE_SIZE, BATTLE_VIDEO_ATLAS_SIZE, SINGLE_BATTLE_CLIPS, VIDEO_CLIPS, VIDEO_FRAME_COUNT,
+  isBattleVideoReleaseIndex,
+} from "../lib/champion-battle-geometry.ts";
+
 const actions = ["refs", "generate", "process", "check", "assemble"] as const;
+const battleFrameSize = BATTLE_FRAME_SIZE.join("x");
+const battleSourceSize = BATTLE_SOURCE_SIZE.join("x");
+const battleVideoAtlasSize = BATTLE_VIDEO_ATLAS_SIZE.join("x");
+const clipChoices = (clips: readonly string[]) => `${clips.slice(0, -1).join(", ")} or ${clips.at(-1)}`;
+const singleClipChoices = clipChoices(SINGLE_BATTLE_CLIPS);
+const videoClipChoices = clipChoices(VIDEO_CLIPS);
+
 const consentDialog = {
   title: "Use Ark generation credits?",
   message: "Generate one image with Ark? This sends the prompt and any reference images to the selected Ark site and may incur a charge.",
@@ -58,7 +70,7 @@ function renderPoseCheck(result: StaticPoseCheckResult | SingleBattleFrameCheckR
     `bounds: ${JSON.stringify(bounds)}`);
   if (!result.ok) {
     const messages: Record<string, string> = {
-      size: "The pose must be 80x68 pixels.",
+      size: `The pose must be ${battleFrameSize} pixels.`,
       empty: "The pose has no visible pixels.",
       background: "The pose needs a transparent background.",
       partial_alpha: "The pose has partially transparent pixels.",
@@ -73,9 +85,9 @@ function renderPoseCheck(result: StaticPoseCheckResult | SingleBattleFrameCheckR
 function renderStaticPose(result: StaticPoseResult): string {
   const lines = [result.ok ? "PASS: generate" : `FAIL: ${result.code}`, "type: static_pose"];
   if (result.ok) {
-    lines.push("Starting frame for player approval. The raw field identifies the 1200x1020 PNG before unfake.",
+    lines.push(`Starting frame for player approval. The raw field identifies the ${battleSourceSize} PNG before unfake.`,
       `raw: ${result.raw}`,
-      "Game-size pose: this 80x68 PNG shows the unfake result. Use its path as source for check.",
+      `Game-size pose: this ${battleFrameSize} PNG shows the unfake result. Use its path as source for check.`,
       `path: ${result.path}`,
       "Comparison preview: the game-size pose beside the original game sprite.",
       `preview: ${result.preview}`,
@@ -251,16 +263,16 @@ export default function artTool(pi: ExtensionAPI) {
   pi.registerTool({
     name: "generate_2d_asset",
     label: "Generate 2D Asset",
-    description: "Use Ark to generate concepts, static artwork, static battle poses, single battle frames and battle pages. For static_pose, use generate or check. The tool automatically sends the 1200x1020 Bastion idle reference as image 1 and the approved concept from playerRef as image 2. Include <palette_colors> once in the prompt for substitution from palette. For static_pose, raw identifies the 1200x1020 PNG before unfake. Once the player approves that version, use it as the approved starting frame. The tool keeps the full canvas and returns the 80x68 unfake result in path. Use path as source for check with the approved palette. The preview field contains the game-size comparison. For single_battle_frame, select a game clip and generate one frame with Ark. The tool sends firstFrame as the only image reference and sends prompt as supplied. The palette applies to local processing. The tool keys out magenta across the full 1200x1020 canvas. On success, raw is the full-resolution action PNG and path is the 80x68 unfake result. The preview shows the action and starting frame at the same scale and ground origin. Use process to process an existing 1200x1020 action PNG without an Ark request. Use check with the 80x68 PNG as source to check size, alpha and palette. For battle_video, generate one idle_forward, release_forward or cast_forward clip with Ark. Send the approved 1200x1020 starting frame as both first_frame and last_frame. The tool saves the source video, eight 80x68 frames, a 640x68 atlas and an animated preview. Use process with a source MP4 for offline extraction. Use check with the saved job name to resume a submitted task. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. Ark image generation returns a PNG in the same call. List references, process or check assets, and assemble clips and previews.",
+    description: `Use Ark to generate concepts, static artwork, static battle poses, single battle frames and battle pages. For static_pose, use generate or check. The tool automatically sends the ${battleSourceSize} Bastion idle reference as image 1 and the approved concept from playerRef as image 2. Include <palette_colors> once in the prompt for substitution from palette. For static_pose, raw identifies the ${battleSourceSize} PNG before unfake. Once the player approves that version, use it as the approved starting frame. The tool keeps the full canvas and returns the ${battleFrameSize} unfake result in path. Use path as source for check with the approved palette. The preview field contains the game-size comparison. For single_battle_frame, select a game clip and generate one frame with Ark. The tool sends firstFrame as the only image reference and sends prompt as supplied. The palette applies to local processing. The tool keys out magenta across the full ${battleSourceSize} canvas. On success, raw is the full-resolution action PNG and path is the ${battleFrameSize} unfake result. The preview shows the action and starting frame at the same scale and ground origin. Use process to process an existing ${battleSourceSize} action PNG without an Ark request. Use check with the ${battleFrameSize} PNG as source to check size, alpha and palette. For battle_video, generate one ${videoClipChoices} clip with Ark. Send the approved ${battleSourceSize} starting frame as both first_frame and last_frame. The tool saves the source video, ${VIDEO_FRAME_COUNT} ${battleFrameSize} frames, a ${battleVideoAtlasSize} atlas and an animated preview. Use process with a source MP4 for offline extraction. Use check with the saved job name to resume a submitted task. For a two-sheet battle generation, provide the approved champion concept as playerRef and pass its palette. The tool sends the action template, palette swatch and champion concept in that order. For a champion concept, styleRef selects an original portrait for pixel scale and shading. For a Zodiac concept, styleRef selects an original Zodiac portrait. Optional playerRef supplies the player reference image. For Zodiac Moves, the tool sends the enlarged original icon, palette swatch and game clip mask. The tool trims connected or separated regions of an oversized flat base. If fewer than 200 of 300 blue frame pixels remain visible, the tool clears all pixels outside the round trim mask. For Upgrades, the tool sends the enlarged original icon and palette swatch. For champion Scrolls, the tool sends the enlarged champion icon, palette swatch and game clip mask. For common Scrolls, the tool sends the enlarged common icon and game clip mask. Ark image generation returns a PNG in the same call. List references, process or check assets, and assemble clips and previews.`,
     parameters: Type.Object({
       action: Type.Union(actions.map(value => Type.Literal(value))),
       type: Type.Union([...STATIC_ART_TYPES.map(value => Type.Literal(value)), Type.Literal("battle"), Type.Literal("static_pose"), Type.Literal("single_battle_frame"), Type.Literal("battle_video"), Type.Literal("concept"), Type.Literal("zodiac_concept")]),
       template: Type.Optional(Type.String()),
       page: Type.Optional(Type.Integer({ minimum: 0 })),
-      releaseRegisterFrame: Type.Optional(Type.Integer({ minimum: 0, description: "Zero-based release frame. For two-sheet battles, the template supplies the default. For battle_video, use a reviewed index from 0 through 7 for release_forward." })),
+      releaseRegisterFrame: Type.Optional(Type.Integer({ minimum: 0, description: `Zero-based release frame. For two-sheet battles, the template supplies the default. For battle_video, use a reviewed index from 0 through ${VIDEO_FRAME_COUNT - 1} for release_forward.` })),
       sources: Type.Optional(Type.Array(Type.String())),
       clips: Type.Optional(Type.Array(Type.String())),
-      clip: Type.Optional(Type.Union([...SINGLE_BATTLE_CLIPS, ...VIDEO_CLIPS].map(value => Type.Literal(value)), { description: "For single_battle_frame, select dash_forward, mitigate_forward, damage_forward or dead_forward. For battle_video, select idle_forward, release_forward or cast_forward." })),
+      clip: Type.Optional(Type.Union([...SINGLE_BATTLE_CLIPS, ...VIDEO_CLIPS].map(value => Type.Literal(value)), { description: `For single_battle_frame, select ${singleClipChoices}. For battle_video, select ${videoClipChoices}.` })),
       firstFrame: Type.Optional(Type.String({ description: "For single_battle_frame or battle_video generation and local processing, pass the approved starting frame. Use the exact workspace-relative path returned in raw by static_pose." })),
       modDir: Type.Optional(Type.String()),
       name: Type.Optional(Type.String()),
@@ -270,7 +282,7 @@ export default function artTool(pi: ExtensionAPI) {
       styleRef: Type.Optional(Type.String({ description: "For a champion concept, use the original champion ID. For a Zodiac concept, use the original ID from zodiac_portrait references." })),
       playerRef: Type.Optional(Type.String({ description: "Workspace-relative path to a JPG, JPEG, PNG or WebP player reference. The file must be at most 20 MB. Its width and height must each be at least 32 pixels. Copy chat attachments into the .preview/ directory of the bound mod first. For a static pose, pass the approved champion concept here. Omit playerRef for Upgrades, Scrolls and Zodiac Moves." })),
       reference: Type.Optional(Type.String({ description: "For Scrolls, choose an original from the same pool. The reference selects the champion or common workflow." })),
-      taskId: Type.Optional(Type.String({ description: "For battle_video checks, use the saved Ark task ID to verify the job." })),
+      taskId: Type.Optional(Type.String({ description: "For battle_video checks, use the saved Ark task ID to check the job." })),
       size: Type.Optional(Type.Array(Type.Integer({ minimum: 1 }), { minItems: 2, maxItems: 2 })),
       crop: Type.Optional(Type.Array(Type.Integer({ minimum: 0 }), { minItems: 4, maxItems: 4 })),
       scale: Type.Optional(Type.Number({ minimum: 1 })),
@@ -298,7 +310,7 @@ export default function artTool(pi: ExtensionAPI) {
           (action !== "generate" && params.prompt !== undefined) || (action === "generate" && params.source !== undefined) ||
           (action === "check" && params.firstFrame !== undefined) ||
           (releaseRegisterFrame !== undefined && (action !== "process" || clip !== "release_forward" ||
-            !Number.isInteger(releaseRegisterFrame) || releaseRegisterFrame < 0 || releaseRegisterFrame >= 8))) {
+            !isBattleVideoReleaseIndex(releaseRegisterFrame)))) {
           throw new Error("INVALID_BATTLE_VIDEO_OPTIONS");
         }
         const result = await runBattleVideoTool(pi, ctx, { ...params, clip, action }, signal, battleVideoDialog);

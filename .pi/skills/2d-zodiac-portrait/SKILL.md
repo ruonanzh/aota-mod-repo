@@ -218,7 +218,7 @@ Load each PNG from the corresponding `res://gdpatch/mods/<mod_id>/art/` path. De
 1. Run `validate_mod` on the bound mod directory.
 2. Write a probe under `.preview/` that looks up the intended Zodiac by ID.
 3. Compare each bound texture's size, visible RGB values and all alpha values with the packaged PNG.
-4. Switch from the changed Zodiac to an unaffected Zodiac in the Codex. Switch back and verify both retain their own textures.
+4. Switch from the changed Zodiac to an unaffected Zodiac in the Codex. Switch back and check that both retain their own textures.
 
 | Image | Game control to check |
 | --- | --- |

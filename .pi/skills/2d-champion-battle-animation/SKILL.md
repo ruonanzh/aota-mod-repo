@@ -318,7 +318,7 @@ To resume a submitted task, use `action=check` with the original mod directory, 
 12. Show the MP4, animated preview and design card together using their full workspace-relative paths.
 
 Idle and cast loop in game. Release plays once. A release preview can repeat for inspection.
-In the Lampkeeper example, the shield strikes on display frame 5, index 4. Choose the cue from each champion's exported action.
+In the [Lampkeeper shield-bash test](../../../docs/champions.md#animation-for-a-new-champion), the impact first appears on display frame 5, index 4. Choose the cue from each champion's exported action.
 
 Use 250 milliseconds per exported frame for a two-second preview. Use full workspace-relative paths in the reply.
 If artwork meets the source video boundary, review the original before suggesting a change.

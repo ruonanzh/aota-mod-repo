@@ -7,23 +7,22 @@ import type { ArkConfig } from "./ark.ts";
 import { decodePng, encodeApng, encodePng, readPngSize, type PngImage } from "./art-png.ts";
 import {
   checkedPath, findBoundMod, getPalette, imageUri, jobPath, MAX_METADATA_BYTES, MAX_REFERENCE_BYTES, modFile,
-  portablePath, publish, readChecked, readRequired, reserveJob, type ArtSettingsSource, type ArtToolContext,
+  portablePath, publish, readChecked, readRequired, requireArtPrompt, reserveJob, type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
 import {
-  decodeBattleVideo, encodeBattleVideoGif, findVideoDecoder, VIDEO_FRAME_COUNT, VIDEO_SOURCE_SECONDS,
+  decodeBattleVideo, encodeBattleVideoGif, findVideoDecoder, VIDEO_SOURCE_SECONDS,
   type VideoDecoder, type VideoSource,
 } from "./battle-video-decode.ts";
 import {
   BATTLE_CHROMA_KEY, BATTLE_FRAME_SIZE, BATTLE_GROUND_ORIGIN, BATTLE_SOURCE_SIZE, BATTLE_SPRITE_OFFSET,
-  hasBattleSourceSize, measureBattleFrame, processBattleFrame,
+  BATTLE_VIDEO_ATLAS_SIZE, VIDEO_CLIPS, VIDEO_FRAME_COUNT, hasBattleSourceSize, isBattleVideoReleaseIndex, measureBattleFrame, processBattleFrame,
 } from "./champion-battle-geometry.ts";
 import { failureCode, type ConsentDialog } from "./paid-art-job.ts";
 import { blitNearest, cropPixels, newImage, validateChromaKey } from "./static-art.ts";
 import { askAssetPermissionResult } from "./asset-confirmation.ts";
 import { MAX_DOWNLOAD_BYTES, readDownloadBody } from "./download-body.ts";
 
-export { VIDEO_FRAME_COUNT } from "./battle-video-decode.ts";
-export const VIDEO_CLIPS = ["idle_forward", "release_forward", "cast_forward"] as const;
+export { VIDEO_CLIPS, VIDEO_FRAME_COUNT } from "./champion-battle-geometry.ts";
 export type BattleVideoClip = typeof VIDEO_CLIPS[number];
 export type BattleVideoParams = {
   action: "generate" | "check" | "process";
@@ -183,13 +182,13 @@ function verifyRecipeOptions(job: Job, recipe: FrameRecipe, params: BattleVideoP
 function checkAtlas(image: PngImage, palette: readonly string[]): AtlasCheck {
   const [w, h] = BATTLE_FRAME_SIZE;
   const size = [image.width, image.height] as const;
-  if (image.width !== w * VIDEO_FRAME_COUNT || image.height !== h) return { size, frames: [], issues: ["size"] };
+  if (size[0] !== BATTLE_VIDEO_ATLAS_SIZE[0] || size[1] !== BATTLE_VIDEO_ATLAS_SIZE[1]) return { size, frames: [], issues: ["size"] };
   const frames = frameNames.map((_, i) => measureBattleFrame(cropPixels(image, [i * w, 0, w, h]), palette));
   return { size, frames, issues: frames.some(frame => !frame.ok) ? ["frames"] : [] };
 }
 
 function registerIndex(value: number | undefined, clip: BattleVideoClip): void {
-  if (value !== undefined && (clip !== "release_forward" || !Number.isSafeInteger(value) || value < 0 || value >= VIDEO_FRAME_COUNT)) {
+  if (value !== undefined && (clip !== "release_forward" || !isBattleVideoReleaseIndex(value))) {
     throw new Error("INVALID_RELEASE_REGISTER_FRAME");
   }
 }
@@ -229,8 +228,8 @@ async function processVideo(
   const frameChecks = frames.map(frame => measureBattleFrame(frame, recipe.palette));
   if (frameChecks.some(frame => !frame.ok)) throw new Error("CHECK_FAILED");
   const closing = await processBattleFrame(tail, recipe.palette, signal);
-  const [w, h] = BATTLE_FRAME_SIZE;
-  const atlas = newImage(w * VIDEO_FRAME_COUNT, h);
+  const [w] = BATTLE_FRAME_SIZE;
+  const atlas = newImage(...BATTLE_VIDEO_ATLAS_SIZE);
   const paths = frameNames.map((name, i) => {
     blitNearest(atlas, frames[i], i * w, 0, 1);
     writeBytes(job, name, encodePng(frames[i]));
@@ -392,10 +391,7 @@ export async function runBattleVideoTool(
   const original = action === "process" && params.source ? modFile(workspace, mod, params.source, ".mp4") : undefined;
   const existingJob = checkedPath(workspace, job.job, "directory");
   const input = action === "generate" || (original && !existingJob) ? initialFrame(job, params.firstFrame, params.palette) : undefined;
-  const prompt = params.prompt;
-  if (action === "generate" && (!prompt?.trim() || Buffer.byteLength(prompt) > MAX_METADATA_BYTES / 2)) {
-    throw new Error("INVALID_PROMPT");
-  }
+  const prompt = action === "generate" ? requireArtPrompt(params.prompt) : undefined;
   activeJobs.add(job.job);
   let reserved = false;
   let durable = false;

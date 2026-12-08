@@ -5,7 +5,7 @@ import { ART_REPOSITORY, MAX_METADATA_BYTES, checkedPath, imageUri, modFile, pat
 import { decodePng, encodeApng, readPngSize } from "../../.pi/lib/art-png.ts";
 import { loadBattleCatalog } from "../../.pi/lib/battle-art.ts";
 import { alignedBastionFrame, BATTLE_DESIGN_CARD, escapeCardText, inspectionPng, readBattleOriginalSheet, renderBattleCardSuggestions } from "../../.pi/lib/battle-design-card.ts";
-import { BATTLE_FRAME_SIZE, BATTLE_GROUND_ORIGIN } from "../../.pi/lib/champion-battle-geometry.ts";
+import { BATTLE_FRAME_SIZE, BATTLE_GROUND_ORIGIN, VIDEO_CLIPS, VIDEO_FRAME_COUNT, isBattleVideoReleaseIndex } from "../../.pi/lib/champion-battle-geometry.ts";
 import { normalizePalette } from "../../.pi/lib/static-art.ts";
 
 const { values } = parseArgs({ options: {
@@ -23,8 +23,8 @@ const mod = dirname(dirname(job));
 const record = JSON.parse(readRequired(workspace, join(job, "process.json"), MAX_METADATA_BYTES).toString("utf8"));
 const labels = {idle_forward: ["待机", "Idle"], cast_forward: ["蓄势", "Cast"], release_forward: ["出招", "Release"]};
 const clip = record.clip;
-if (record.kind !== "battle-video" || !Object.hasOwn(labels, clip) || !Array.isArray(record.frames) || record.frames.length !== 8 ||
-    !Array.isArray(record.sampledFrames) || record.sampledFrames.length !== 8 || !record.sampledFrames.every(Number.isInteger)) {
+if (record.kind !== "battle-video" || !VIDEO_CLIPS.includes(clip) || !Array.isArray(record.frames) || record.frames.length !== VIDEO_FRAME_COUNT ||
+    !Array.isArray(record.sampledFrames) || record.sampledFrames.length !== VIDEO_FRAME_COUNT || !record.sampledFrames.every(Number.isInteger)) {
   throw new Error("INVALID_BATTLE_REVIEW_RECEIPT");
 }
 function outputBytes(path, filename) {
@@ -36,7 +36,7 @@ const zh = values.lang === "zh";
 const tr = (cn, en) => zh ? cn : en;
 const markBytes = readChecked(workspace, join(job, "release-register.json"), MAX_METADATA_BYTES);
 const mark = markBytes && JSON.parse(markBytes.toString("utf8"));
-if (mark && (clip !== "release_forward" || mark.clip !== clip || !Number.isInteger(mark.releaseRegisterFrame) || mark.releaseRegisterFrame < 0 || mark.releaseRegisterFrame >= 8)) {
+if (mark && (clip !== "release_forward" || mark.clip !== clip || !isBattleVideoReleaseIndex(mark.releaseRegisterFrame))) {
   throw new Error("INVALID_RELEASE_REGISTER_FRAME");
 }
 const request = readChecked(workspace, join(job, "request.json"), MAX_METADATA_BYTES);

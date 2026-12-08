@@ -13,7 +13,7 @@ The original game registers **84 distinct Scroll IDs**. The 12 champion pools co
 | All sources | **63** | **21** | **84** |
 
 Each champion supplies five default Scrolls. The other entries include enhanced versions, merged effects and directly granted Scrolls. Each version with its own ID counts once.
-The totals describe the entire catalog. One party draws from a smaller set.
+The totals describe the entire catalog. One team draws from a smaller set.
 
 | Scroll power level | Default champion | Conditional champion | Common | Total IDs |
 | --- | ---: | ---: | ---: | ---: |
@@ -93,7 +93,7 @@ See [Bastion's original icons](../reference/art-samples/README.md#bastion-refere
 | Effects | `GameAbility` exposes damage, health, modifier and resource templates, linked abilities, tooltip references and two effect sequences. Populate the slots the implementation reads. |
 | Targets and use | The logic class derives from `Spell`. Populate the affected units or tiles for preview. Implement the cast result and synchronize any custom animation with impact. |
 | Ordinary champion reward | Add the resource to the intended job pool. Control the starting Scroll through pool order. Use the game registry for saved inventory lookup. |
-| Ordinary common reward | Include the resource in both the global registry and the common registry. Verify full-team rewards outside the tutorial. |
+| Ordinary common reward | Include the resource in both the global registry and the common registry. Check full-team rewards outside the tutorial. |
 | Upgrade-only reward | Set the default exclusion flag. Define its source on the Upgrade. Use the removal and addition arrays for a replacement or merge. |
 | Direct grant | Hunter's Sniper grants Hunt on battle start or an Astral death. Its Upgrade removes Aim and its reaction grants Hunt directly. |
 | Identity after restart | On startup, the root rebuilds Scroll caches. Register runtime additions after the rebuild and before the game resolves the saved IDs. |

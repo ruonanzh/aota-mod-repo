@@ -1,6 +1,9 @@
 import { decodePng, encodeApng, encodePng, type PngImage } from "./art-png.ts";
 import type { BattleCatalog } from "./battle-art.ts";
-import { BATTLE_FRAME_SIZE, BATTLE_GROUND_ORIGIN, BATTLE_SPRITE_OFFSET, measureBattleFrame } from "./champion-battle-geometry.ts";
+import {
+  BATTLE_FRAME_SIZE, BATTLE_GROUND_ORIGIN, BATTLE_SINGLE_CLIPS, BATTLE_SPRITE_OFFSET, BATTLE_VIDEO_CLIPS,
+  measureBattleFrame, VIDEO_FRAME_COUNT,
+} from "./champion-battle-geometry.ts";
 import { cropPixels, newImage, normalizePalette, type ArtCrop, type ArtSize } from "./static-art.ts";
 
 type BattleTemplate = BattleCatalog["templates"][string];
@@ -54,8 +57,7 @@ interface BattleExportOptions {
   manifestFilename?: string;
 }
 
-export const BATTLE_VIDEO_CLIPS = ["idle_forward", "cast_forward", "release_forward"] as const;
-export const BATTLE_SINGLE_CLIPS = ["dash_forward", "damage_forward", "mitigate_forward", "dead_forward"] as const;
+export { BATTLE_VIDEO_CLIPS, BATTLE_SINGLE_CLIPS } from "./champion-battle-geometry.ts";
 type VideoClip = typeof BATTLE_VIDEO_CLIPS[number];
 type SingleClip = typeof BATTLE_SINGLE_CLIPS[number];
 
@@ -229,12 +231,11 @@ export function exportChampionBattle({ catalog, templateId, singles, videos, pal
   if (!Object.hasOwn(catalog.templates, templateId)) throw new Error(`Unknown battle template ${templateId}.`);
   const template = catalog.templates[templateId];
   const [frameWidth, frameHeight] = BATTLE_FRAME_SIZE;
-  const videoFrameCount = 8;
-  checkReleaseFrame(releaseRegisterFrame, videoFrameCount - 1);
+  checkReleaseFrame(releaseRegisterFrame, VIDEO_FRAME_COUNT - 1);
   const colors = normalizePalette(palette);
   const inputs = [
     ...BATTLE_VIDEO_CLIPS.map((name) => ({
-      name, bytes: videos[name]?.atlas, fps: videos[name]?.fps, count: videoFrameCount, loop: name !== "release_forward", weight: 1,
+      name, bytes: videos[name]?.atlas, fps: videos[name]?.fps, count: VIDEO_FRAME_COUNT, loop: name !== "release_forward", weight: 1,
     })),
     ...BATTLE_SINGLE_CLIPS.map((name) => {
       const native = template.clips[name];
@@ -266,7 +267,7 @@ export function exportChampionBattle({ catalog, templateId, singles, videos, pal
     }
     clips[name] = clip;
   }
-  const { atlas, slots, images } = packBattleSlots(source, videoFrameCount, BATTLE_FRAME_SIZE);
+  const { atlas, slots, images } = packBattleSlots(source, VIDEO_FRAME_COUNT, BATTLE_FRAME_SIZE);
   const manifest: BattleExportManifest = {
     schema_version: 1,
     template: templateId,

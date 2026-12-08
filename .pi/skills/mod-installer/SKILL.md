@@ -9,7 +9,7 @@ description: 'Use when the player wants to install, try, or uninstall a workspac
 
 ## 1. Install
 
-Run `install_mod modDir=your_mods/<mod_directory_name>` after `validate_mod` passes. If GDPatch setup is incomplete, follow `setup-workspace`.
+After `validate_mod` passes, run `install_mod modDir=your_mods/<mod_directory_name>`. If GDPatch setup is incomplete, follow `setup-workspace`.
 
 Check the installed manifest and entry at the path reported by `install_mod`. See [game facts](../../../docs/game.md) for the layout.
 

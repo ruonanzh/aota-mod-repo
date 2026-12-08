@@ -24,6 +24,7 @@ data/gdpatch/mods/<mod_id>/mod.gd
 | `check_runtime` | Check the GDPatch files, mod directories, and required launch configuration |
 | `install_runtime` | Set up GDPatch for the recorded game |
 | `inspect_game_code` | Find English game terms, search the installed pack, and read resource fields or script excerpts |
+| `generate_2d_asset` | Generate, process, and check artwork and champion battle animations |
 | `validate_mod` | Check the GDPatch mod files |
 | `install_mod` | Install validated mod files or uninstall a recorded game copy |
 

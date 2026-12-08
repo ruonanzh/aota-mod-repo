@@ -7,14 +7,18 @@ import {
   publish, readChecked, readRequired, reserveJob,
 } from "../../.pi/lib/art-tool-files.ts";
 import { battleTemplateFormat, loadBattleCatalog } from "../../.pi/lib/battle-art.ts";
-import { BATTLE_SINGLE_CLIPS, BATTLE_VIDEO_CLIPS, exportChampionBattle } from "../../.pi/lib/battle-export.ts";
-import { BATTLE_FRAME_SIZE, BATTLE_GROUND_ORIGIN, BATTLE_SOURCE_SIZE, BATTLE_SPRITE_OFFSET } from "../../.pi/lib/champion-battle-geometry.ts";
+import { exportChampionBattle } from "../../.pi/lib/battle-export.ts";
+import {
+  BATTLE_FRAME_SIZE, BATTLE_GROUND_ORIGIN, BATTLE_SINGLE_CLIPS, BATTLE_SOURCE_SIZE, BATTLE_SPRITE_OFFSET,
+  BATTLE_VIDEO_CLIPS, isBattleVideoReleaseIndex, VIDEO_FRAME_COUNT,
+} from "../../.pi/lib/champion-battle-geometry.ts";
 import { resolveModDir } from "../../.pi/lib/mod-identity.ts";
 import { normalizePalette } from "../../.pi/lib/static-art.ts";
 
 const clipNames = [...BATTLE_VIDEO_CLIPS, ...BATTLE_SINGLE_CLIPS];
 const optionForClip = (clip) => clip.replace(/_forward$/, "");
-const usage = "Usage: node tools/battle-assemble/run.mjs --mod-dir your_mods/<mod> --template <native-template-id> --idle <job-directory> --cast <job-directory> --release <job-directory> --dash <job-directory> --damage <job-directory> --mitigate <job-directory> --dead <job-directory> --out <name> [--release-register-frame <0..7>]";
+const clipOptions = clipNames.map(clip => `--${optionForClip(clip)} <job-directory>`).join(" ");
+const usage = `Usage: node tools/battle-assemble/run.mjs --mod-dir your_mods/<mod> --template <native-template-id> ${clipOptions} --out <name> [--release-register-frame <0..${VIDEO_FRAME_COUNT - 1}>]`;
 const { values } = parseArgs({ options: Object.fromEntries([
   "mod-dir", "template", "out", "release-register-frame", ...clipNames.map(optionForClip),
 ].map((name) => [name, { type: "string" }])) });
@@ -70,7 +74,10 @@ function readClip(mod, preview, clip) {
 
 function releaseFrame(release) {
   const explicit = values["release-register-frame"];
-  if (explicit !== undefined && /^[0-7]$/.test(explicit)) return Number(explicit);
+  if (explicit !== undefined && /^(?:0|[1-9]\d*)$/.test(explicit)) {
+    const frame = Number(explicit);
+    if (isBattleVideoReleaseIndex(frame)) return frame;
+  }
   if (explicit === undefined) {
     const reviewed = readJson(join(release.dir, "release-register.json"));
     if (reviewed !== undefined && (reviewed?.kind !== "battle-video-release-register" ||
@@ -78,9 +85,9 @@ function releaseFrame(release) {
       throw new Error("Invalid reviewed release register receipt.");
     }
     const frame = reviewed === undefined ? release.receipt.releaseRegisterFrame : reviewed.releaseRegisterFrame;
-    if (Number.isInteger(frame) && frame >= 0 && frame <= 7) return frame;
+    if (isBattleVideoReleaseIndex(frame)) return frame;
   }
-  throw new Error("Supply a reviewed release register frame from 0 to 7.");
+  throw new Error(`Supply a reviewed release register frame from 0 to ${VIDEO_FRAME_COUNT - 1}.`);
 }
 
 async function run() {

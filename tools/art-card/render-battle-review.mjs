@@ -9,7 +9,7 @@ import { loadBattleCatalog } from "../../.pi/lib/battle-art.ts";
 import {
   BATTLE_DESIGN_CARD, alignedBastionFrame, escapeCardText, inspectionPng, readBattleOriginalSheet, renderBattleCardSuggestions,
 } from "../../.pi/lib/battle-design-card.ts";
-import { SINGLE_BATTLE_CLIPS } from "../../.pi/lib/static-pose-tool.ts";
+import { SINGLE_BATTLE_CLIPS } from "../../.pi/lib/champion-battle-geometry.ts";
 import { blitNearest, newImage, normalizePalette } from "../../.pi/lib/static-art.ts";
 
 import { BATTLE_FRAME_SIZE, BATTLE_GROUND_ORIGIN } from "../../.pi/lib/champion-battle-geometry.ts";

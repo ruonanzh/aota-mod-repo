@@ -1,7 +1,7 @@
 import { realpathSync } from "node:fs";
 import { join } from "node:path";
 import {
-  ART_REPOSITORY, findBoundMod, jobPath, MAX_METADATA_BYTES, MAX_REFERENCE_BYTES, readPlayerReference, readChecked,
+  ART_REPOSITORY, findBoundMod, jobPath, MAX_REFERENCE_BYTES, readPlayerReference, readChecked, requireArtPrompt,
   type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
 import {
@@ -28,7 +28,7 @@ type ConceptResult = { action: "generate"; type: ConceptType } & (
 export async function runConceptArtTool(
   pi: ArtSettingsSource, ctx: ArtToolContext, params: ConceptArtParams, signal: AbortSignal | undefined, dialog: ConsentDialog,
 ): Promise<ConceptResult> {
-  const { type = "concept", prompt, playerRef, styleRef } = params;
+  const { type = "concept", playerRef, styleRef } = params;
   if (!params.modDir) throw new Error("INVALID_MOD_DIR");
 
   const workspace = realpathSync(ctx.cwd);
@@ -37,7 +37,7 @@ export async function runConceptArtTool(
   return runPaidArtJob<ConceptReceipt, ConceptResult>({
     pi, ctx, workspace, job, signal, dialog,
     prepare: async () => {
-      if (!prompt?.trim() || Buffer.byteLength(prompt) > MAX_METADATA_BYTES / 2) throw new Error("INVALID_PROMPT");
+      const prompt = requireArtPrompt(params.prompt);
       const files: Array<{ name: string; bytes: Buffer }> = [];
       if (type === "zodiac_concept") {
         if (styleRef === undefined) throw new Error("REFERENCE_REQUIRED");

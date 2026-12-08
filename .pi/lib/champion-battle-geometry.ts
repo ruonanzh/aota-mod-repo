@@ -11,6 +11,22 @@ export const BATTLE_SPRITE_OFFSET = [
 export const BATTLE_FRAME_SCALE = 15;
 export const BATTLE_SOURCE_SIZE = [BATTLE_FRAME_SIZE[0] * BATTLE_FRAME_SCALE, BATTLE_FRAME_SIZE[1] * BATTLE_FRAME_SCALE] as const;
 export const BATTLE_CHROMA_KEY = "#ff00ff";
+export const VIDEO_FRAME_COUNT = 8;
+export const BATTLE_VIDEO_ATLAS_SIZE = [BATTLE_FRAME_SIZE[0] * VIDEO_FRAME_COUNT, BATTLE_FRAME_SIZE[1]] as const;
+
+// These orders define the packed atlas slots.
+export const BATTLE_VIDEO_CLIPS = ["idle_forward", "cast_forward", "release_forward"] as const;
+export const BATTLE_SINGLE_CLIPS = ["dash_forward", "damage_forward", "mitigate_forward", "dead_forward"] as const;
+
+// The tools and review cards present the same clips in their established order.
+const [idle, cast, release] = BATTLE_VIDEO_CLIPS;
+const [dash, damage, mitigate, dead] = BATTLE_SINGLE_CLIPS;
+export const VIDEO_CLIPS = [idle, release, cast] as const;
+export const SINGLE_BATTLE_CLIPS = [dash, mitigate, damage, dead] as const;
+
+export function isBattleVideoReleaseIndex(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value < VIDEO_FRAME_COUNT;
+}
 
 export function hasBattleSourceSize({ width, height }: PngSize): boolean {
   return width === BATTLE_SOURCE_SIZE[0] && height === BATTLE_SOURCE_SIZE[1];

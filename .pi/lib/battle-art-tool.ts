@@ -4,7 +4,7 @@ import { basename, dirname, join } from "node:path";
 import {
   ART_REPOSITORY, checkedPath, findBoundMod, getPalette, invalidPath, jobPath,
   MAX_METADATA_BYTES, modFile, portablePath, PLAYER_REFERENCE_FILES, readPlayerReference, publish, readChecked,
-  readRequired, reserveJob, type ArtSettingsSource, type ArtToolContext,
+  readRequired, requireArtPrompt, reserveJob, type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
 import { readPngSize } from "./art-png.ts";
 import {
@@ -228,7 +228,7 @@ function readBattleReceipt(workspace: string, job: string): BattleReceipt | unde
 }
 
 async function prepareGeneration(workspace: string, mod: string, params: BattleArtParams, catalog: BattleCatalog): Promise<PreparedArtJob<BattleReceipt>> {
-  if (!params.prompt?.trim() || Buffer.byteLength(params.prompt) > MAX_METADATA_BYTES / 2) throw new Error("INVALID_PROMPT");
+  const prompt = requireArtPrompt(params.prompt);
   const page = await pageOf(catalog, params.template, params.page);
   const recipe = getRecipe(workspace, mod, params, page);
   const identity = readPlayerReference(workspace, mod, params.playerRef);
@@ -239,7 +239,6 @@ async function prepareGeneration(workspace: string, mod: string, params: BattleA
   if (modern) references.push({ name: "palette.png", bytes: createPaletteSwatch(recipe.palette) });
   if (identity) references.push(identity);
   const localFiles = [{ name: "palette.txt", bytes: Buffer.from(recipe.palette.join("\n") + "\n") }];
-  const prompt = params.prompt;
   return {
     localFiles, references, canvas: page.catalog.layout.sheet,
     receipt: (region) => ({ ...recipe, type: "battle", version: 1, region, prompt, aspectRatio: "3:2", background: "opaque" }),

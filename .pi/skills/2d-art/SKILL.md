@@ -43,12 +43,12 @@ Describe the subject, silhouette, clothing, identifying objects and the view nee
 Show the generated image and wait for approval. If generation is unavailable, ask the player for an image.
 
 Record the approved concept, palette and identifying features under the bound mod directory’s `.preview/` directory.
-Give each colour a purpose in the design record. Save a separate palette file with one hex colour per line.
+Give each color a purpose in the design record. Save a separate palette file with one hex color per line.
 Check the concept and palette before generating artwork.
 For a champion, record two separate facing instructions.
 
-- **Static artwork.** the working concept, portrait, face crop and champion symbol face screen right.
-- **Battle artwork.** the character faces screen lower left in isometric three-quarter perspective from above (`FORWARD_LEFT`).
+- **Static artwork.** The working concept, portrait, face crop and champion symbol face screen right.
+- **Battle artwork.** The character faces screen lower left in isometric three-quarter perspective from above (`FORWARD_LEFT`).
 
 Reuse the record for later work on the same design. On revisions, correct conflicting directions in the existing design record before generating the next version.
 
@@ -79,7 +79,7 @@ For a mod that ships loose PNG files with GDPatch, the following layout worked i
 6. If the mod changes a shared resource for one owner, give that owner a separate copy.
 7. Assign the texture to the field for the requested asset.
 
-### Verify the integrated mod
+### Check the integrated mod
 
 Load the approved battle atlas and clips with the exported frame weights, loop settings and release register index.
 For a projectile or impact, check the Move sequence and the intended front or rear layer.

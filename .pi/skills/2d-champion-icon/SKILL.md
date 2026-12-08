@@ -15,7 +15,7 @@ For a set, complete this cycle for one icon before calling any tool to generate 
 
 1. Generate or process the icon once. Run `action=check` on the first unfake output (`asset.png` at the returned `path`).
 2. If it passes, use that exact PNG for the card and delivery. List any suggested changes before rendering the card.
-3. Render and open the card. Verify that each proposed change appears in the yellow suggestions section. The extension supplies the Markdown for this icon.
+3. Render and open the card. Check that each proposed change appears in the yellow suggestions section. The extension supplies the Markdown for this icon.
 4. Put the inline image and card link in the text of your next assistant message, before any tool calls.
 5. In that same message, call the tool for the next icon if one remains. For the last icon, send the pair in your final reply.
 

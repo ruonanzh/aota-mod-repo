@@ -7,14 +7,14 @@ import type { ArkConfig } from "./ark.ts";
 import { decodePng, encodePng, readPngSize, type PngImage } from "./art-png.ts";
 import {
   ART_REPOSITORY, checkedPath, findBoundMod, getPalette, imageUri, jobPath, MAX_METADATA_BYTES,
-  MAX_REFERENCE_BYTES, modFile, portablePath, publish, readPlayerReference, readRequired, reserveJob,
+  MAX_REFERENCE_BYTES, modFile, portablePath, publish, readPlayerReference, readRequired, requireArtPrompt, reserveJob,
   type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
 import { loadBattleCatalog } from "./battle-art.ts";
 import { alignedBastionFrame, readBattleOriginalSheet } from "./battle-design-card.ts";
 import {
   BATTLE_CHROMA_KEY, BATTLE_FRAME_SCALE, BATTLE_FRAME_SIZE, BATTLE_GROUND_ORIGIN, BATTLE_SOURCE_SIZE,
-  hasBattleSourceSize, measureBattleFrame, processBattleFrame,
+  SINGLE_BATTLE_CLIPS, hasBattleSourceSize, measureBattleFrame, processBattleFrame,
 } from "./champion-battle-geometry.ts";
 import { failureCode, type ArtJobFailure, type ConsentDialog } from "./paid-art-job.ts";
 import { blitNearest, newImage, padComparison, validateChromaKey } from "./static-art.ts";
@@ -22,7 +22,7 @@ import { askAssetPermissionResult } from "./asset-confirmation.ts";
 
 export const STATIC_POSE_REFERENCE = "reference/animation-templates/bastion-idle-1200x1020.png";
 const palettePlaceholder = "<palette_colors>";
-export const SINGLE_BATTLE_CLIPS = ["dash_forward", "mitigate_forward", "damage_forward", "dead_forward"] as const;
+export { SINGLE_BATTLE_CLIPS } from "./champion-battle-geometry.ts";
 type SingleBattleClip = typeof SINGLE_BATTLE_CLIPS[number];
 
 interface StaticPoseParams {
@@ -120,13 +120,8 @@ function writePose(workspace: string, job: string, png: Buffer, comparison: Buff
     receipt: portablePath(workspace, receipt), size: BATTLE_FRAME_SIZE };
 }
 
-function requirePrompt(prompt: string | undefined): string {
-  if (!prompt?.trim() || Buffer.byteLength(prompt) > MAX_METADATA_BYTES / 2) throw new Error("INVALID_PROMPT");
-  return prompt;
-}
-
 function buildPrompt(input: string | undefined, palette: readonly string[]) {
-  const prompt = requirePrompt(input);
+  const prompt = requireArtPrompt(input);
   if (prompt.split(palettePlaceholder).length !== 2) throw new Error("INVALID_PALETTE_PROMPT");
   return prompt.trim().replace(palettePlaceholder, palette.join(", "));
 }
@@ -265,7 +260,7 @@ export async function runSingleBattleFrameTool(
   let image: PngImage;
   let receipt: string;
   if (action === "generate") {
-    const prompt = requirePrompt(params.prompt);
+    const prompt = requireArtPrompt(params.prompt);
     const references = [{ path: firstFrame, bytes: referenceBytes }];
     const generated = await generatePose(pi, ctx, { workspace, job, prompt, palette, references, clip, firstFrameSha256 }, signal, dialog, {});
     if (!generated.ok) return { ...base, ...generated };

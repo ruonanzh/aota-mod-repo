@@ -222,8 +222,10 @@ test("a champion frame export packs every row at 80x68 and preserves the top, an
   assert.equal(manifest.release_register_frame, 7);
   assert.equal(manifest.preview_clip, "release_forward");
   assert.equal(preview, clipPreviews.release_forward);
+  const exportOrder = [...videoClips, ...singleClips];
+  assert.deepEqual(Object.keys(manifest.clips), exportOrder);
   const packed = decodePng(atlas);
-  for (const [index, name] of [...videoClips, ...singleClips].entries()) {
+  for (const [index, name] of exportOrder.entries()) {
     const { frames, fps, loop } = manifest.clips[name];
     assert.equal(frames.length, index < 3 ? 8 : 1);
     const native = catalog.templates.sorcerer.clips[name];
@@ -234,6 +236,7 @@ test("a champion frame export packs every row at 80x68 and preserves the top, an
     assert.deepEqual(animation.frames.map(({ delay }) => delay), frames.map(({ weight }) => weight / fps));
     for (const [frame, { slot, weight }] of frames.entries()) {
       assert.equal(weight, index < 3 ? 1 : native.frames.reduce((sum, entry) => sum + entry.weight, 0));
+      assert.equal(slot, index < 3 ? index * 8 + frame : 24 + index - 3);
       const region = manifest.slots[slot].region;
       assert.deepEqual(region.slice(2), [80, 68]);
       const source = decodePng(index < 3 ? input.videos[name].atlas : input.singles[name]);
@@ -310,6 +313,9 @@ test("the assembly command requires seven matching local receipts and an explici
     "--template", "sorcerer", "--out", out, ...args, ...extra,
   ], { cwd: workspace, encoding: "utf8" });
   assert.match(run("guard").stderr, /reviewed.*release.*0.*7/i);
+  for (const index of ["-1", "8", "07", "7.0"]) {
+    assert.match(run("guard", `--release-register-frame=${index}`).stderr, /reviewed.*release.*0.*7/i);
+  }
   assert(!existsSync(join(workspace, preview, "champion-battle-guard")));
   const accepted = run("guard", "--release-register-frame", "0");
   assert.equal(accepted.status, 0, accepted.stderr);

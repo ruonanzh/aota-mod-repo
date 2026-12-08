@@ -8,6 +8,7 @@ import { createPaletteSwatch, prepareStaticReference } from "../.pi/lib/static-a
 import { runConceptArtTool } from "../.pi/lib/concept-art-tool.ts";
 import { runStaticArtTool } from "../.pi/lib/static-art-tool.ts";
 import { decodePng, encodePng, readPngSize } from "../.pi/lib/art-png.ts";
+import { MAX_METADATA_BYTES, requireArtPrompt } from "../.pi/lib/art-tool-files.ts";
 
 import { arkPlanImageEndpoint, arkPngResponse, useArkImageCredential } from "./fixtures/ark-image.mjs";
 
@@ -43,6 +44,16 @@ function fixture(t) {
     concept: (args, signal) => runConceptArtTool(pi, ctx, { modDir, type: "zodiac_concept", ...args }, signal, { title: "Fixture", message: "Fixture" }),
   };
 }
+
+test("the shared artwork prompt limit counts UTF-8 bytes and preserves the prompt", () => {
+  const cap = MAX_METADATA_BYTES / 2;
+  const characters = "雪".repeat(Math.floor(cap / 3));
+  const prompt = " " + characters + " ".repeat(cap - Buffer.byteLength(characters) - 1);
+  assert.equal(Buffer.byteLength(prompt), cap);
+  assert.equal(requireArtPrompt(prompt), prompt);
+  assert.throws(() => requireArtPrompt(prompt + " "), /INVALID_PROMPT/);
+  assert.throws(() => requireArtPrompt("   "), /INVALID_PROMPT/);
+});
 
 test("an old preview name still blocks another paid request", async t => {
   const { call, root, events } = fixture(t);

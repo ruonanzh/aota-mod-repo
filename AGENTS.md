@@ -5,12 +5,14 @@ Create player mods only inside `your_mods/<mod_directory_name>/`. Treat other wo
 ## Workspace map
 
 - `your_mods/` holds player mod sources and previews.
-- `reference/` holds working champion health changes and the Arena Warden example.
+- `reference/` holds sample mods, original artwork, champion portrait style references, and animation templates.
 - [The documentation index](docs/INDEX.md) points to game facts and failure checks.
 - `.pi/skills/` holds the setup, creation, installation, mod page, and player reply procedures.
 - `.pi/extensions/` holds the agent tools.
 - The lead agent uses `generate_2d_asset` for static artwork and champion battle animations. See the [2D art skill](.pi/skills/2d-art/SKILL.md).
-- `scripts/` contains repository maintenance scripts. Skip this directory during mod sessions.
+- `tools/` contains game inspection, headless testing, and art utilities.
+- `editors/` contains the Mod Page Editor.
+- `scripts/` contains maintainer scripts and Simplified Chinese reference guides. During mod sessions, only read linked `scripts/*.zh-CN.md` guides from this directory.
 - `mod-repo.json` holds the game and runtime contract.
 
 ## Rules

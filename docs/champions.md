@@ -231,15 +231,13 @@ Each entry gives the Upgrade name followed by its required partner in parenthese
 
 ## Champion Scrolls
 
-The 12 `spell_pool` arrays reference 81 distinct Scroll resources. Each has five default pool entries, for a total of 60 across the roster.
+The table lists each champion's `spell_pool` and `signature_spell`. See [the Scroll catalog](scrolls.md#how-many-scrolls-are-there) for the roster totals.
 
 Every default pool has two power 1 entries, two power 3 entries, and one power 5 entry. The other 21 entries set `excluded_from_pool_by_default`.
 
-Once the profile records a biome win, each selected champion starts with `spell_pool[0]`. When a pool is empty, team setup falls back to `signature_spell`.
+See [the Scroll inventory rules](scrolls.md#rewards-ownership-and-starting-inventory) for starting Scrolls and reward eligibility.
 
 Five jobs set `signature_spell`. Gladiator, Druid, and Butcher start with a different Scroll from that field in this build.
-
-The run's combined reward pool draws from selected champions. It adds common Scrolls when a full team has joined outside the tutorial.
 
 | Champion | Power 1, starting entry first | Power 3 | Power 5 | Excluded by default | `signature_spell` |
 | --- | --- | --- | --- | --- | --- |
@@ -276,11 +274,11 @@ See `res://src/player_data/PlayerInventory.gd:63` for changes to the draw pool, 
 | Add or edit a Move | Set `skill_data` to a `GameSkill`. Set up its role, logic script, effect templates, descriptions, icon, and effects. |
 | Add a replacement Move | Use a `GameChampionPassive` with `skill_replacement`. Check both acquisition and battle reconstruction. |
 | Add a leader Upgrade | Set `leader_upgrade` in the champion config. Use the leader selection flow to exercise it. |
-| Add a solo or pair Upgrade | Update the matching config array. For a pair, set `pair_champion_job` and verify its presence filter. |
+| Add a solo or pair Upgrade | Update the matching config array. For a pair, set `pair_champion_job` and check its presence filter. |
 | Add a starting Scroll | Put the `GameSpell` at index 0 of the job's `spell_pool`. |
 | Add a reward or upgrade-only Scroll | Set the Scroll power and eligibility. Use an Upgrade's pool fields or logic for conditional acquisition. |
-| Add profile progression | Use `unlock_achievement` and the config's `unlocks` list. Verify both locked and unlocked paths. |
-| Add a champion | Register the job, attach its config, and make it reachable in the team picker. Verify the codex entry separately. |
+| Add profile progression | Use `unlock_achievement` and the config's `unlocks` list. Check both locked and unlocked paths. |
+| Add a champion | Register the job, attach its config, and make it reachable in the team picker. Check the codex entry separately. |
 
 The inherited `GameAbility` fields cover damage, healing, modifiers, resource changes, linked content and audiovisual effects. Inspect `res://src/game_data/GameAbility.gd` before choosing an implementation.
 
@@ -288,7 +286,7 @@ The factory instantiates `logic_script` from resource data. When it creates a ch
 
 See `res://src/context/UnitFactory.gd:19` for champion creation and lines 68, 102, and 129 for the ability factories.
 
-Duplicate shared arrays and nested resources before editing them for one champion. The [Arena Warden example](../reference/arena_warden/) copies its job, Move, Scroll pool, and a nested modifier template.
+The [Arena Warden example](../reference/arena_warden/) copies its job, Move, Scroll pool, and a nested modifier template.
 
 The job's role determines its column in the team picker. The team picker and codex each require a reachable button for new content.
 
@@ -472,6 +470,8 @@ Choose a champion with a similar release rhythm. Start with its frame canvas, fo
 Hunter uses exactly these seven clips. Idle has 4 frames, casting has 6 and release has 14. The other four clips have 1 frame each.
 Casting can loop while the player holds targeting open. Release plays once after confirmation.
 The zero-based `release_register_frame` aligns the release signal with the visible action. The Move logic determines when damage resolves.
+
+The Lampkeeper test sampled eight frames from a Seedance shield bash for a Bastion-based champion. The first visible impact occurred on display frame 5, index 4.
 
 For each additional clip, identify the event or script that plays it.
 Test holding a target, canceling, releasing after movement and changing direction. Watch pose transitions, mirroring and the release frame.

@@ -17,6 +17,13 @@ const MAX_LOCAL_PNG_BYTES = 128 * 1024 * 1024;
 export const MAX_METADATA_BYTES = 64 * 1024;
 const NAME_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
 
+export function requireArtPrompt(prompt: string | undefined): string {
+  if (typeof prompt !== "string" || !prompt.trim() || Buffer.byteLength(prompt) > MAX_METADATA_BYTES / 2) {
+    throw new Error("INVALID_PROMPT");
+  }
+  return prompt;
+}
+
 export function invalidPath(): never {
   throw new Error("INVALID_PATH");
 }

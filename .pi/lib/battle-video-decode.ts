@@ -2,10 +2,10 @@ import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { PngImage } from "./art-png.ts";
-import { BATTLE_SOURCE_SIZE } from "./champion-battle-geometry.ts";
+import { BATTLE_SOURCE_SIZE, VIDEO_FRAME_COUNT } from "./champion-battle-geometry.ts";
 
 const run = promisify(execFile);
-export const VIDEO_FRAME_COUNT = 8;
+export { VIDEO_FRAME_COUNT } from "./champion-battle-geometry.ts";
 export const VIDEO_SOURCE_SECONDS = 4;
 const [sourceWidth, sourceHeight] = BATTLE_SOURCE_SIZE;
 const frameBytes = sourceWidth * sourceHeight * 4;

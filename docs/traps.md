@@ -7,7 +7,7 @@ If evidence from the failed launch is missing, the cause remains unconfirmed. Mi
 
 On Steam build `27047438`, the reward function drew a custom Scroll added in the mod's `_ready()`.
 The save reader later reported an invalid Scroll ID. `RootScene._ready()` had rebuilt the registry used by `PlayerSpell`.
-Registration after that rebuild and before the main menu's save lookup restored the same Scroll ID on a cold launch.
+The mod registered the Scroll after the rebuild and before the main menu read the save. A cold launch then restored the same Scroll ID.
 
 ## A saved Upgrade disappears on some launches
 

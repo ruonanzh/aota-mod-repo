@@ -19,6 +19,7 @@ import { pathToFileURL } from "node:url";
 import { inspectArtifacts } from "../../.pi/lib/mod-artifacts.ts";
 import {
   assertModId,
+  DISABLED_MARKER,
   pathStat,
   relativeWithin,
   resolveModDir,
@@ -208,7 +209,7 @@ function run() {
       const installed = join(source, modsPath, dep);
       if (
         relative(installed, realpathSync(installed)) !== "" ||
-        existsSync(join(installed, "gdpatch_disabled"))
+        existsSync(join(installed, DISABLED_MARKER))
       )
         throw Error("Expected an active dependency: " + dep);
       stage(installed, mods, dep);

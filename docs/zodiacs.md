@@ -332,12 +332,12 @@ For example, `focus/heavens_spear/heavens_spear.tres` links ribbon beam as prima
 
 ## Making a mod
 
-1. Change the Zodiac's texture fields and `cinematic_color` for a redesign. Keep its IDs stable to preserve save references.
-2. Give a new Zodiac Move a stable ID. Bind `summon`, `role_restriction` and `logic_script`. Set `GameSkill.icon_48x48` to the Zodiac Move icon. Configure its templates and effects.
-3. Set `GameSummon.icon_large` to the Zodiac portrait and `GameSummon.icon_16x16` to its symbol. Add eligible Zodiac Moves. To give a leader a starting Zodiac Move, set the champion job’s `signature_summon_skill`.
-4. Add your own textures. Use a transparent portrait near 100×128 px, a 16×16 symbol, and 48×48 Zodiac Move icons.
-5. Bind each custom animation's regions and register frame. Check the rear and front layers around the champion.
-6. Ship the mod's own sources under `your_mods/<mod_directory_name>/`. Call `validate_mod` before installing.
+For artwork, use the [Zodiac portrait](../.pi/skills/2d-zodiac-portrait/SKILL.md) and [Zodiac Move](../.pi/skills/2d-zodiac-move/SKILL.md) skills.
+For effects, see [Create Move effects](../.pi/skills/2d-art/SKILL.md#create-move-effects). For packaging and testing, use [mod-creator](../.pi/skills/mod-creator/SKILL.md).
+
+`GameSummon.icon_large` holds the portrait. `GameSummon.icon_16x16` holds the symbol. `cinematic_color` controls presentation color.
+A Zodiac Move links its Zodiac, role and logic through `summon`, `role_restriction` and `logic_script`. `GameSkill.icon_48x48` holds its icon.
+The champion job's `signature_summon_skill` identifies a starting Zodiac Move for the leader.
 
 A new behavior usually extends `Skill_Player`. A Zodiac Move such as Time Loop uses `Skill_CopyPrevious`.
 A Zodiac Move can configure damage, health, modifiers, resource changes, referenced Scrolls, and effects.
