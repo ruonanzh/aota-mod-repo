@@ -147,6 +147,18 @@ test("checks distinguish hard dimensions, palette, alpha and the champion symbol
   assert.match(checkStatic(plainSymbol, { type: "champion_symbol" }).errors.join(" "), /outline/i);
 });
 
+test("Zodiac portrait check rejects art with only partial alpha and accepts mixed alpha", () => {
+  const type = "zodiac_portrait";
+  const portrait = subject => encodeGridPng(image(100, 128, (x, y) =>
+    x >= 2 && x < 98 && y >= 2 && y < 126 ? subject(x) : clear));
+  const translucent = checkStatic(portrait(() => [228, 124, 50, 160]), { type });
+  assert.equal(translucent.ok, false);
+  assert.match(translucent.errors.join(" "), /no fully opaque pixels/);
+  const mixed = checkStatic(portrait(x => x === 2 ? [228, 124, 50, 160] : orange), { type });
+  assert.equal(mixed.ok, true);
+  assert(mixed.alpha.partial > 0);
+});
+
 test("same-size champion and zodiac symbols get their own outline and repeat byte-for-byte", async () => {
   const subject = (x, y) => (x === 0 && y === 8) || (x === 8 && y === 8) ? orange : clear;
   const source = encodeGridPng(image(16, 16, subject));

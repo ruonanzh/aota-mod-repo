@@ -273,6 +273,7 @@ function measure(image: PngImage, options: StaticCheckOptions): StaticCheck {
   if (spec.alpha === "opaque" && alpha.opaque !== width * height) errors.push("The image must be completely opaque.");
   if (spec.alpha === "transparent" && alpha.transparent === 0) errors.push("The image needs a transparent background.");
   if (spec.alpha === "clear-corners" && alpha.transparentCorners !== 4) errors.push("The image must leave all four corners transparent.");
+  if (type === "zodiac_portrait" && alpha.partial && !alpha.opaque) errors.push("The Zodiac portrait has no fully opaque pixels.");
   if (type.endsWith("_symbol") && alpha.partial) errors.push("Symbol alpha must be binary.");
   if (type === "scroll" && alpha.partial) errors.push("Scroll alpha must be binary.");
   if (type === "zodiac_move" && alpha.partial) errors.push("Zodiac Move alpha must be binary.");

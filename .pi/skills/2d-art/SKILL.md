@@ -23,7 +23,7 @@ For other static artwork, use this section and then follow [Integrate AOTA artwo
 For a champion's static battle pose or battle animations, follow [Champion battle animation](../2d-champion-battle-animation/SKILL.md).
 For effects, follow [Create Move effects](#create-move-effects).
 
-1. Choose the art slot. Call `generate_2d_asset` with `action=refs` and the slot type.
+1. To list original references for a static icon or portrait, use `generate_2d_asset` with `action=refs` and that slot type.
 2. Choose a same-slot original for composition and pixel grain. Use the player's palette or the approved character palette.
 3. Give Meshy a short English prompt. Identify the style reference, palette swatch and any character reference by their input order.
 4. Specify the reference canvas, pixel block size and margins returned for the slot.
