@@ -241,9 +241,9 @@ test("the registered static_pose entry reads the active Pi credential and forbid
   { skip: !existsSync(sdk) && "Install the sibling pi-desktop dependencies for the credential check." }, async t => {
     const { cwd, ctx, dependencies, params, calls } = fixture(t);
     const tool = registerArkFixture(t, cwd, dependencies.fetch);
-    const call = (options = {}) => tool.execute("static-pose", {
+    const call = (options = {}, signal) => tool.execute("static-pose", {
       ...params, action: "generate", type: "static_pose", ...options,
-    }, undefined, undefined, ctx);
+    }, signal, undefined, ctx);
     await assert.rejects(call({ reference: params.playerRef }), /INVALID_STATIC_POSE_OPTIONS/);
     assert.equal(calls.length, 0);
     const arkLocalization = { id: "asset.credits", provider: "ark", operation: "image", model: config.models.image };
@@ -272,6 +272,13 @@ test("the registered static_pose entry reads the active Pi credential and forbid
       if (response === "cancelled") assert.match(denied.content[0].text, /player cancelled generation/i);
       assert.equal(calls.length, 0);
     }
+    const interrupted = new AbortController();
+    ctx.ui.confirmLocalizedResult = async () => {
+      interrupted.abort();
+      return "unconfirmed";
+    };
+    assert.equal((await call({}, interrupted.signal)).details.code, "ARK_GENERATION_NOT_CONFIRMED");
+    assert.equal(calls.length, 0);
     let confirmedModel;
     ctx.ui.confirmLocalizedResult = async (_title, _message, localization) => {
       confirmedModel = localization.model;

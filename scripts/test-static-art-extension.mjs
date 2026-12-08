@@ -118,7 +118,7 @@ test("missing Ark credentials do not prompt for payment or fall back to Meshy", 
   assert.equal(existsSync(join(cwd, modDir, ".preview/concept-art-tailor")), false);
 });
 
-test("Ark confirmation cannot authorize submission after the player stops the turn", async t => {
+test("an interrupted Ark confirmation is unconfirmed and cannot authorize submission", async t => {
   const { call, ctx, events } = conceptFixture(t);
   const controller = new AbortController();
   ctx.ui = {
@@ -130,7 +130,8 @@ test("Ark confirmation cannot authorize submission after the player stops the tu
     },
   };
   const result = await call({ prompt: "Draw an armored tailor." }, controller.signal);
-  assert.equal(result.details.code, "CANCELLED");
+  assert.equal(result.details.code, "ARK_GENERATION_NOT_CONFIRMED");
+  assert.match(result.content[0].text, /No request was submitted to Ark and no generation credits were charged/);
   assert.equal(events.posts.length, 0);
 });
 

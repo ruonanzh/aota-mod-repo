@@ -422,9 +422,8 @@ export async function runBattleVideoTool(
       if (!reserved) return fail("OUTPUT_EXISTS");
       const consent = await askAssetPermissionResult(ctx, config, { ...dialog, signal },
         { provider: "ark", operation: "video", model: config.models.video });
-      signal?.throwIfAborted();
       if (consent === "cancelled") return fail("ARK_GENERATION_CANCELLED_BY_PLAYER");
-      if (consent !== "confirmed") return fail("ARK_GENERATION_NOT_CONFIRMED");
+      if (consent !== "confirmed" || signal?.aborted) return fail("ARK_GENERATION_NOT_CONFIRMED");
 
       const endpoint = config.baseUrl + "/contents/generations/tasks";
       const generation = { model: config.models.video, ...paramsForVideo };

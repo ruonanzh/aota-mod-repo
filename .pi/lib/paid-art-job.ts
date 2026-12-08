@@ -127,9 +127,8 @@ export async function runPaidArtJob<T extends GenerationReceipt, R>({
       const consent = await askAssetPermissionResult(ctx, config, { ...dialog, signal }, {
         provider: "ark", operation: "image", model: config.models.image,
       });
-      if (signal?.aborted) return fail("CANCELLED");
       if (consent === "cancelled") return fail("ARK_GENERATION_CANCELLED_BY_PLAYER");
-      if (consent !== "confirmed") return fail("ARK_GENERATION_NOT_CONFIRMED");
+      if (consent !== "confirmed" || signal?.aborted) return fail("ARK_GENERATION_NOT_CONFIRMED");
       for (const { name, bytes } of [...prepared.references, ...(prepared.localFiles ?? [])]) publish(workspace, join(job, name), bytes);
       publish(workspace, requestPath, receipt);
       savedRequest = true;

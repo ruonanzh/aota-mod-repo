@@ -148,7 +148,7 @@ export async function askAssetPermissionResult(
   };
   if (target && ctx.ui.supportedAssetCreditsProviders?.includes(target.provider) && ctx.ui.confirmLocalizedResult) {
     const result = await ctx.ui.confirmLocalizedResult(title, message, { ...target, id: "asset.credits" }, dialogOptions);
-    return signal?.aborted ? "unconfirmed" : result;
+    return result === "confirmed" && signal?.aborted ? "unconfirmed" : result;
   }
   const confirmed = await ctx.ui.confirm(title, message, dialogOptions);
   return confirmed === true && !signal?.aborted ? "confirmed" : "unconfirmed";

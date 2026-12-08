@@ -93,3 +93,17 @@ test("aborting either signal invalidates a stale confirmation, and headless mode
   assert.equal(await askAssetPermissionResult(headless, settings, dialog, target), "unconfirmed");
   assert.equal(await askAssetPermissionResult(headless, { confirmBeforeUse: false }, dialog, target), "confirmed");
 });
+
+test("an explicit cancellation remains distinct when the session closes at the same time", async () => {
+  const controller = new AbortController();
+  const ctx = { hasUI: true, signal: controller.signal, ui: {
+    supportedAssetCreditsProviders: ["ark"],
+    confirm: () => assert.fail("Use the localized confirmation."),
+    confirmLocalizedResult: async () => {
+      controller.abort();
+      return "cancelled";
+    },
+  } };
+  const target = { provider: "ark", operation: "image" };
+  assert.equal(await askAssetPermissionResult(ctx, settings, dialog, target), "cancelled");
+});

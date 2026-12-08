@@ -169,6 +169,18 @@ test("process and atlas check stay local and allow choosing one register from th
   assert.deepEqual(confirms, []);
 });
 
+test("an interrupted video confirmation is unconfirmed and leaves no paid job", async t => {
+  const { cwd, ctx, job, calls, run } = fixture(t);
+  const controller = new AbortController();
+  ctx.ui.confirmLocalizedResult = async () => {
+    controller.abort();
+    return "unconfirmed";
+  };
+  assert.equal((await run({}, controller.signal)).code, "ARK_GENERATION_NOT_CONFIRMED");
+  assert.deepEqual(calls, []);
+  assert.equal(existsSync(join(cwd, job)), false);
+});
+
 test("rejects an audio stream while retaining a valid MP4 and prevents paid submission after declined consent", async t => {
   const { cwd, source, response, calls, run } = fixture(t);
   response.confirmation = "cancelled";

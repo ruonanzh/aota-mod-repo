@@ -171,9 +171,8 @@ async function generatePose(
     const consent = await askAssetPermissionResult(ctx, config, { ...dialog, signal }, {
       provider: "ark", operation: "image", model: config.models.image,
     });
-    if (signal?.aborted) return fail("CANCELLED");
     if (consent === "cancelled") return fail("ARK_GENERATION_CANCELLED_BY_PLAYER");
-    if (consent !== "confirmed") return fail("ARK_GENERATION_NOT_CONFIRMED");
+    if (consent !== "confirmed" || signal?.aborted) return fail("ARK_GENERATION_NOT_CONFIRMED");
     const endpoint = config.baseUrl + "/images/generations";
     const generation = arkImageParameters(config, prompt, BATTLE_SOURCE_SIZE, "opaque");
     writeReceipt(workspace, receipt, { ...generation, endpoint, region: config.region, billing: config.billing,
