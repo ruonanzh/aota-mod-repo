@@ -1,33 +1,41 @@
 # Attack of the Astrals mod workspace
 
-Create Attack of the Astrals mods under `your_mods/`. This workspace uses GDPatch 0.2.4 and the `godot-gdscript` mod type.
+This repository is the Attack of the Astrals mod workspace for Mod Agent in Pi Desktop. Its skills and tools help Mod Agent create, test, and install mods.
 
-- [AGENTS.md](AGENTS.md) gives workspace boundaries and a directory map.
-- [Game documentation](docs/INDEX.md) covers the loader, measured behavior, and failure checks.
-- `reference/gladiator_health/` and `reference/butcher_health/` change starting health independently.
-- `reference/arena_warden/` adds a Rogue champion based on Gladiator.
+For new assets, Mod Agent uses Ark. Seedream 5.5 generates the artwork, and Seedance 2.5 Flash generates battle videos.
 
-## Mod form
+## Thanks to GDPatch
 
-The shipped GDScript examples use the following layout.
+A big thank-you to the GDPatch team and contributors. Their open-source Godot mod loader makes it possible for this workspace to load mods into Attack of the Astrals.
 
-```text
-gdpatch_mod.toml
-data/gdpatch/mods/<mod_id>/mod.gd
-```
+[GDPatch on GitHub](https://github.com/GDPatch/GDPatch) · [GDPatch documentation](https://gdpatch.dev/)
 
-## Agent tools
+## Art showcase
 
-| Tool | Purpose |
-|---|---|
-| `try_set_game_dir` / `set_game_dir` / `check_game_paths` | Locate, record, and check the game paths |
-| `check_runtime` | Check the GDPatch files, mod directories, and required launch configuration |
-| `install_runtime` | Set up GDPatch for the recorded game |
-| `inspect_game_code` | Find English game terms, search the installed pack, and read resource fields or script excerpts |
-| `generate_2d_asset` | Generate, process, and check artwork and champion battle animations |
-| `validate_mod` | Check the GDPatch mod files |
-| `install_mod` | Install validated mod files or uninstall a recorded game copy |
+### Lampkeeper
 
-Start with `setup-workspace`, then use `mod-creator` or `mod-installer` as appropriate. Use `mod-page` for design choices and summaries.
+Lampkeeper's game portrait is 172 by 212 pixels. The three battle clips were recorded in the game window. Each clip plays eight frames at 8 FPS. The release signal fires on frame 5.
 
-The three samples passed the team picker on Apple Silicon, Steam build `27047438`. The bundled macOS loader includes the AOTA save fix. Fresh runs resumed through Continue with zero mods and with all three samples enabled. See [failure checks](docs/traps.md) for older saves. Native Windows installation and gameplay still need acceptance.
+<p align="center">
+  <strong>Champion portrait</strong><br>
+  <img src="scripts/acceptance/lampkeeper-8fps/portrait.png" width="172" alt="Lampkeeper's pixel-art portrait">
+</p>
+
+<p align="center">
+  <strong>Idle</strong><br>
+  <img src="scripts/acceptance/lampkeeper-8fps/idle-in-game.gif" width="480" alt="Lampkeeper's idle animation in game">
+</p>
+
+<p align="center">
+  <strong>Cast</strong><br>
+  <img src="scripts/acceptance/lampkeeper-8fps/cast-in-game.gif" width="480" alt="Lampkeeper's cast animation in game">
+</p>
+
+<p align="center">
+  <strong>Release</strong><br>
+  <img src="scripts/acceptance/lampkeeper-8fps/release-in-game.gif" width="480" alt="Lampkeeper's shield bash in game, with the release signal marked on frame 5">
+</p>
+
+## Workspace guide
+
+See the [workspace instructions](AGENTS.md) and [game documentation](docs/INDEX.md) for details.
