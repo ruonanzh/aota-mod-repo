@@ -4,11 +4,13 @@ This repository is the Attack of the Astrals mod workspace for Mod Agent in Pi D
 
 For new assets, Mod Agent uses Ark. Seedream 5.5 generates the artwork, and Seedance 2.5 Flash generates battle videos.
 
-## Thanks to GDPatch
+## Acknowledgements
 
 A big thank-you to the GDPatch team and contributors. Their open-source Godot mod loader makes it possible for this workspace to load mods into Attack of the Astrals.
 
 [GDPatch on GitHub](https://github.com/GDPatch/GDPatch) · [GDPatch documentation](https://gdpatch.dev/)
+
+Thank you to the unfake.js team and contributors for building the pixel art tools we use to downscale portraits, icons, and battle sprites. [unfake.js on GitHub](https://github.com/jenissimo/unfake.js)
 
 ## Art showcase
 
