@@ -9,8 +9,9 @@ Create player mods only inside `your_mods/<mod_directory_name>/`. Treat other wo
 - [The documentation index](docs/INDEX.md) points to game facts and failure checks.
 - `.pi/skills/` holds the setup, creation, installation, mod page, and player reply procedures.
 - `.pi/extensions/` holds the agent tools.
-- The lead agent uses `generate_2d_asset` for static artwork and champion battle animations. See the [2D art skill](.pi/skills/2d-art/SKILL.md).
+- The lead agent uses `generate_2d_asset` for static artwork and champion battle animations. See the [2D art skill](.pi/skills/2d-art/SKILL.md). To diagnose an MP4 input error, run the bundled `ffprobe` by its workspace path.
 - `tools/` contains game inspection, headless testing, and art utilities.
+- `vendor/ffmpeg/` contains FFmpeg and ffprobe for macOS arm64 and Windows x64. See the [FFmpeg README](vendor/ffmpeg/README.md).
 - `editors/` contains the Mod Page Editor.
 - `scripts/` contains maintainer scripts and Simplified Chinese reference guides. During mod sessions, only read linked `scripts/*.zh-CN.md` guides from this directory.
 - `mod-repo.json` holds the game and runtime contract.
