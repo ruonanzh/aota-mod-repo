@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { decodePng, encodePng } from "../.pi/lib/art-png.ts";
 import { runBattleVideoTool } from "../.pi/lib/battle-video-tool.ts";
+import { findVideoDecoder } from "../.pi/lib/battle-video-decode.ts";
 
 const config = {
   billing: "agent-plan", region: "global", confirmBeforeUse: true,
@@ -60,14 +61,13 @@ function fixture(t, action = "generate", clip = "release_forward") {
     runBattleVideoTool({ getSettings: () => ({}) }, ctx, { ...params, ...patch }, signal, dialog, dependencies) };
 }
 
-function realTestVideo(cwd, source, extra = []) {
-  execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "color=c=magenta:s=240x204:r=12:d=4",
-    ...extra, "-vf", "drawbox=x=96:y=100:w=36:h=50:c=0x111827:t=fill",
-    "-c:v", "mpeg4", "-threads", "1", "-q:v", "2", join(cwd, source)]);
+function useFixtureVideo(cwd, source, withAudio = false) {
+  const name = withAudio ? "battle-video-audio.mp4" : "battle-video.mp4";
+  copyFileSync(new URL(`./fixtures/${name}`, import.meta.url), join(cwd, source));
   return readFileSync(join(cwd, source));
 }
 
-function verifyOutput(cwd, result) {
+async function verifyOutput(cwd, result) {
   assert.equal(result.ok, true, JSON.stringify(result));
   assert.deepEqual(result.frameSize, [80, 68]);
   assert.deepEqual(result.groundOrigin, [38, 50]);
@@ -92,7 +92,8 @@ function verifyOutput(cwd, result) {
     offset += 12 + length;
   }
   assert.deepEqual(delays, Array(8).fill(0.125));
-  const gifInfo = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-count_frames", "-show_entries",
+  const { ffprobe } = await findVideoDecoder();
+  const gifInfo = JSON.parse(execFileSync(ffprobe, ["-v", "error", "-count_frames", "-show_entries",
     "stream=nb_read_frames,duration:packet=duration_time", "-of", "json", join(cwd, result.gif)]));
   assert.deepEqual(gifInfo.streams, [{ nb_read_frames: "8", duration: "1.000000" }]);
   assert.deepEqual(gifInfo.packets.map(packet => Number(packet.duration_time)),
@@ -107,9 +108,9 @@ function verifyOutput(cwd, result) {
 
 test("submits one localized Ark video request, records the task before polling, and processes the saved original", async t => {
   const { cwd, job, source, png, calls, confirms, response, run } = fixture(t);
-  response.video = realTestVideo(cwd, source);
+  response.video = useFixtureVideo(cwd, source);
   const result = await run();
-  verifyOutput(cwd, result);
+  await verifyOutput(cwd, result);
   assert.deepEqual(confirms, [{ id: "asset.credits", provider: "ark", operation: "video", model: config.models.video }]);
   assert.deepEqual(calls.map(call => [String(call.url), call.method]), [
     [config.baseUrl + "/contents/generations/tasks", "POST"],
@@ -135,7 +136,7 @@ test("submits one localized Ark video request, records the task before polling, 
 
 test("resumes a persisted task after cancellation and processes the original snapshotted first frame", async t => {
   const { cwd, source, params, calls, response, run } = fixture(t, "generate", "cast_forward");
-  response.video = realTestVideo(cwd, source);
+  response.video = useFixtureVideo(cwd, source);
   const abort = new AbortController();
   response.poll = () => abort.abort();
   const cancelled = await run({}, abort.signal);
@@ -144,15 +145,15 @@ test("resumes a persisted task after cancellation and processes the original sna
   rmSync(join(cwd, params.firstFrame));
   delete response.poll;
   const resumed = await run({ action: "check", taskId, firstFrame: undefined, palette: undefined, prompt: undefined });
-  verifyOutput(cwd, resumed);
+  await verifyOutput(cwd, resumed);
   assert.deepEqual(calls.map(call => call.method), ["POST", "GET", "GET", "GET"]);
 });
 
 test("process and atlas check stay local and allow choosing one register from the fixed frames", async t => {
   const { cwd, source, params, calls, confirms, run } = fixture(t, "process");
-  realTestVideo(cwd, source);
+  useFixtureVideo(cwd, source);
   const result = await run({ source, prompt: undefined });
-  verifyOutput(cwd, result);
+  await verifyOutput(cwd, result);
   assert.equal(result.releaseRegisterFrame, undefined);
   const chosen = await run({ firstFrame: undefined, palette: undefined, prompt: undefined, releaseRegisterFrame: 4 });
   assert.equal(chosen.ok, true);
@@ -188,7 +189,7 @@ test("rejects an audio stream while retaining a valid MP4 and prevents paid subm
   response.confirmation = "cancelled";
   assert.equal((await run()).code, "ARK_GENERATION_CANCELLED_BY_PLAYER");
   assert.deepEqual(calls, []);
-  const original = realTestVideo(cwd, source, ["-f", "lavfi", "-i", "anullsrc=r=8000", "-shortest"]);
+  const original = useFixtureVideo(cwd, source, true);
   const failed = await run({ action: "process", source, prompt: undefined });
   assert.equal(failed.code, "VIDEO_SOURCE_HAS_AUDIO");
   assert.deepEqual(readFileSync(join(cwd, failed.raw)), original);

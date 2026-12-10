@@ -1,4 +1,6 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { PngImage } from "./art-png.ts";
@@ -13,27 +15,53 @@ const frameBytes = sourceWidth * sourceHeight * 4;
 export type VideoDecoder = Readonly<{ ffmpeg: string; ffprobe: string }>;
 export type VideoSource = { width: number; height: number; fps: number; duration: number; frameCount: number };
 
-async function available(binary: string, signal?: AbortSignal): Promise<boolean> {
+async function available(binary: string, program: keyof VideoDecoder, signal?: AbortSignal): Promise<boolean> {
   try {
     const { stdout } = await run(binary, ["-version"], { signal, windowsHide: true, timeout: 5000, maxBuffer: 64 * 1024 });
-    return stdout.startsWith("ffmpeg version ") || stdout.startsWith("ffprobe version ");
+    return stdout.startsWith(`${program} version `);
   } catch {
     signal?.throwIfAborted();
     return false;
   }
 }
 
+async function verifiedBundledDecoder(names: VideoDecoder, signal?: AbortSignal): Promise<VideoDecoder | undefined> {
+  const platform = process.platform === "darwin" && process.arch === "arm64" ? "macos-arm64"
+    : process.platform === "win32" && process.arch === "x64" ? "windows-x64" : undefined;
+  if (!platform) return undefined;
+
+  const directory = join(import.meta.dirname, "../../vendor/ffmpeg", platform);
+  try {
+    const manifest = await readFile(join(directory, "checksums.json"), { encoding: "utf8", signal });
+    const hashes = JSON.parse(manifest) as Record<string, unknown> | null;
+    const verified = await Promise.all(Object.values(names).map(async name => {
+      const expected = hashes?.[name];
+      if (typeof expected !== "string" || !/^[a-f0-9]{64}$/.test(expected)) return false;
+      const bytes = await readFile(join(directory, name), { signal });
+      return createHash("sha256").update(bytes).digest("hex") === expected;
+    }));
+    if (verified.every(Boolean)) return { ffmpeg: join(directory, names.ffmpeg), ffprobe: join(directory, names.ffprobe) };
+  } catch {
+    signal?.throwIfAborted();
+  }
+  return undefined;
+}
+
 export async function findVideoDecoder(signal?: AbortSignal): Promise<VideoDecoder> {
+  signal?.throwIfAborted();
   const ffmpeg = process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg";
   const ffprobe = process.platform === "win32" ? "ffprobe.exe" : "ffprobe";
-  const candidates = [{ ffmpeg, ffprobe }];
+  const names = { ffmpeg, ffprobe };
+  const bundled = await verifiedBundledDecoder(names, signal);
+  const candidates = bundled ? [bundled, names] : [names];
   if (process.platform === "darwin") {
     for (const bin of ["/opt/homebrew/bin", "/usr/local/bin"]) {
       candidates.push({ ffmpeg: join(bin, ffmpeg), ffprobe: join(bin, ffprobe) });
     }
   }
   for (const candidate of candidates) {
-    const checks = await Promise.all([available(candidate.ffmpeg, signal), available(candidate.ffprobe, signal)]);
+    signal?.throwIfAborted();
+    const checks = await Promise.all([available(candidate.ffmpeg, "ffmpeg", signal), available(candidate.ffprobe, "ffprobe", signal)]);
     if (checks.every(Boolean)) return candidate;
   }
   throw new Error("VIDEO_DECODER_REQUIRED");
