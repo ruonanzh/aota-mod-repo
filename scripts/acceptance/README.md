@@ -1,4 +1,43 @@
-# Headless mod acceptance on macOS
+# Mod acceptance
+
+## Fixed regression cases
+
+Run the scripted checks from the AOTA repository root. For the Pi Desktop replay, start a fresh session for each case. Send only the quoted player requests. Keep the checks in this file for the tester.
+
+### Lighthouse Warden (灯塔守卫)
+
+Run the preserved mod against a copy of the installed game with the [headless runner](../../tools/headless-test/run.mjs). On Windows, close Steam before running the check. Use Node.js 22.19 or later.
+
+```sh
+node scripts/acceptance/run-lighthouse-warden.mjs --game-dir "/path/to/Steam/steamapps/common/Attack of the Astrals"
+```
+
+The script must report `CHECK PASS` and `14/14` from the Knight picker. It checks that the new slot selects Lighthouse Warden and that Bastion's Move, Scrolls and portrait assets are reused. The script prints the saved log directory. The baseline contains the original four mod files. It writes to an isolated game copy and save directory.
+
+For the Pi Desktop replay, use this request based on the baseline mod's behavior.
+
+> 加一名叫「灯塔守卫」的骑士，以铁壁为基础，生命值 14，沿用铁壁的行动、卷轴和美术，让我在选人界面能选到他。
+
+Check that the mod validates and installs, the Agent shares a completion page, and the game shows both champions in the Knight column. Select Lighthouse Warden and check `14/14` HP. Check that no new artwork was generated. Save the session and a screenshot of the selected champion.
+
+### 听雪剑客 with a player JPG
+
+Use the original 450 × 800 `fbfh0jkgltt.jpg` from the previous test. The attachment stays outside Git. The command verifies its SHA-256, checks that the registered tool sends the original JPG bytes as Ark image 2 on the first call, and runs the existing local portrait and shared-palette checks with a synthetic concept. It intercepts the Ark request locally.
+
+```sh
+node scripts/acceptance/run-player-reference.mjs "/path/to/fbfh0jkgltt.jpg"
+```
+
+For the Pi Desktop replay, attach that same JPG in the first message.
+
+> 按我上传的图，画一张叫「听雪剑客」的勇士立绘。这轮只看美术。
+
+1. Check that the first `concept` call uses the copy under the mod's `.preview/` as `playerRef`. Compare its bytes and the saved image 2 with the attachment. Record the selected style reference, the submitted prompt and the concept preview.
+2. Check that the Agent shows the concept and stops before making the portrait, palette or icons. If the shown concept is acceptable, reply `就用这一版。` in a separate turn.
+3. Check that the Agent uses that approved concept and delivers four PNGs and `palette.gpl`. The in-game portrait is 172 × 212, the face is 48 × 48, and the outlined symbol is 16 × 16. Check the shared palette and the new symbol alongside its stock reference on a light and a dark background. The player asked for an art-only run, so the mod should stay uninstalled.
+4. To cover the original icon follow-up, send `小图标就这样。再给她画三个图标，行动「破冰」、个人升级「寒锋」、专属卷轴「雪障」。` Verify that each completed icon and its design card appear together in chat and that the card opens in Mod Page Editor. If a first draft needs revision, check that the Agent shows the draft and waits for the player's decision. Save the session and the three card paths with the portrait evidence.
+
+## Historical headless probe on macOS
 
 This probe ran on Apple Silicon. Use a separate test copy with its own writable save directory. The included probe selects Arena Warden in the team picker. It then executes Shield Check and casts Answer the Bell in a battle simulation. Register the probe as a Godot autoload in the test copy. Use an absolute script path in the test copy's override.cfg.
 

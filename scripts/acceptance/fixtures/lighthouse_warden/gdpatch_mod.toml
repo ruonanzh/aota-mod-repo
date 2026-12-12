@@ -1,0 +1,6 @@
+id = "lighthouse_warden"
+
+[meta]
+name = "Lighthouse Warden"
+version = "1.0.0"
+description = "Adds Lighthouse Warden, a 14-health Knight based on Bastion."

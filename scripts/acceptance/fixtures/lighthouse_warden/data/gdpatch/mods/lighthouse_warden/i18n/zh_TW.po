@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Language: zh_TW\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Lighthouse Warden"
+msgstr "燈塔衛士"
+
+msgid "A knight who keeps the lighthouse burning through the darkest nights."
+msgstr "在至暗之夜守住燈塔之光的騎士。"

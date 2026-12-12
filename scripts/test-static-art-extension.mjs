@@ -265,12 +265,18 @@ test("style IDs apply only to new champion concepts and must identify a bundled 
 
 test("playerRef sends original JPEG and WebP bytes after the bundled style", async t => {
   const { call, cwd, modDir, events } = conceptFixture(t);
+  mkdirSync(join(cwd, modDir, ".preview"));
   for (const [ext, fixture, mime] of [["jpg", "jpg", "jpeg"], ["JPEG", "jpg", "jpeg"], ["WeBP", "webp", "webp"]]) {
-    const bytes = readFileSync(new URL("./fixtures/player-ref/reference." + fixture, import.meta.url));
-    const playerRef = modDir + "/reference." + ext;
+    const source = ext === "jpg" && process.env.AOTA_ACCEPTANCE_PLAYER_JPG
+      ? process.env.AOTA_ACCEPTANCE_PLAYER_JPG
+      : new URL("./fixtures/player-ref/reference." + fixture, import.meta.url);
+    const bytes = readFileSync(source);
+    const playerRef = modDir + "/.preview/reference." + ext;
     writeFileSync(join(cwd, playerRef), bytes);
+    const requestCount = events.posts.length;
     const result = await call({ name: "test-" + ext, styleRef: "sorcerer", playerRef, prompt: "Use image 2." });
     assert.equal(result.details.ok, true);
+    assert.equal(events.posts.length, requestCount + 1);
     const refs = events.posts.at(-1).body.image;
     assert.equal(refs.length, 2);
     assert.match(refs[0], /^data:image\/png;base64,/);
