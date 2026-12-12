@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -357,17 +358,24 @@ test("each finished design card supplies the owning assistant with the Markdown 
     assert(result.details.ok);
     await turnEnd();
     assert.equal(delivered.length, i);
-    writeFileSync(join(cwd, job, "design-card.modpage.html"), '<!doctype html><html lang="zh-CN"><title>图标 [A]</title>');
+    const card = job + "/design-card.modpage.html";
+    const html = '<!doctype html><html lang="zh-CN"><title>图标 [A]</title>' + " ".repeat(8192) + String(i);
+    writeFileSync(join(cwd, card), html);
     await turnEnd({ ...ctx, sessionManager: { ...ctx.sessionManager, getSessionId: () => "other" } });
     assert.equal(delivered.length, i);
-    await turnEnd();
+    await Promise.all([turnEnd(), turnEnd()]);
     await turnEnd();
     assert.equal(delivered.length, i + 1);
+    assert.equal(delivered[i].customType, "pi-desktop-editor-saved");
+    assert.deepEqual(delivered[i].details, {
+      path: card,
+      revision: createHash("sha256").update(html, "utf8").digest("hex").slice(0, 32),
+    });
     assert.equal(delivered[i].display, false);
     assert(delivered[i].content.includes("before its tool calls"));
     assert(delivered[i].content.includes("!["));
     assert(delivered[i].content.includes("](" + job + "/asset.png)"));
-    assert(delivered[i].content.includes("](" + job + "/design-card.modpage.html)"));
+    assert(delivered[i].content.includes("](" + card + ")"));
     assert(delivered[i].content.includes("\\[A\\]"));
   }
 });
