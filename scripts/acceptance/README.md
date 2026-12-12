@@ -22,10 +22,10 @@ Check that the mod validates and installs, the Agent shares a completion page, a
 
 ### 听雪剑客 with a player JPG
 
-Use the original 450 × 800 `fbfh0jkgltt.jpg` from the previous test. The attachment stays outside Git. The command verifies its SHA-256, checks that the registered tool sends the original JPG bytes as Ark image 2 on the first call, and runs the existing local portrait and shared-palette checks with a synthetic concept. It intercepts the Ark request locally.
+The command uses the [original 450 × 800 JPG](fixtures/fbfh0jkgltt.jpg) by default. It verifies its SHA-256, checks that the registered tool sends the original JPG bytes as Ark image 2 on the first call, and runs the existing local portrait and shared-palette checks with a synthetic concept. It intercepts the Ark request locally. Pass a file path to verify another copy of the same JPG.
 
 ```sh
-node scripts/acceptance/run-player-reference.mjs "/path/to/fbfh0jkgltt.jpg"
+node scripts/acceptance/run-player-reference.mjs
 ```
 
 For the Pi Desktop replay, attach that same JPG in the first message.

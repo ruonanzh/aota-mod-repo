@@ -3,11 +3,12 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const attachment = process.argv[2];
-if (!attachment || process.argv.length !== 3) {
-  throw Error("Usage: node scripts/acceptance/run-player-reference.mjs /path/to/fbfh0jkgltt.jpg");
+if (process.argv.length > 3) {
+  throw Error("Usage: node scripts/acceptance/run-player-reference.mjs [path/to/fbfh0jkgltt.jpg]");
 }
-const original = resolve(attachment);
+const original = process.argv[2]
+  ? resolve(process.argv[2])
+  : resolve(import.meta.dirname, "fixtures/fbfh0jkgltt.jpg");
 const expected = "e0c922fe14ca6477ccfc82092cc99f5641dc55e2d749968c55b223526fe073a8";
 if (createHash("sha256").update(readFileSync(original)).digest("hex") !== expected) {
   throw Error("Expected the original attachment fbfh0jkgltt.jpg. Its SHA-256 does not match.");
