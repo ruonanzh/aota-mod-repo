@@ -1,10 +1,10 @@
 # Original artwork samples
 
-These 174 samples come from the macOS game pack for version 1.0.11, Steam build `27106769`, pack index `89f19763c51f619e`.
+These 174 samples come from the original macOS game pack.
 The tables group the samples by use. The [Bastion reference set](#bastion-reference-set) includes every Upgrade and all five default Scrolls.
 
 See the [champion guide](../../docs/champions.md), [Scroll guide](../../docs/scrolls.md), and [Zodiac guide](../../docs/zodiacs.md) for bindings and production sizes.
-The [source manifest](sources.json) lists the original resource, texture, crop, pixel dimensions and SHA-256 for each sample.
+The [source manifest](sources.json) identifies the game pack. It lists the original resource, texture, crop, pixel dimensions and SHA-256 for each sample.
 Crop coordinates start at the upper-left corner and list x, y, width and height.
 
 PNGs preserve the original pixels and transparency. APNG previews preserve frame order, repeated frames, duration and loop mode.

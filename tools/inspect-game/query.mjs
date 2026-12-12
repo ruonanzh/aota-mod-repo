@@ -252,14 +252,8 @@ export function queryGame(gameDir, platform, q) {
         offset + page.length < result.lines.length
           ? offset + page.length
           : null,
-      source:
-        basename(target) +
-        " | Steam build " +
-        build +
-        " | Godot " +
-        pack.engine +
-        " | PCK index " +
-        pack.signature,
+      source: basename(target),
+      provenance: { steamBuild: build, godotVersion: pack.engine, packIndex: pack.signature },
     };
   } finally {
     closeSync(fd);

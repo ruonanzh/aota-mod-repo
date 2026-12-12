@@ -2,7 +2,7 @@
 
 ## Scope and evidence
 
-Steam app `3991790`, macOS build `27106769`, Godot `4.7.0`, PCK index `89f19763c51f619e`. The application version is 1.0.11.
+The [source manifest](../reference/art-samples/sources.json) identifies the original game pack.
 The audit counted original resources and decoded the installed texture data.
 Script references use line numbers reconstructed from compiled GDScript.
 

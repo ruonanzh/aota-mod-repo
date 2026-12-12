@@ -7,7 +7,7 @@ const highlightColors = new Set([0x6497b9ff, 0x8abbdbff, 0xa8d4f0ff]);
 const iconSize = 48;
 const offset = 3;
 
-// In build 27106769, the normal skill button clips with hud_slot_sheet.png at
+// The reference skill button clips with hud_slot_sheet.png at
 // (216,0,54,54). These symmetric row insets describe the mask at the icon's offset.
 const inset = [19, 17, 15, 13, 12, 11, 10, 9, 9, 8, 8, 7, 7, 6, 6, 6, 6, 6];
 const mask = Buffer.alloc(iconSize * iconSize * 4);

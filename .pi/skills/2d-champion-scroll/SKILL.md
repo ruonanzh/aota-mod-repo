@@ -38,7 +38,7 @@ The player can select a suggestion in Mod Page Editor and send a comment. Use th
 
 Record each Scroll's name, effect, power level and source. Choose one emblem that conveys the requested effect.
 
-If the player requests a complete new champion pool without a count, start the proposal with five default Scrolls. Each original champion had five in build `27106769`. Use the player's requested count when supplied. If an enhanced Scroll has a base version, reuse that version's image by default. Use a distinct image when the player requests one. [Scroll catalog and pool behavior](../../../docs/scrolls.md)
+If the player requests a complete new champion pool without a count, start the proposal with five default Scrolls. Each original champion pool in the reference catalog has five default Scrolls. Use the player's requested count when supplied. If an enhanced Scroll has a base version, reuse that version's image by default. Use a distinct image when the player requests one. [Scroll catalog and pool behavior](../../../docs/scrolls.md)
 
 ## Set the icon specification
 
@@ -51,7 +51,7 @@ The tool requests a transparent 1024 × 1024 PNG from Ark. Use workspace-relativ
 | Visual style | Pixel art with a distinct outline that follows the subject. Use broad shapes that read at native size. |
 | Interface | The game draws the paper, frame and level badge. Generate the emblem for the paper. |
 
-All 63 original regions in build `27106769` have irregular silhouettes bounded by transparent pixels. Visible pixels that touch transparency along an edge use two to twelve colors per region. For the new icons, draw a visible outline using darker palette shades where the subject needs separation. Follow the silhouette and vary the edge color with the material and lighting. [Original Scroll samples](../../../reference/art-samples/README.md#scrolls)
+All 63 sampled original regions have irregular silhouettes bounded by transparent pixels. Visible pixels that touch transparency along an edge use two to twelve colors per region. For the new icons, draw a visible outline using darker palette shades where the subject needs separation. Follow the silhouette and vary the edge color with the material and lighting. [Original Scroll samples](../../../reference/art-samples/README.md#scrolls)
 
 ## Champion Scroll workflow
 

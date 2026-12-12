@@ -1,17 +1,11 @@
 # Game facts
 
-## Tested build
-
-The reference tests used Attack of the Astrals 1.0.9, Steam app `3991790`, build `27047438`, Godot 4.7, and GDPatch 0.2.4 on Apple Silicon.
-
 ## Installed game pack
 
-The `inspect_game_code` tool reads the original pack from the recorded installation. It returns the engine version and a pack index fingerprint.
-The reader was checked with Steam builds `27047438` and `27106769` on Apple Silicon.
-The Steam build ID is available when the installation has a readable app manifest.
+The `inspect_game_code` tool reads the original pack from the recorded installation.
 The reader resolves pack remaps in memory. Reconstructed GDScript retains line numbers. Comments and original spacing are unavailable.
 Serialized resources contain stored field values and references. Scripts define field defaults.
-Distributed mods cite game paths, functions, and builds. Game excerpts stay local.
+Distributed mods cite relevant game paths and functions. Game excerpts stay local.
 
 ## Runtime directories
 
@@ -46,7 +40,7 @@ The Scroll, Answer the Bell, uses the targeting rules from Guard.
 It grants Revenge to the lowest-health Champion without Revenge. The game breaks ties randomly.
 Arena Warden carries it as the signature Scroll and the first entry in its own Scroll pool.
 
-On build `27047438`, `RootScene._ready()` rebuilds the Scroll registry before the main menu loads the saved run.
+In the reference test, `RootScene._ready()` rebuilt the Scroll registry before the main menu loaded the saved run.
 The example registers the Champion, Move, and Scroll when the root scene adds `GameController`.
 The save records their IDs. The example uses the same IDs on the next launch.
 

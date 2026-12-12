@@ -16,6 +16,7 @@ interface QueryResult {
   page: string[];
   next: number | null;
   source: string;
+  provenance: { steamBuild: string; godotVersion: string; packIndex: string };
 }
 
 function runQuery(path: string, workerData: object, signal?: AbortSignal) {
@@ -155,6 +156,7 @@ export default function (pi: ExtensionAPI) {
           partial: result.partial,
           total: result.total,
           nextOffset: result.next,
+          provenance: result.provenance,
         },
       };
     },

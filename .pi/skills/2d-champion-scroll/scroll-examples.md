@@ -1,6 +1,6 @@
 # Bastion Scroll examples
 
-The rows follow Bastion's default pool order in build `27106769`. Each ID selects its original icon through `generate_2d_asset` with `type=scroll`. Rewrite the example subject for the player's design even when the Scroll name matches. Append the [fixed prompt](SKILL.md#build-the-champion-prompt).
+The rows follow Bastion's default pool order in the reference catalog. Each ID selects its original icon through `generate_2d_asset` with `type=scroll`. Rewrite the example subject for the player's design even when the Scroll name matches. Append the [fixed prompt](SKILL.md#build-the-champion-prompt).
 
 | Scroll | Simplified Chinese | Original reference ID | Subject prompt (example only) |
 | --- | --- | --- | --- |

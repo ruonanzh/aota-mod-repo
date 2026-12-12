@@ -45,7 +45,7 @@ If the player names a supplied PNG as the approved concept for the portrait and 
 
 ### Original champion portrait style index
 
-Each link opens the style reference for that champion in game build 27106769. Each original 172 × 212 portrait uses 6× nearest-neighbor enlargement to reach 1032 × 1272. The enlarged portrait starts at (60, 132) on a transparent 1152 × 1536 canvas. Pass the linked champion ID as `styleRef`. The tool sends that PNG as image 1. Copy the original chat attachment to `your_mods/<mod_directory_name>/.preview/<player_reference_image>`. Keep its original format. Pass the workspace-relative path to the copy as `playerRef`. The tool sends the player reference as image 2.
+Each link opens the original style reference for that champion. Each original 172 × 212 portrait uses 6× nearest-neighbor enlargement to reach 1032 × 1272. The enlarged portrait starts at (60, 132) on a transparent 1152 × 1536 canvas. Pass the linked champion ID as `styleRef`. The tool sends that PNG as image 1. Copy the original chat attachment to `your_mods/<mod_directory_name>/.preview/<player_reference_image>`. Keep its original format. Pass the workspace-relative path to the copy as `playerRef`. The tool sends the player reference as image 2.
 
 | Style ID and enlarged PNG | Original colors, pixel clusters and shading |
 | --- | --- |

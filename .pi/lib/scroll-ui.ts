@@ -1,4 +1,4 @@
-// SpellButton in build 27106769 uses hud_slot_sheet.png for both the paper and its binary clip mask.
+// The reference SpellButton uses hud_slot_sheet.png for both the paper and its binary clip mask.
 // The 43x41 mask at (60,222) is stored aligned at (3,3) on the 48x48 transparent reference.
 // The 54x54 paper at (54,270) contains the 48x48 icon at (3,3).
 import { readFileSync } from "node:fs";

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname, relative } from "node:path";
+import { basename, join, dirname, relative } from "node:path";
 import { registerHooks } from "node:module";
 import { zstdCompressSync } from "node:zlib";
 import { queryGame } from "../tools/inspect-game/query.mjs";
@@ -171,7 +171,10 @@ for (const [platform, embedded] of [
     (t) => {
       const run = fixture(t, platform, embedded);
       const translation = run({ action: "translate", query: "行动" });
-      assert.match(translation.source, /Steam build 321/);
+      assert.equal(translation.source, basename(run.path));
+      assert.equal(translation.provenance.steamBuild, "321");
+      assert.equal(translation.provenance.godotVersion, "4.7.0");
+      assert.match(translation.provenance.packIndex, /^[a-f0-9]{16}$/);
       assert.deepEqual(JSON.parse(translation.page[0]), {
         msgctxt: "reward",
         msgid: "Move",
@@ -215,7 +218,7 @@ for (const [platform, embedded] of [
   );
 }
 
-test("the registered inspect tool distinguishes a missing path from a pack read failure", async t => {
+test("the registered inspect tool keeps provenance out of text and distinguishes query failures", async t => {
   const platform = process.platform === "darwin" ? "mac" : process.platform === "win32" ? "windows" : "linux";
   const { root, game, path } = fixture(t, platform);
   mkdirSync(join(root, "tools"));
@@ -237,11 +240,24 @@ test("the registered inspect tool distinguishes a missing path from a pack read 
   } finally {
     hook.deregister();
   }
-  const read = path => tool.execute("inspect", { action: "read", path }, undefined, undefined, { cwd: root });
+  const execute = params => tool.execute("inspect", params, undefined, undefined, { cwd: root });
+  const read = path => execute({ action: "read", path });
+  const success = await read("res://demo.gd");
+  assert.equal(success.content[0].text.split("\n")[0], "PASS: " + basename(path));
+  assert.equal(success.details.provenance.steamBuild, "321");
+  assert.equal(success.details.provenance.godotVersion, "4.7.0");
+  assert.match(success.details.provenance.packIndex, /^[a-f0-9]{16}$/);
+  assert.match(success.content[0].text, /8 \| fixture_effect = true/);
   const missing = await read("res://missing.gd");
   assert.equal(missing.details.reason, "PACK_ENTRY_NOT_FOUND");
   assert.match(missing.content[0].text, /^FAIL: PACK_ENTRY_NOT_FOUND/m);
   assert.match(missing.content[0].text, /NEXT: Search for the resource name/);
+  writeFileSync(path, pack([["broken.gdc", "invalid script"], ["demo.gd", "extends Node"]]));
+  const partial = await execute({ action: "search", query: "demo.gd" });
+  assert.equal(partial.content[0].text.split("\n")[0], "PARTIAL: " + basename(path));
+  assert.equal(partial.details.partial, true);
+  assert.equal(partial.details.provenance.steamBuild, "321");
+  assert.match(partial.content[0].text, /NEXT: Inspect a narrower resource or script/);
   writeFileSync(path, pack([["stale.tres.remap", '[remap]\npath="res://.godot/missing.res"']]));
   const failed = await read("res://stale.tres");
   assert.equal(failed.details.reason, "PACK_READ");

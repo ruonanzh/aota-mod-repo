@@ -1,6 +1,6 @@
 # Headless mod acceptance on macOS
 
-Verified with Attack of the Astrals 1.0.9, Steam build 27047438, on Apple Silicon. Use a separate test copy with its own writable save directory. The included probe selects Arena Warden in the team picker. It then executes Shield Check and casts Answer the Bell in a battle simulation. Register the probe as a Godot autoload in the test copy. Use an absolute script path in the test copy's override.cfg.
+This probe ran on Apple Silicon. Use a separate test copy with its own writable save directory. The included probe selects Arena Warden in the team picker. It then executes Shield Check and casts Answer the Bell in a battle simulation. Register the probe as a Godot autoload in the test copy. Use an absolute script path in the test copy's override.cfg.
 
 Build the child-process crash handler with the local Apple command line tools.
 

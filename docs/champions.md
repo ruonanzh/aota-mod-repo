@@ -2,7 +2,7 @@
 
 [Simplified Chinese guide](../scripts/champions.zh-CN.md) · [Chinese artwork index](../scripts/art-samples.zh-CN.md) · [Original artwork and sources](../reference/art-samples/README.md)
 
-Steam build `27106769`, game version `1.0.11`. The full game has 12 playable champions. Each starts from a job and a configuration that links its combat data, progression, and presentation.
+The full game has 12 playable champions. Each starts from a job and a configuration that links its combat data, progression, and presentation.
 For related content, see the [Scroll catalog](scrolls.md) and the [Zodiac Move catalog](zodiacs.md).
 
 ## Find a topic by task
@@ -57,9 +57,7 @@ The [battle sprite table](#battle-sprites) gives sheet dimensions, frame canvase
 
 ## Playable champions
 
-This inventory covers game version 1.0.11, Steam build 27106769, Godot 4.7.0, and PCK index fingerprint `89f19763c51f619e`.
-
-The build ID comes from `appmanifest_3991790.acf`. The game version comes from the macOS bundle’s `Info.plist`.
+The [source manifest](../reference/art-samples/sources.json) identifies the original game pack used for this inventory.
 
 The full roster contains 12 champions, with four each in Knight, Mage, and Rogue. The normal team picker groups them by role.
 

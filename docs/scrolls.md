@@ -1,6 +1,6 @@
 # Scrolls
 
-Steam app `3991790`, build `27106769`. The macOS game pack reports Godot `4.7.0` and index fingerprint `89f19763c51f619e`. Counts use the full game configuration.
+Counts use the full game configuration. The [source manifest](../reference/art-samples/sources.json) identifies the original game pack.
 
 ## How many Scrolls are there?
 
