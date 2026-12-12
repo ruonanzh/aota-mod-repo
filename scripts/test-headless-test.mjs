@@ -178,17 +178,25 @@ function macLaunchFixture(t) {
   return { config, workspace, run, copy, helperDir, helpers, checksumFile };
 }
 
-test("macOS stages the bundled libraries instead of building them at startup", (t) => {
+test("macOS stages the bundled libraries and requires colon-free launch paths", (t) => {
   const { config, workspace, run, copy, helpers } = macLaunchFixture(t);
-  const launch = prepareLaunch(run, copy, config, workspace, "mac");
+  const prepare = () => prepareLaunch(run, copy, config, workspace, "mac");
+  if (run.includes(":")) {
+    assert.throws(
+      prepare,
+      /The macOS loader cannot use a colon in the test directory path/,
+    );
+  } else {
+    const launch = prepare();
+    const loaderPath = config.runtime.platforms.mac.loaderPath;
+    const paths = [join(run, "quiet.dylib"), join(run, "isolate.dylib"), join(copy, loaderPath)];
+    assert.equal(launch.env.AOTA_LIBRARIES, paths.join(":"));
+    assert.equal(launch.env.CFFIXED_USER_HOME, join(run, "profile"));
+    assert.equal(launch.env.AOTA_HEADLESS_ROOT, dirname(run));
+  }
   for (const [name, bytes] of Object.entries(helpers)) {
     assert.deepEqual(readFileSync(join(run, name)), bytes);
   }
-  const loaderPath = config.runtime.platforms.mac.loaderPath;
-  const paths = [join(run, "quiet.dylib"), join(run, "isolate.dylib"), join(copy, loaderPath)];
-  assert.equal(launch.env.AOTA_LIBRARIES, paths.join(":"));
-  assert.equal(launch.env.CFFIXED_USER_HOME, join(run, "profile"));
-  assert.equal(launch.env.AOTA_HEADLESS_ROOT, dirname(run));
 });
 
 for (const [description, damage, message] of [

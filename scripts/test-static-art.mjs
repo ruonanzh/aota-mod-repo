@@ -394,8 +394,10 @@ test("Zodiac Move validation measures the normal button mask without clipping th
 test("Scroll and Upgrade examples separate the player's subject from their own fixed prompt", async () => {
   const detail = "Use a few large shapes, broad shadows and sparse highlights.";
   for (const [skill, reference] of [["2d-champion-scroll", "SPELL_GUARD"], ["2d-champion-scroll", "SPELL_SACRIFICE_1"], ["2d-champion-icon", "CHIVALRY"]]) {
-    const doc = await readFile(resolve(root, ".pi/skills", skill, "SKILL.md"), "utf8");
+    const text = await readFile(resolve(root, ".pi/skills", skill, "SKILL.md"), "utf8");
+    const doc = text.replaceAll("\r\n", "\n");
     const call = [...doc.matchAll(/```json\n([\s\S]*?)\n```/g)].map(m => JSON.parse(m[1])).find(c => c.reference === reference && c.action === "generate");
+    assert.ok(call, `Missing generate example for ${reference} in ${skill}`);
     const [subject, fixed] = call.prompt.split("\n\n");
     const section = doc.split("**Subject prompt.").slice(1).find(part => part.includes(subject));
     assert(section);
