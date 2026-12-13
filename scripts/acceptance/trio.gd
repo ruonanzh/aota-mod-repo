@@ -101,6 +101,91 @@ func check_shortcuts():
         return fail("shortcut changed the battle")
     printerr("OBS shortcuts ", role, "P map/options=", role == 1, " reset blocked, step=", sequence)
 
+func settle_scroll():
+    # Give the input adapter time to submit, then wait for the room to
+    # release the command, including any ENet retransmissions.
+    var deadline = Time.get_ticks_msec() + 5000
+    for i in 3:
+        await get_tree().process_frame
+    while mod.room and (mod.room.waiting or not mod.room.active.is_empty()):
+        if Time.get_ticks_msec() > deadline:
+            return fail("Scroll acknowledgment timeout")
+        await get_tree().process_frame
+    await get_tree().process_frame
+
+func check_host_scroll():
+    var focus = AstraInput._is_game_window_focused
+    AstraInput._is_game_window_focused = true
+    var hud = mod.battle.machine.hud.action_panel.player_hud
+    var button = hud.spell_buttons[0]
+    var point = button.get_global_transform_with_canvas() * (button.size / 2)
+    motion(point)
+    await settle_scroll()
+    if mod.state.get("slot") != 0:
+        return fail("idle host Scroll preview")
+    for down in [true, false]:
+        var event = InputEventMouseButton.new()
+        event.button_index = MOUSE_BUTTON_RIGHT
+        event.position = point
+        event.global_position = point
+        event.pressed = down
+        Input.parse_input_event(event)
+        Input.flush_buffered_events()
+        await get_tree().create_timer(0.2).timeout
+    await settle_scroll()
+    if mod.state.phase != "NOTHING" or mod.state.scrolls[0] == "":
+        return fail("right-click cancellation")
+    printerr("OBS host right click canceled preview")
+    await key_event(KEY_A, true)
+    await key_event(KEY_A, false)
+    await settle_scroll()
+    if mod.state.get("slot") != 0 or not mod.state.castable:
+        return fail("host shortcut preview")
+    var step = mod.room.sequence
+    mod._action("cast", 1)
+    if mod.room.sequence != step:
+        return fail("wrong-slot cast accepted")
+    await key_event(KEY_SPACE, true)
+    await key_event(KEY_SPACE, false)
+    await settle_scroll()
+    AstraInput._is_game_window_focused = focus
+    if mod.room.sequence != step+1 or mod.state.scrolls[0] != "":
+        return fail("host Space cast")
+    # Move off the HUD before ownership changes. Hovering an upgrade pauses
+    # the host through the native header even when a guest owns the action.
+    motion(Vector2(630, 230))
+    await get_tree().create_timer(0.3).timeout
+    printerr("OBS host Space confirmed active slot, wrong slot rejected")
+
+func check_scroll_switching():
+    var focus = AstraInput._is_game_window_focused
+    AstraInput._is_game_window_focused = true
+    var initial = mod.battle.record()
+    var spells = mod.battle.machine.hud.action_panel.player_hud
+    var target = spells.spell_buttons[2]
+    var point = target.get_global_transform_with_canvas() * (target.size / 2)
+    motion(point)
+    await settle_scroll()
+    if mod.state.get("slot") != 2 or mod.panel.shown.has("cast") or mod.panel.shown.has("scroll2"):
+        return fail("native preview or duplicate Scroll controls")
+    motion(Vector2(630, 230))
+    await settle_scroll()
+    if mod.battle.record() != initial:
+        return fail("pointer exit did not restore actor")
+    for code in [KEY_A, KEY_W, KEY_S, KEY_D, KEY_X]:
+        await key_event(code, true)
+        await key_event(code, false)
+        await settle_scroll()
+        var expected = {KEY_A: 0, KEY_W: 1, KEY_S: 2, KEY_D: 2, KEY_X: -1}
+        printerr("OBS native ", OS.get_keycode_string(code), " slot=", mod.state.get("slot", -1))
+        if mod.state.get("slot", -1) != expected[code]:
+            return fail("Scroll key selection")
+    AstraInput._is_game_window_focused = focus
+    if mod.battle.record() != initial:
+        return fail("Scroll cancellation changed battle")
+    click(point)
+    click(point)
+
 func write_flag(key, text):
     var file = FileAccess.open(out+key,FileAccess.WRITE)
     file.store_string(text)
@@ -175,6 +260,8 @@ func host():
             printerr("CHECK PASS host ", mod.note)
             get_tree().quit()
             return
+        if edge and slot == 3:
+            await check_host_scroll()
         if edge and slot == 2:
             await check_shortcuts()
             while not FileAccess.file_exists(out+"keys2") or not FileAccess.file_exists(out+"keys3"):
@@ -199,7 +286,14 @@ func host():
                 return fail("failed takeover")
             printerr("OBS takeover ", mod.state.online)
         if slot == 1 or (edge and slot == 3):
+            var resume_deadline = Time.get_ticks_msec() + 2500
             while mod.state.paused:
+                if Time.get_ticks_msec() > resume_deadline:
+                    var header = m.hud.header
+                    printerr("OBS paused ", [AstraInput.is_input_paused(), header.map_blocking_background.visible,
+                        header.blocking_background.visible, header.passive_blocking_background.visible, header.tutorial_blocking_background.visible,
+                        m._get_current_state()._tutorial_view.is_showing if m._get_current_state()._tutorial_view else false, mod.room.active])
+                    return fail("paused during takeover")
                 await get_tree().process_frame
             var state = m._get_current_state()
             for t in [state._skill.actor_tile] + state._skill.available_tiles:
@@ -212,7 +306,10 @@ func host():
                 if mod.state.valid:
                     mod._action("move", index)
                     break
+        var action_deadline = Time.get_ticks_msec() + 18000
         while mod.battle.owner != 0:
+            if Time.get_ticks_msec() > action_deadline:
+                return fail("action timeout")
             await get_tree().process_frame
         var expected = BattleState.StateId.SPELL_CASTING if edge and slot == 2 else BattleState.StateId.PLAYER_SKILL_EXECUTING
         if m._current_state != expected:
@@ -250,7 +347,9 @@ func guest():
     if edge and role == 2:
         press("invite")
         await get_tree().create_timer(0.2).timeout
-        mod.panel.address.text = address
+        # The rejected connection has a separate ENet socket. Reserve the
+        # test relay's single return port for the session that joins.
+        mod.panel.address.text = "127.0.0.1:39731"
         mod.panel.pin.text = "bad-code"
         press("connect")
         await get_tree().create_timer(0.8).timeout
@@ -305,6 +404,8 @@ func guest():
         if mod.battle.settled() and mod.room.active.is_empty():
             final_state = mod.battle.record()
         if not denied and mod.state.has("tiles") and mod.state.owner != role:
+            var buttons = mod.battle.machine.hud.action_panel.player_hud.spell_buttons
+            click(buttons[0].get_global_transform_with_canvas() * (buttons[0].size / 2))
             mod._action("cancel")
             denied = true
             if edge and role == 2:
@@ -321,9 +422,7 @@ func guest():
                 press("leave")
                 acted = true
                 break
-            press("scroll2")
-            await get_tree().create_timer(0.8).timeout
-            press("cast")
+            await check_scroll_switching()
             acted = true
             continue
         var tiles = mod.state.tiles

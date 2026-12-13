@@ -22,10 +22,12 @@ Use the same game build, gameplay mods and Astral Trio version on all three comp
 3. After both guests join, the host confirms the team, chooses a leader and selects a difficulty.
 4. The host selects an available seat and confirms above the Scrolls. The host can also assign the seat from the local [control page](http://127.0.0.1:39732/).
 5. The active player moves the pointer over tiles to preview a path. Click the previewed tile or **Move** to commit.
-6. For a Scroll, select its name and check the preview. Select **Cast Scroll** when the game permits it.
-7. After a Move, cancellation or Scroll, the host assigns the next available champion. The host handles rewards and turn controls.
-8. The host holds `M` to view the map and presses `Esc` to toggle settings.
-9. Guests use **Leave** to exit. When the host returns to the main menu, the room closes.
+6. Hover over a Scroll in the original bottom-right panel to preview it. Click its icon to cast.
+7. Use `W`, `A`, `S` or `D` to select the top, left, bottom or right slot. Press Space to cast.
+8. Move off the icon, right-click or press `X` to cancel the preview. The current champion keeps control.
+9. After a Move or Scroll, the host assigns the next available champion. The host can also cast between assignments.
+10. The host handles rewards and turn controls. Hold `M` to view the map and press `Esc` to toggle settings.
+11. Guests use **Leave** to exit. When the host returns to the main menu, the room closes.
 
 Turn restart is disabled for everyone in multiplayer. Cancel only dismisses a preview. Confirmed Moves and Scrolls remain spent.
 
@@ -48,7 +50,7 @@ node scripts/acceptance/trio.mjs --campaign
 ```
 
 The first run compares every command digest and the three local game states after the first enemy turn.
-The second checks room rejection, dashboard assignment, Scroll casting, disconnect handling, host shortcuts and blocked turn restart.
+The second checks room rejection, dashboard assignment, native Scroll input, disconnect handling, host shortcuts and blocked turn restart.
 The third adds 40 to 48 milliseconds per direction and drops every 19th datagram on the loopback routes.
 The fourth cuts traffic to the third seat. The fifth changes health in one guest process.
 The campaign test plays through victory or defeat with three isolated clients. It accelerates animations and uses native Move previews.
@@ -61,6 +63,7 @@ The macOS test allows network sockets for the copied games. The standard headles
 
 The control page uses loopback TCP port `39732`. Only the game UDP port belongs in Playit.
 ENet delivers ordered UDP commands. Each battle command includes the host seed and the world, reward and battle generator states.
+The host checks the acting seat, selected slot and casting conditions.
 Each computer executes the command and computes a SHA-256 digest from its own game state.
 The host waits for matching execution acknowledgments before accepting another command.
 At camp the host draws and selects rewards. Guests receive the choices and load the resulting inventory into memory.

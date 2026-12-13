@@ -299,6 +299,10 @@ func _input(event):
     if room and room.seat > 1:
         if event is InputEventKey or event is InputEventJoypadButton:
             get_viewport().set_input_as_handled()
+    if room and battle.scroll_input.pointer(event):
+        panel.queued_tile = -1
+        get_viewport().set_input_as_handled()
+        return
     if room and state.get("owner") == room.seat and room.active.is_empty():
         panel.pointer(event, state)
 
@@ -386,6 +390,8 @@ func _battle_tick(scene):
     if not is_instance_valid(battle.machine):
         return
     battle.tick()
+    if battle.protected:
+        battle.scroll_input.tick(room, battle.owner, battle.blocked())
     _sync()
     if room.active.is_empty() and not guest and not battle.outcome.is_empty():
         _send_camp("camp", machine._get_current_state())

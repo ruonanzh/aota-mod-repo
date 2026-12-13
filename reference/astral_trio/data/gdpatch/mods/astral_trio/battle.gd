@@ -4,6 +4,9 @@ extends RefCounted
 # adapter. Local cursor polling must never advance a preview independently.
 signal host_action(kind: String)
 const State = BattleState.StateId
+const Scrolls = preload("res://gdpatch/mods/astral_trio/scrolls.gd")
+var scroll_input := Scrolls.new()
+var returning_actor: UnitChampion
 var machine: BattleStateMachine
 var owner := 0
 var candidate := 0
@@ -20,6 +23,7 @@ func attach(next: BattleStateMachine, is_guest: bool):
     detach()
     guest = is_guest
     outcome = {}
+    returning_actor = null
     machine = next
     machine.entering.connect(_entered)
     machine.tree_exiting.connect(detach)
@@ -90,7 +94,10 @@ func _protect(enabled: bool):
     if is_instance_valid(machine.map):
         machine.map.set_process_unhandled_input(not enabled)
     var panel = machine.hud.action_panel
-    panel.player_hud.set_block_signals(enabled)
+    if enabled:
+        scroll_input.attach(machine)
+    else:
+        scroll_input.detach()
     panel.unit_hud.set_block_signals(enabled)
 
 func available() -> Dictionary:
@@ -138,6 +145,14 @@ func settled() -> bool:
 func apply(action: String, seat: int, value: int, online: Array) -> bool:
     if not settled() or not protected:
         return false
+    if action in ["scroll", "cast", "unscroll"]:
+        var controller = 1 if machine._current_state == State.NOTHING else owner
+        if seat != controller:
+            return false
+        scroll_input.replaying = true
+        var applied := _scroll(action, seat, value)
+        scroll_input.replaying = false
+        return applied
     if machine._current_state == State.NOTHING:
         if seat != 1:
             return false
@@ -157,27 +172,11 @@ func apply(action: String, seat: int, value: int, online: Array) -> bool:
     if seat != owner:
         return false
     var state = machine._get_current_state()
-    if machine._current_state == State.SPELL_PREVIEWING:
-        if action == "cancel":
-            machine.hud.action_panel.player_hud.clear_button_hover()
-            state.register_spell_unhovered()
-            return true
-        if action == "cast" and machine.engine.selected_spell.spell_instance.can_be_casted():
-            last_action = "P%d / %s" % [seat, machine.engine.selected_spell.spell_data.id]
-            state.register_spell_casted(machine.engine.selected_spell)
-            return true
-        return false
     if machine._current_state != State.PLAYER_SKILL_TARGETING:
         return false
     if action == "cancel":
         state._cancel_targeting(BattleState.EventId.PLAYER_SKILL_CANCELED)
         return true
-    if action == "scroll":
-        var spells = machine.context.battle.inventory.spells
-        if value < 0 or value >= spells.size() or not spells[value] or not spells[value].spell_instance:
-            return false
-        state.register_spell_hovered(spells[value])
-        return machine._current_state == State.SPELL_PREVIEWING
     if action == "skill":
         var skills = state._skill.actor.get_all_skills()
         if value < 0 or value >= skills.size() or not skills[value].can_be_used():
@@ -199,6 +198,45 @@ func apply(action: String, seat: int, value: int, online: Array) -> bool:
         return false
     last_action = "P%d / %s / %s" % [seat, state._skill.data.id, tile.coordinates]
     machine._on_map_tile_pressed(tile)
+    return true
+
+func _scroll(action: String, seat: int, index: int) -> bool:
+    var spells = machine.context.battle.inventory.spells
+    if index < 0 or index >= spells.size() or not spells[index] or not spells[index].spell_instance:
+        return false
+    var spell = spells[index]
+    var state = machine._get_current_state()
+    var phase = machine._current_state
+    if action == "scroll":
+        if phase == State.NOTHING:
+            returning_actor = null
+            owner = seat
+        elif phase == State.PLAYER_SKILL_TARGETING:
+            returning_actor = state._skill.actor
+        elif phase != State.SPELL_PREVIEWING or machine.engine.selected_spell == spell:
+            return false
+        state.register_spell_hovered(spell)
+        return machine._current_state == State.SPELL_PREVIEWING and machine.engine.selected_spell == spell
+    if phase != State.SPELL_PREVIEWING or machine.engine.selected_spell != spell:
+        return false
+    if action == "cast":
+        if not spell.spell_instance.can_be_casted():
+            return false
+        last_action = "P%d / %s" % [seat, spell.spell_data.id]
+        returning_actor = null
+        state.register_spell_casted(spell)
+        return true
+    machine.hud.action_panel.clear_spell_hover()
+    state.register_spell_unhovered()
+    # Hovering a Scroll temporarily cancels native targeting. Restore the
+    # delegated champion when the pointer leaves without spending the Scroll.
+    if is_instance_valid(returning_actor) and returning_actor.has_usable_skill():
+        var tile = machine.context.map_controller.get_unit_tile(returning_actor)
+        if tile:
+            owner = seat
+            machine.map.set_hovered_tile(tile)
+            machine._on_map_tile_pressed(tile)
+    returning_actor = null
     return true
 
 func valid_target(state) -> bool:
@@ -248,15 +286,13 @@ func record() -> Dictionary:
             data.path.append(targets.find(tile))
     if machine._current_state == State.SPELL_PREVIEWING:
         data.spell = machine.engine.selected_spell.spell_data.id
+        data.slot = scroll_input.selected()
         data.castable = machine.engine.selected_spell.spell_instance.can_be_casted()
     return data
 
 func add_controls(data):
     if not data.has("skill"):
         return
-    data.scroll_names = []
-    for spell in Player.run_state.inventory.spells:
-        data.scroll_names.append(spell.spell_data.tr_name() if spell and spell.spell_data else "")
     var centers := []
     var transform := machine.map.get_global_transform_with_canvas()
     for tile in targets:

@@ -99,10 +99,20 @@ func score(units):
             value -= 120 + 18 * health
     return value
 
+func scroll_center(m, slot):
+    var button = m.hud.action_panel.player_hud.spell_buttons[slot]
+    return button.get_global_transform_with_canvas() * (button.size / 2)
+
 func act(m):
     var state = m._get_current_state()
     if mod.state.phase == "SPELL_PREVIEWING":
-        mod._action("cast" if mod.state.castable else "cancel")
+        var slot = mod.state.slot
+        if mod.state.castable:
+            printerr("NATIVE click ", role, "P ", slot, " ", mod.state.spell)
+            get_parent().click(scroll_center(m, slot))
+        else:
+            get_parent().motion(Vector2(630, 230))
+        await get_tree().process_frame
         return
     if mod.state.phase != "PLAYER_SKILL_TARGETING":
         return
@@ -119,8 +129,9 @@ func act(m):
         spell.reset_targeting_state()
         if spell.can_be_casted():
             offered[key] = true
-            printerr("CAST ", spells[index].spell_data.id)
-            mod._action("scroll", index)
+            printerr("NATIVE hover ", role, "P ", index, " ", spells[index].spell_data.id)
+            get_parent().motion(scroll_center(m, index))
+            await get_tree().process_frame
             return
     if mod.state.valid:
         mod._action("move", mod.state.hover)

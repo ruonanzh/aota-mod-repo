@@ -92,7 +92,7 @@ func item(key: String, title: String, x: int, y: int, w: int, command := "", val
         button.add_theme_color_override("font_disabled_color", Color("d6c3a3"))
         button.add_theme_color_override("font_outline_color", Color("150b16"))
         button.add_theme_constant_override("outline_size", 2)
-        var primary = key in ["connect", "host", "multi", "start", "delegate", "commit", "cast"]
+        var primary = key in ["connect", "host", "multi", "start", "delegate", "commit"]
         var normal = style("553019", "f4b34d") if primary else style("251b2a", "946035")
         button.set_meta("normal", normal)
         button.add_theme_stylebox_override("normal", normal)
@@ -215,15 +215,10 @@ func _battle(seat, data):
     elif seat > 1 and data.available.size() > 0:
         item("standby", words("房主选择中", "Host picking"), RAIL, 211, WIDTH)
     elif data.owner == seat:
-        item("undo", words("取消", "Cancel"), RAIL, 185, WIDTH, "cancel", 0, true, 21)
-        if data.has("castable"):
-            item("cast", words("施放卷轴", "Cast Scroll"), RAIL, 211, WIDTH, "cast", 0, data.castable)
+        if data.has("spell"):
             return
+        item("undo", words("取消", "Cancel"), RAIL, 185, WIDTH, "cancel", 0, true, 21)
         item("commit", words("确认行动", "Move"), RAIL, 211, WIDTH, "move", int(data.hover), _can_move(data))
-        for i in data.scroll_names.size():
-            var title = data.scroll_names[i]
-            if title != "":
-                item("scroll%d" % i, title, RAIL, 80 + 21*i, WIDTH, "scroll", i, true, 18)
         if data.skills > 1:
             var count = int(data.skills)
             var width := floori(float(WIDTH + 3) / count) - 3
