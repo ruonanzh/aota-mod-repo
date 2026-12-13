@@ -26,6 +26,10 @@ Use the same game build, gameplay mods and Astral Trio version on all three comp
 7. After a Move, cancellation or Scroll, the host assigns the next available champion. The host handles rewards and turn controls.
 8. Only the host controls restart, menus and the shared save. Returning to the main menu closes the room.
 
+The animated seat markers identify the Knight in gold, the Mage in blue and the Rogue in pink.
+The markers follow the champions. While targeting, only the acting champion has a marker.
+The right side of the battlefield holds the multiplayer controls above the Scroll prompts.
+
 ## Local acceptance
 
 After validation, run the following commands from the workspace root with the sample in `your_mods/astral_trio/`.
@@ -46,6 +50,7 @@ The third adds 40 to 48 milliseconds per direction and drops every 19th datagram
 The fourth cuts traffic to the third seat. The fifth changes health in one guest process.
 The campaign test plays through victory or defeat with three isolated clients. It accelerates animations and uses native Move previews.
 The test compares battle commands, camp updates and the final campaign result. Check the host log for the outcome and battle count.
+Add `--layout` to measure control bounds, Scroll clearance and marker animation during a run.
 Each run checks guest saves and keeps diagnostic logs under `.preview/`.
 The macOS test allows network sockets for the copied games. The standard headless runner blocks sockets.
 

@@ -1,6 +1,15 @@
 extends CanvasLayer
 
 signal action(kind: String, value: int)
+const Marker = preload("res://gdpatch/mods/astral_trio/seat_marker.gd")
+# The board extends to x=560. Scroll prompts begin at y=242 and the
+# header's last key glyph ends at y=49.
+const RAIL = 564
+const WIDTH = 72
+var markers := []
+var backdrop := ColorRect.new()
+var dialog := Panel.new()
+var accents := []
 var controls := {}
 var address := LineEdit.new()
 var pin := LineEdit.new()
@@ -17,11 +26,27 @@ func _ready():
     process_mode = Node.PROCESS_MODE_ALWAYS
     is_zh = TranslationServer.get_locale().begins_with("zh")
     font = load("res://assets/fonts/chinese/ChillDuanHeiSongMedium.otf") if is_zh else load("res://assets/fonts/body_font.tres")
+    for slot in range(1, 4):
+        var marker = Marker.new(slot)
+        markers.append(marker)
+        add_child(marker)
+        accents.append(style("372337", Marker.COLORS[slot - 1]))
+    backdrop.size = Vector2(640, 360)
+    backdrop.color = Color("09060fc0")
+    backdrop.hide()
+    add_child(backdrop)
+    dialog.add_theme_stylebox_override("panel", style("1b1323", "cb9656"))
+    dialog.hide()
+    add_child(dialog)
     input_guard.size = Vector2(640, 360)
     input_guard.hide()
     add_child(input_guard)
     for field in [address, pin]:
         field.add_theme_font_size_override("font_size", 12)
+        field.add_theme_font_override("font", font)
+        field.add_theme_color_override("font_color", Color("fff0cf"))
+        field.add_theme_stylebox_override("normal", style("100d19","745135"))
+        field.add_theme_stylebox_override("focus", style("1b1526","ffc964"))
         field.max_length = 255
         field.hide()
         add_child(field)
@@ -41,49 +66,78 @@ func style(bg, edge):
     box.bg_color = Color(bg)
     box.border_color = Color(edge)
     box.set_border_width_all(1)
-    box.set_corner_radius_all(3)
+    box.set_corner_radius_all(1)
+    box.shadow_color = Color("100a16")
+    box.shadow_offset = Vector2(0, 2)
+    box.shadow_size = 1
     return box
 
-func item(key: String, title: String, x: int, y: int, w: int, command := "", value := 0, enabled := true):
+func item(key: String, title: String, x: int, y: int, w: int, command := "", value := 0, enabled := true, height := 22):
     var button: Button = controls.get(key)
     if not button:
         button = Button.new()
         button.name = key
         button.focus_mode = Control.FOCUS_NONE
         button.clip_text = true
+        button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
         button.add_theme_font_override("font", font)
         button.add_theme_font_size_override("font_size", 12)
-        button.add_theme_color_override("font_color", Color("ffe8ab"))
-        button.add_theme_color_override("font_disabled_color", Color("baaf9b"))
-        button.add_theme_stylebox_override("normal", style("211d35", "b49362"))
-        button.add_theme_stylebox_override("hover", style("42375a", "ffe08c"))
-        button.add_theme_stylebox_override("pressed", style("62517b", "ffe08c"))
-        button.add_theme_stylebox_override("disabled", style("151324ee", "544e63"))
+        var tint = Marker.COLORS[value - 1] if key.begins_with("role") else Color("ffdc8c")
+        button.add_theme_color_override("font_color", tint)
+        button.add_theme_color_override("font_hover_color", Color("fff3ca"))
+        button.add_theme_color_override("font_pressed_color", Color("fff6dd"))
+        button.add_theme_color_override("font_disabled_color", Color("d6c3a3"))
+        button.add_theme_color_override("font_outline_color", Color("150b16"))
+        button.add_theme_constant_override("outline_size", 2)
+        var primary = key in ["connect", "host", "multi", "start", "delegate", "commit", "cast"]
+        var normal = style("553019", "f4b34d") if primary else style("251b2a", "946035")
+        button.set_meta("normal", normal)
+        button.add_theme_stylebox_override("normal", normal)
+        button.add_theme_stylebox_override("hover", style("614023", "ffdf81"))
+        button.add_theme_stylebox_override("pressed", style("75411e", "ffdd94"))
+        button.add_theme_stylebox_override("disabled", style("19131eee", "584036"))
         button.pressed.connect(func(): action.emit(button.get_meta("command"), button.get_meta("value")))
         add_child(button)
         controls[key] = button
     button.set_meta("command", command)
     button.set_meta("value", value)
-    button.text = title
+    if button.text != title:
+        button.text = title
+        var point_size := 12
+        while point_size > 9 and font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, point_size).x > w - 6:
+            point_size -= 1
+        button.add_theme_font_size_override("font_size", point_size)
+        button.tooltip_text = title if font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, point_size).x > w - 6 else ""
     button.disabled = not enabled or command == ""
     button.mouse_filter = Control.MOUSE_FILTER_IGNORE if button.disabled else Control.MOUSE_FILTER_STOP
     button.position = Vector2(x, y)
-    button.size = Vector2(w, 22)
+    button.size = Vector2(w, height)
     button.show()
     shown[key] = true
 
-func draw_ui(mode: String, seat: int, data: Dictionary, note: String):
+func draw_ui(mode: String, seat: int, data: Dictionary, note: String, picker, machine):
     shown.clear()
+    var joining = mode in ["join", "connecting"]
+    var in_camp = mode == "room" and data.get("phase") in ["camp", "finish"]
+    backdrop.visible = joining or in_camp
+    dialog.visible = backdrop.visible
+    if joining:
+        dialog.position = Vector2(158, 103)
+        dialog.size = Vector2(324, 144)
+    elif in_camp:
+        dialog.position = Vector2(156, 60)
+        dialog.size = Vector2(328, 236)
+    _markers(mode, data, picker, machine)
     address.visible = mode == "join"
     pin.visible = address.visible
-    input_guard.visible = seat > 1 or mode in ["join", "connecting"]
+    input_guard.visible = seat > 1 or joining
     if not data.has("turn"):
         queued_tile = -1
     match mode:
         "menu":
-            item("invite", words("加入游戏", "Join room"), 516, 326, 112, "join")
+            item("invite", words("加入游戏", "Join room"), 524, 324, 106, "join")
         "picker":
-            item("multi", words("多人模式", "Multiplayer"), 485, 247, 118, "multi")
+            item("multi", words("多人模式", "Multiplayer"), 480, 64, 128, "multi")
         "multi":
             item("host", words("作为主机", "Host"), 480, 110, 128, "host")
             item("join", words("加入游戏", "Join"), 480, 140, 128, "join")
@@ -97,67 +151,127 @@ func draw_ui(mode: String, seat: int, data: Dictionary, note: String):
                 item("connect", words("连接", "Connect"), 174, 209, 140, "connect")
             item("cancel", words("返回", "Back"), 326, 209, 140, "back")
         "room":
-            if seat > 1:
-                item("leave", words("离开", "Leave"), 575, 332, 60, "leave")
-                item("badge", "%dP" % seat, 5, 332, 34)
-            if data.get("phase") in ["camp", "finish"]:
+            if seat > 1 and not in_camp and data.get("phase") != "lobby":
+                item("badge", "%dP" % seat, RAIL, 55, 23, "", 0, true, 19)
+                item("leave", words("离开", "Leave"), RAIL + 26, 55, 46, "leave", 0, true, 19)
+            if in_camp:
                 var progress = data.progress
                 var heading = words("等待房主选择", "Host choosing")
                 if data.phase == "finish":
                     heading = words("胜利", "Victory") if progress.won else words("战败", "Defeat")
                 item("camp", heading, 172, 76, 296)
                 item("progress", "Lv. %d     EXP %d     %s %d" % [progress.level + 1, progress.xp, words("战斗", "Battles"), progress.completed], 172, 102, 296)
+                item("leave", words("离开房间", "Leave room"), 250, 258, 140, "leave")
                 for i in data.options.size():
                     item("option%d" % i, data.options[i][1], 172, 135 + i * 26, 296)
             elif data.get("phase") == "lobby":
                 _lobby(seat, data)
             elif seat > 1 and data.get("phase") in ["host", "leader", "VIEWING_VICTORY", "VIEWING_DEFEAT", "VIEWING_CONCLUSION"]:
-                item("host_choice", words("等待房主选择", "Waiting for host"), 235, 48, 170)
-            elif data.has("turn") and not data.paused:
+                if data.has("turn"):
+                    item("summary", words("结算中", "Results"), RAIL, 101, WIDTH)
+                else:
+                    item("host_choice", words("等待房主选择", "Waiting for host"), 476, 112, 152)
+            elif data.has("turn") and (not data.paused or data.get("preview_pending", false)):
                 _battle(seat, data)
     if note != "":
-        item("notice", note, 147, 278, 346)
+        if data.has("turn") and seat == 1:
+            item("notice", note, RAIL, 55, WIDTH, "", 0, true, 19)
+        else:
+            item("notice", note, 147, 256 if joining else 54, 346)
     for key in controls:
         if not shown.has(key):
             controls[key].hide()
 
 func _lobby(seat, data):
-    for i in 3:
-        item("seat%d" % i, "%dP" % (i+1) if i+1 in data.online else "...", 205+i*96, 205, 38)
     if seat == 1:
-        item("code", "UDP 39731 / " + data.code, 460, 63, 174)
-        item("start", words("确认 · 选队长", "Choose leader"), 478, 151, 132, "start", 0, data.online.size() == 3)
-        item("close", words("解散房间", "Close room"), 478, 181, 132, "leave")
+        item("code", "UDP 39731 / " + data.code, 468, 61, 160)
+        item("start", words("确认 · 选队长", "Choose leader"), 478, 148, 132, "start", 0, data.online.size() == 3)
+        item("close", words("解散房间", "Close room"), 478, 179, 132, "leave")
     else:
         item("waiting", words("等待房主确认", "Waiting for host"), 478, 151, 132)
-        item("count", "%d / 3" % data.online.size(), 478, 181, 132)
-    item("prev", "<", 470, 109, 25, "cycle", -1)
-    item("job", "%dP %s" % [seat, data.jobs[seat-1]], 495, 109, 109)
-    item("next", ">", 604, 109, 25, "cycle", 1)
+        item("leave", words("离开房间", "Leave room"), 478, 179, 132, "leave")
+    item("count", "%d / 3" % data.online.size(), 516, 209, 56)
+    item("prev", "<", 465, 106, 24, "cycle", -1)
+    item("job", "%dP %s" % [seat, data.jobs[seat-1]], 493, 106, 108)
+    item("next", ">", 605, 106, 24, "cycle", 1)
 
 func _battle(seat, data):
     if seat == 1 and data.available.size() > 0:
-        for slot in data.available:
-            item("role%d" % slot, "%dP" % slot, 454 + 35 * slot, 220, 33, "pick", slot)
-        item("delegate", words("确认", "Confirm") + " %dP" % data.candidate, 490, 245, 102, "delegate", data.candidate)
+        var start = RAIL + (3 - data.available.size()) * 13
+        for i in data.available.size():
+            var slot = data.available[i]
+            var key = "role%d" % slot
+            item(key, "%dP" % slot, start + 25*i, 184, 22, "pick", slot)
+            var button = controls[key]
+            var border = accents[slot - 1] if slot == data.candidate else button.get_meta("normal")
+            button.add_theme_stylebox_override("normal", border)
+        item("delegate", words("确认", "Confirm") + " %dP" % data.candidate, RAIL, 211, WIDTH, "delegate", data.candidate)
     elif data.owner > 0 and data.owner != seat:
-        item("acting", words("行动中", "Moving") + " %dP" % data.owner, 490, 220, 102)
+        item("acting", "%dP " % data.owner + words("行动中", "acting"), RAIL, 211, WIDTH)
     elif seat > 1 and data.available.size() > 0:
-        item("standby", words("房主选择中", "Host choosing"), 488, 220, 106)
-        item("choice", "%dP" % data.candidate, 488, 245, 106)
+        item("standby", words("房主选择中", "Host picking"), RAIL, 211, WIDTH)
     elif data.owner == seat:
-        item("undo", words("取消", "Cancel"), 490, 270, 102, "cancel")
+        item("undo", words("取消", "Cancel"), RAIL, 185, WIDTH, "cancel", 0, true, 21)
         if data.has("castable"):
-            item("cast", words("施放卷轴", "Cast Scroll"), 490, 245, 102, "cast", 0, data.castable)
+            item("cast", words("施放卷轴", "Cast Scroll"), RAIL, 211, WIDTH, "cast", 0, data.castable)
             return
-        item("commit", words("确认行动", "Move"), 490, 245, 102, "move", int(data.hover), _can_move(data))
+        item("commit", words("确认行动", "Move"), RAIL, 211, WIDTH, "move", int(data.hover), _can_move(data))
         for i in data.scroll_names.size():
             var title = data.scroll_names[i]
             if title != "":
-                item("scroll%d" % i, title, 533, 64 + 24*i, 103, "scroll", i)
+                item("scroll%d" % i, title, RAIL, 80 + 21*i, WIDTH, "scroll", i, true, 18)
         if data.skills > 1:
-            for i in int(data.skills):
-                item("skill%d" % i, str(i+1), 490 + 34*i, 295, 32, "skill", i)
+            var count = int(data.skills)
+            var width := floori(float(WIDTH + 3) / count) - 3
+            for i in count:
+                item("skill%d" % i, str(i+1), RAIL + (width+3)*i, 164, width, "skill", i, true, 18)
+
+func _markers(mode, data, picker, machine):
+    var placed := []
+    if (mode == "room" and data.get("phase") in ["lobby", "leader", "host"]
+            and is_instance_valid(picker) and not picker._is_confirming):
+        for i in 3:
+            if i+1 in data.online:
+                var sprite = picker.role_columns[i].selected_unit.sprite
+                var anchor = sprite.get_global_transform_with_canvas().origin
+                var marker = markers[i]
+                marker.place(anchor + Vector2(-7, -52))
+                marker.modulate = Color.WHITE
+                placed.append(marker)
+    elif mode == "room" and data.get("phase") in ["NOTHING", "PLAYER_SKILL_TARGETING"] and is_instance_valid(machine):
+        if not machine.get_tree().paused and not machine.hud.header.blocking_background.visible:
+            _battle_markers(machine, data, placed)
+    for marker in markers:
+        if not marker in placed:
+            marker.clear()
+
+func _battle_markers(machine, data, placed):
+    var reserved := []
+    if data.owner:
+        reserved.append(Rect2(240, 35, 160, 20))
+    for unit in machine.context.units.get_all_units():
+        if unit.is_alive and unit.sprite.visible:
+            var at = unit.sprite.get_global_transform_with_canvas().origin.round()
+            reserved.append(Rect2(at.x - 15, at.y - 31, 30, 51))
+    for unit in machine.context.units.get_champions():
+        var slot = GameData.CHAMPION_ROLES.find(unit.job.role) + 1
+        var hud = machine.hud._unit_to_hud_map.get(unit)
+        if not slot or not unit.is_alive or not hud or not hud.is_visible_in_tree():
+            continue
+        if data.owner > 0 and machine.context.units.selected_unit != unit:
+            continue
+        var marker = markers[slot - 1]
+        var at = unit.sprite.get_global_transform_with_canvas().origin.round()
+        # Staggered rows can put the previous unit's health at head height.
+        for offset in [Vector2(-7, -52), Vector2(-32, -51), Vector2(18, -51), Vector2(-32, -25), Vector2(18, -25)]:
+            var rect = Rect2(at + offset, Marker.EXTENT)
+            if rect.position.y < 37 or rect.end.x >= RAIL or reserved.any(func(other): return other.intersects(rect)):
+                continue
+            marker.place(rect.position, hud.ready_arrow_sprite)
+            marker.modulate = Color.WHITE if data.owner > 0 or slot in data.available else Color("a5a0a7")
+            placed.append(marker)
+            reserved.append(rect)
+            break
 
 func _can_move(data) -> bool:
     return data.get("valid", false) and not data.paused

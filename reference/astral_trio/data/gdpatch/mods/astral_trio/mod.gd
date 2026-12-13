@@ -61,10 +61,20 @@ func _message(text: String):
 func _lock_picker(value: bool):
     if not is_instance_valid(picker):
         return
+    # Reserve the title strip for the roster while the party markers are up.
+    var marked = value or (room != null and room.locked)
+    picker.team_building_instructions_label.visible = not marked and not picker._is_selecting_leader
     picker.set_process(not value)
     picker.confirm_button.visible = not value
     picker.randomize_button.visible = not value and not picker._is_selecting_leader
     for col in picker.role_columns:
+        var grid = col.champion_buttons[0].get_parent()
+        if marked and not grid.has_meta("trio_origin"):
+            grid.set_meta("trio_origin", grid.position)
+            grid.position.y -= 17
+        elif not marked and grid.has_meta("trio_origin"):
+            grid.position = grid.get_meta("trio_origin")
+            grid.remove_meta("trio_origin")
         col.set_process(not value)
         for button in col.champion_buttons:
             button.set_process(not value)
@@ -125,10 +135,8 @@ func _membership():
         return
     online = [1] + room.members.values()
     room.broadcast({"state": {"online": online}})
-    if battle.owner > 1 and not online.has(battle.owner) and room.active.is_empty():
-        battle.owner = 1
     if room.locked and room.members.size() < 2:
-        _message(panel.words("玩家离线，房主接管", "Disconnected seat goes to 1P"))
+        _message(panel.words("房主接管", "1P takeover"))
     prior = ""
     _sync()
 
@@ -228,7 +236,8 @@ func _sync():
         state.epoch = room.sequence
         state.candidate = battle.candidate
         state.paused = battle.blocked() or not room.active.is_empty()
-        if not state.paused:
+        state.preview_pending = room.active.get("action") == "hover" and not battle.blocked()
+        if not state.paused or state.preview_pending:
             battle.add_controls(state)
         return
     if guest:
@@ -258,7 +267,11 @@ func _sync():
 
 func _received(data):
     online = data.online.map(func(slot): return int(slot))
+    data.online = online
     if not data.has("phase"):
+        # A leave and the host's next action can arrive in the same ENet poll.
+        # Resolve the new owner before checking that action's seat.
+        _sync()
         return
     state = data
     if state.phase == "lobby":
@@ -427,4 +440,4 @@ func _process(_delta):
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     if room and not room.waiting and room.active.is_empty():
         panel.flush_hover(state, room.seat)
-    panel.draw_ui(mode, room.seat if room else 0, state, note if now < note_until else "")
+    panel.draw_ui(mode, room.seat if room else 0, state, note if now < note_until else "", picker, battle.machine)

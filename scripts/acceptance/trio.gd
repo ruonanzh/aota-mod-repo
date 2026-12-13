@@ -14,6 +14,11 @@ func _ready():
     await get_tree().create_timer(0.8).timeout
     mod = get_tree().get_first_node_in_group("astral_trio")
     gsm = get_tree().current_scene.game_state_machine
+    var layout = OS.get_environment("TRIO_LAYOUT")
+    if not layout.is_empty():
+        var check = load(layout).new()
+        add_child(check)
+        check.mod = mod
     printerr("OBS ready ", role, " ", mod, " ",mod.mode)
     get_window().mode = Window.MODE_WINDOWED
     get_window().size = Vector2i(640, 360)
@@ -151,8 +156,10 @@ func host():
             for t in [state._skill.actor_tile] + state._skill.available_tiles:
                 var index = mod.battle.targets.find(t)
                 mod._action("hover", index)
-                while not mod.room.active.is_empty():
+                while mod.room and not mod.room.active.is_empty():
                     await get_tree().process_frame
+                if not mod.room:
+                    return fail("lost room during preview: " + mod.note)
                 if mod.state.valid:
                     mod._action("move", index)
                     break
@@ -251,6 +258,11 @@ func guest():
         if not denied and mod.state.has("tiles") and mod.state.owner != role:
             mod._action("cancel")
             denied = true
+            if edge and role == 2:
+                # Batch the seat change and takeover action into one poll.
+                mod.set_process(false)
+                await get_tree().create_timer(1.2).timeout
+                mod.set_process(true)
         if mod.state.get("owner") != role or acted or mod.state.paused:
             continue
         printerr("OBS my turn ",role," ", mod.state.units)
@@ -293,6 +305,8 @@ func guest():
             return fail("no target")
     printerr("OBS state ", JSON.stringify(final_state))
     printerr("OBS final ",mod.note," acted ",acted," denied ",denied)
+    if not (edge and role == 3) and mod.note != "Room closed":
+        return fail("guest disconnected: " + mod.note)
     if not acted or get_tree().paused or (not edge and not denied):
         return fail("guest ended")
     printerr("CHECK PASS guest")

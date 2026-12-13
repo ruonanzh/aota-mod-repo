@@ -96,6 +96,7 @@ async function play(index) {
           ...launch.env,
           AOTA_TEST_PROBE: join(import.meta.dirname, "trio.gd").replaceAll("\\", "/"),
           TRIO_ROLE: String(index),
+          TRIO_LAYOUT: process.argv.includes("--layout") ? join(import.meta.dirname, "trio_layout.gd").replaceAll("\\", "/") : "",
           TRIO_CAMPAIGN: campaign ? join(import.meta.dirname, "campaign.gd").replaceAll("\\", "/") : "",
           TRIO_PORT: String(route?.address().port ?? 39731),
           TRIO_OUT: out.replaceAll("\\", "/"),
@@ -118,6 +119,10 @@ async function play(index) {
     assert.match(text, /QA Steam offline/);
     assert.match(text, /QA Godot user data isolated/);
     assert.match(text, /CHECK PASS/);
+    if (process.argv.includes("--layout")) {
+      assert.ok(!text.includes("LAYOUT ISSUE"), "Layout errors in " + log);
+      assert.ok(/LAYOUT frames=\d+ positions=\[[012], [012], [012]\] issues=0/.test(text), "Marker motion check failed in " + log);
+    }
     if (index === 1) assert.ok(files.some(file => file.endsWith(campaign ? "player_history.save" : "player_run.save")));
     else assert.deepEqual(files, []);
     return readExecution(engineLog, diagnostic);
