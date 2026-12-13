@@ -11,7 +11,8 @@ const Dashboard = preload("res://gdpatch/mods/astral_trio/dashboard.gd")
 var panel := PanelUI.new()
 var battle := BattleLink.new()
 var room: Room
-var dashboard: Dashboard
+var dashboard := Dashboard.new()
+var open_control_page := Callable(OS, "shell_open")
 var picker: TeamBuildingScene
 var lobby_portraits := {}
 var mode := ""
@@ -110,11 +111,12 @@ func _host():
         return
     _freeze(false)
     online = [1]
-    dashboard = Dashboard.new()
-    if not dashboard.start():
-        _message("Local control panel unavailable")
     mode = "room"
     _lobby()
+    if not dashboard.start_room(room.code):
+        _message(panel.words("房主控制页不可用", "Local control panel unavailable"))
+    elif open_control_page.call(Dashboard.ORIGIN) != OK:
+        _message(panel.words("请在浏览器打开控制页", "Open the control panel in a browser"))
     print("[astral_trio] hosting on 127.0.0.1:", Room.PORT)
 
 func _lobby():
@@ -155,9 +157,7 @@ func _membership():
 
 func _stop(reason := ""):
     lobby_portraits.clear()
-    if dashboard:
-        dashboard.close()
-        dashboard = null
+    dashboard.clear_room()
     if room:
         room.close(reason)
         room = null
@@ -182,8 +182,7 @@ func _stop(reason := ""):
         _message(reason)
 
 func _exit_tree():
-    if dashboard:
-        dashboard.close()
+    dashboard.close()
     if room:
         room.close()
 
@@ -494,7 +493,6 @@ func _process(_delta):
                 _send_camp("finish")
             _sync()
         room.release_if_ready()
-        dashboard.poll(state, _action)
     elif guest and not guest.waiting:
         _battle_tick(guest.scene)
     if frozen or guest:
@@ -510,3 +508,4 @@ func _process(_delta):
     if panel.visible and room and not room.waiting and room.active.is_empty():
         panel.flush_hover(state, room.seat)
     panel.draw_ui(mode, room.seat if room else 0, state, note if now < note_until else "", picker, battle.machine)
+    dashboard.poll(state, _action)

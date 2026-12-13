@@ -4,6 +4,7 @@ const DEFAULT_JOBS = ["TYRANT_JOB", "SORCERER_JOB", "GLADIATOR_JOB"]
 const OTHER_JOBS = ["BASTION_JOB", "DRUID_JOB", "BUTCHER_JOB"]
 
 var mod
+var control_page_urls := []
 var campaign := OS.get_environment("TRIO_CAMPAIGN")
 var gsm
 var role := int(OS.get_environment("TRIO_ROLE"))
@@ -27,6 +28,7 @@ func _ready():
     get_window().size = Vector2i(640, 360)
     get_window().position = [Vector2i(15, 65), Vector2i(690, 65), Vector2i(60, 480)][role-1]
     if role == 1:
+        mod.open_control_page = record_control_page_open
         await host()
     else:
         await guest()
@@ -322,6 +324,41 @@ func write_flag(key, text):
     file.store_string(text)
     file.close()
 
+func record_control_page_open(url: String) -> Error:
+    control_page_urls.append(url)
+    return OK
+
+func await_dashboard_read(stage: String, code := "") -> bool:
+    write_flag(stage, code)
+    var deadline = Time.get_ticks_msec() + 12000
+    while not FileAccess.file_exists(out + stage + "-checked"):
+        if Time.get_ticks_msec() > deadline:
+            fail("dashboard did not confirm " + stage)
+            return false
+        await get_tree().process_frame
+    return true
+
+func check_control_page_reopen() -> bool:
+    var url = "http://127.0.0.1:39732"
+    if control_page_urls != [url]:
+        fail("default browser did not receive the control page address")
+        return false
+    var first_code = mod.room.code
+    if not await await_dashboard_read("web-first", first_code):
+        return false
+    press("close")
+    if mod.room or not await await_dashboard_read("web-closed"):
+        fail("control page did not stay open after room closure")
+        return false
+    press("multi")
+    await get_tree().create_timer(0.1).timeout
+    press("host")
+    await get_tree().create_timer(0.3).timeout
+    if not mod.room or mod.room.code == first_code or control_page_urls != [url, url]:
+        fail("reopening the room did not refresh the control page")
+        return false
+    return await await_dashboard_read("web-second", mod.room.code)
+
 func host():
     Player.profile.metrics[GameData.METRIC_BIOME_WINS.id] = 1
     for t in GameData.get_all_tutorials():
@@ -348,6 +385,8 @@ func host():
     await get_tree().create_timer(0.3).timeout
     if not mod.room or not mod.panel.controls.start.disabled:
         return fail("early start")
+    if edge and not await check_control_page_reopen():
+        return
     write_flag("pin",mod.room.code)
     while mod.room.members.size() < 2:
         await get_tree().process_frame

@@ -8,7 +8,7 @@ Use the same game build, gameplay mods and Astral Trio version on all three comp
 
 1. Copy `gdpatch_mod.toml` and `data/` into `your_mods/astral_trio/`. Follow [mod installation](../../.pi/skills/mod-installer/SKILL.md).
 2. Start a run on the host. The host needs a profile that reaches the team picker.
-3. Select **Multiplayer**, then **Host**. The room listens on `127.0.0.1:39731` over UDP.
+3. Select **Multiplayer**, then **Host**. The game opens the [host control page](http://127.0.0.1:39732/) in the default browser. Use **Copy room code** to copy the current code. The game listens on `127.0.0.1:39731` over UDP.
 4. For local testing, enter `127.0.0.1:39731` on each isolated guest.
 5. For Internet play, use the built-in `playit-multiplayer` skill. Forward UDP to the room on the same computer.
 6. Give both friends the public `hostname:port` and the eight-character **Room code** shown in the lobby privately.
@@ -54,7 +54,7 @@ node scripts/acceptance/trio.mjs --campaign --layout
 ```
 
 The first run compares every command digest and the three local game states after the first enemy turn.
-The second checks room rejection, dashboard assignment, native Scroll input, disconnect handling, host shortcuts and blocked turn restart.
+The second checks room rejection, control page updates, and dashboard assignment. It also checks native Scroll input, disconnect handling, host shortcuts and blocked turn restart.
 The third adds 40 to 48 milliseconds per direction and drops every 19th datagram on the loopback routes.
 The fourth cuts traffic to the third seat and checks that the session ends on timeout. The fifth changes health in one guest process and checks that the session ends on a state mismatch.
 The campaign test plays through victory or defeat with three isolated clients. It accelerates animations and uses native Move previews.
@@ -70,7 +70,7 @@ The macOS test allows network sockets for the copied games. The standard headles
 3. Enter one wrong eight-character code before a valid join. Check that the game rejects it and lets the guest retry. Join one guest at a time. Check that the first becomes 2P Mage and the next becomes 3P Rogue, and that the host can confirm only after both join. Use at least one champion that the host has unlocked and a guest has yet to unlock. Check that all three see the host's roster and the same selections. Pick a leader and difficulty, then enter the first battle.
 4. Assign each seat in turn. Try one assignment from the host's local control page and one from the game UI. Each seat should complete a native Move and a Scroll when available. On a guest turn, move in and out of a tile preview, switch or cancel a Scroll, then confirm. Try clicking the same Scroll twice quickly. The Scroll should be spent once on all three games. Have the other guest try to act during that turn and check that the battle stays at the same step. Check that `M` and `Esc` work for the host and that `R` cannot restart a multiplayer turn.
 5. Keep all three players in the room through the ending. Compare enemy turns, random effects, health, positions, Scroll charges and remaining actions after each battle. At camp, take at least one reward and one Upgrade. Compare the resulting inventory and party level at the next battle. Follow at least one route or region transition. Compare the final result, experience and battle count on all three games. Record any scenario the run did not reach as untested.
-6. Return to the main menu from the host and check that the guests leave the room and the local control page stops responding. Copy the game logs before restarting. Close and relaunch all three games. Check the host's new history entry and any unlocks earned by the run. On each guest, compare the save filenames, hashes and modification times with the pre-test snapshot. Then check that Continue opens the original solo run.
+6. Return to the main menu from the host. Check that the guests leave the room and the control page clears its room code. Copy the game logs before restarting. Close and relaunch all three games. Check the host's new history entry and any unlocks earned by the run. On each guest, compare the save filenames, hashes and modification times with the pre-test snapshot. Then check that Continue opens the original solo run.
 
 ### Disconnect and recovery
 
@@ -80,7 +80,7 @@ Use a fresh room for each case and get to a battle before interrupting play.
 | --- | --- | --- |
 | Planned guest departure | 3P selects **Leave** during its turn. | 3P returns to the menu. The host takes over 3P and the remaining players finish the turn. A spent Move or Scroll stays spent. |
 | Unexpected connection loss | Disconnect 3P's test device from the network while the room is waiting on a new action. Restore its connection after the session ends. | The host shows a disconnect or timeout and returns to the menu. Remaining guests exit the room. Start a fresh room and verify that both guests can rejoin and complete a Move. |
-| Host exits | The host returns to the main menu using the game menu during a battle. | The room closes on both guests. The local control page closes. A new room starts with a new code. |
+| Host exits | The host returns to the main menu using the game menu during a battle. | The room closes on both guests. The control page waits and shows a new code when the host opens another room. |
 | Temporary delay and loss | Run `--lag` locally. Add `--edge` to repeat Scroll and departure checks on the same delayed routes. | Acknowledged commands execute once and all participating clients agree on the state. |
 
 ### Check the evidence
@@ -91,7 +91,7 @@ Use a fresh room for each case and get to a battle before interrupting play.
 
 ## Connection checks
 
-The control page uses loopback TCP port `39732`. Only the game UDP port belongs in Playit.
+The control page uses loopback TCP port `39732`. It clears the code when the room closes and shows the new code when the host opens another room. Only the game UDP port belongs in Playit.
 ENet delivers ordered UDP commands. Each battle command includes the host seed and the world, reward and battle generator states.
 The host checks the acting seat, selected slot and casting conditions.
 Each computer executes the command and computes a SHA-256 digest from its own game state.

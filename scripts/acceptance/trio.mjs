@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { createSocket } from "node:dgram";
 import {
   closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync,
-  readFileSync, readdirSync, realpathSync, rmSync, unlinkSync,
+  readFileSync, readdirSync, realpathSync, rmSync, unlinkSync, writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -155,13 +155,46 @@ function readExecution(engineLog, diagnostic) {
   return { trace, state };
 }
 
-async function assignFromDashboard() {
-  const origin = "http://127.0.0.1:39732";
+async function waitForDashboardFlag(name) {
   const deadline = Date.now() + 60000;
-  while (!existsSync(join(out, "web"))) {
-    assert.ok(Date.now() < deadline, "Dashboard timeout");
+  while (!existsSync(join(out, name))) {
+    assert.ok(Date.now() < deadline, "Dashboard timeout: " + name);
     await delay(100);
   }
+}
+
+async function assignFromDashboard() {
+  const origin = "http://127.0.0.1:39732";
+  const pages = new Map();
+  for (const stage of ["web-first", "web-closed", "web-second"]) {
+    await waitForDashboardFlag(stage);
+    const code = readFileSync(join(out, stage), "utf8");
+    const response = await fetch(origin + "/status");
+    assert.equal(response.status, 200, stage);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    const html = await response.text();
+    if (code) {
+      assert.match(code, /^[0-9a-f]{8}$/);
+      assert.ok(html.includes('id="room-code" readonly value="' + code + '"'), stage);
+      assert.ok(html.includes('id="copy-code"'), stage);
+      pages.set(stage, code);
+    } else {
+      assert.ok(!html.includes('id="room-code"'), stage);
+      assert.ok(!html.includes(pages.get("web-first")), "Closed room code is visible");
+    }
+    if (stage === "web-second") assert.notEqual(code, pages.get("web-first"));
+    if (stage === "web-first") {
+      const main = await fetch(origin);
+      assert.match(main.headers.get("content-security-policy"), /script-src 'self'/);
+      assert.match(await main.text(), /<script defer src="\/dashboard\.js"/);
+      const script = await fetch(origin + "/dashboard.js");
+      assert.match(script.headers.get("content-type"), /^text\/javascript/);
+      assert.match(await script.text(), /navigator\.clipboard\.writeText/);
+    }
+    writeFileSync(join(out, stage + "-checked"), "ok");
+  }
+  console.log("PASS: The same control page cleared the old code and published the new code.");
+  await waitForDashboardFlag("web");
   const page = await fetch(origin);
   assert.equal(page.status, 200);
   const path = (await page.text()).match(/action="(\/assign\/[^"]+\/2)"/)[1];
@@ -177,7 +210,9 @@ const tasks = [1, 2, 3].map(play);
 if (edge) tasks.push(assignFromDashboard());
 const results = await Promise.allSettled(tasks);
 if (packets) console.log({ packets, dropped });
-if (existsSync(join(out, "pin"))) unlinkSync(join(out, "pin"));
+for (const file of ["pin", "web-first", "web-second"]) {
+  if (existsSync(join(out, file))) unlinkSync(join(out, file));
+}
 for (const result of results) {
   if (result.status === "rejected") throw result.reason;
 }
