@@ -1,5 +1,8 @@
 extends Node
 
+const DEFAULT_JOBS = ["TYRANT_JOB", "SORCERER_JOB", "GLADIATOR_JOB"]
+const OTHER_JOBS = ["BASTION_JOB", "DRUID_JOB", "BUTCHER_JOB"]
+
 var mod
 var campaign := OS.get_environment("TRIO_CAMPAIGN")
 var gsm
@@ -75,19 +78,22 @@ func picker_enablement():
 func picker_positions():
     return mod.picker.role_columns.map(func(col): return col.champion_buttons[0].get_parent().position)
 
-func check_locked_picker():
+func check_locked_picker(own_seat := 0):
     var previous = picker_selection()
     var active = mod.picker.context.units.selected_unit
-    for col in mod.picker.role_columns:
-        # Native redraws must respect the lock when the network changes a selection.
+    for slot in mod.picker.role_columns.size():
+        var col = mod.picker.role_columns[slot]
+        # Native redraws must preserve the lobby's permitted choices.
         col.update_button_visual_state()
         for i in col.unit_list.size():
             var button = col.champion_buttons[i]
-            click(button.get_global_transform_with_canvas() * (button.size / 2))
-            await get_tree().process_frame
-            if button.is_enabled:
-                fail("a multiplayer portrait became enabled")
+            var allowed = slot + 1 == own_seat and Player.has_unlocked(col.unit_list[i].job)
+            if button.is_enabled != allowed:
+                fail("wrong multiplayer portrait permissions")
                 return false
+            if not allowed:
+                click(button.get_global_transform_with_canvas() * (button.size / 2))
+                await get_tree().process_frame
     if not mod.panel.input_guard.visible or picker_selection() != previous or mod.picker.context.units.selected_unit != active:
         fail("multiplayer portrait click changed the selection")
         return false
@@ -123,6 +129,72 @@ func check_picker_round_trip():
             return false
     printerr("OBS picker two round trips restored native locks and grid")
     return true
+
+func wait_for_lobby_flag(stage):
+    write_flag(stage + str(role), "ok")
+    var deadline = Time.get_ticks_msec() + 7000
+    while not [1, 2, 3].all(func(seat): return FileAccess.file_exists(out + stage + str(seat))):
+        if not mod.room or Time.get_ticks_msec() > deadline:
+            fail("waiting for lobby " + stage)
+            return false
+        await get_tree().process_frame
+    return true
+
+func choose_lobby_jobs(jobs, stage):
+    var column = mod.picker.role_columns[role - 1]
+    var selected = column.unit_list.find_custom(func(unit): return unit.job.id == jobs[role - 1])
+    if selected < 0:
+        fail("test champion missing")
+        return false
+    var button = column.champion_buttons[selected]
+    click(button.get_global_transform_with_canvas() * (button.size / 2))
+    var deadline = Time.get_ticks_msec() + 7000
+    while picker_selection() != jobs or mod.state.get("job_ids", []) != jobs or mod.room.waiting:
+        if not mod.room or Time.get_ticks_msec() > deadline:
+            fail("portrait choices did not reach all seats in " + stage)
+            return false
+        await get_tree().process_frame
+    if not await wait_for_lobby_flag(stage):
+        return false
+    printerr("OBS lobby synchronized ", stage, " ", picker_selection())
+    return true
+
+func check_lobby_portraits():
+    var deadline = Time.get_ticks_msec() + 7000
+    while mod.state.get("online", []).size() != 3:
+        if not mod.room or Time.get_ticks_msec() > deadline:
+            fail("lobby did not fill")
+            return false
+        await get_tree().process_frame
+    if role == 1:
+        var label = mod.panel.controls.code.text
+        if label != mod.panel.words("房间码 ", "Room code ") + mod.room.code or mod.room.code.length() != 8:
+            fail("room code label")
+            return false
+    if not await check_locked_picker(role):
+        return false
+    var before = picker_selection()
+    var col = mod.picker.role_columns[role - 1]
+    var locked = col.unit_list.find_custom(func(unit): return not Player.has_unlocked(unit.job))
+    if locked < 0:
+        fail("picker test needs a locked own champion")
+        return false
+    mod._action("portrait", locked)
+    while mod.room and mod.room.waiting:
+        if Time.get_ticks_msec() > deadline:
+            fail("missing acknowledgment for invalid portrait")
+            return false
+        await get_tree().process_frame
+    if not mod.room or picker_selection() != before:
+        fail("server accepted a locked champion")
+        return false
+    if not await wait_for_lobby_flag("locked"):
+        return false
+    if not await choose_lobby_jobs(DEFAULT_JOBS, "default"):
+        return false
+    if not await choose_lobby_jobs(OTHER_JOBS, "changed"):
+        return false
+    return await choose_lobby_jobs(DEFAULT_JOBS, "restored")
 
 func check_shortcuts():
     # Only one of the three test windows can have OS focus at a time.
@@ -254,6 +326,10 @@ func host():
     Player.profile.metrics[GameData.METRIC_BIOME_WINS.id] = 1
     for t in GameData.get_all_tutorials():
         Player.profile.record_viewed_tutorial(t)
+    if edge:
+        for job in GameData.get_all_champion_jobs():
+            if job.id in OTHER_JOBS:
+                Player.profile.past_achievements[job.unlock_achievement.id] = true
     gsm._states[GameState.StateId.MAIN_MENU]._on_game_started()
     if campaign:
         var rng = Player.run_state.rng
@@ -280,9 +356,8 @@ func host():
     if edge:
         if picker_positions() != positions:
             return fail("lobby portrait grid moved")
-        if not await check_locked_picker():
+        if not await check_lobby_portraits():
             return
-        printerr("OBS lobby host portraits locked")
     press("start")
     await get_tree().create_timer(0.5).timeout
     if not mod.picker._is_selecting_leader:
@@ -439,13 +514,17 @@ func guest():
     while not mod.state.has("jobs"):
         await get_tree().process_frame
     await get_tree().create_timer(0.2).timeout
-    press("next")
-    await get_tree().create_timer(0.3).timeout
-    printerr("OBS guest ",role," ",mod.state.jobs)
     if edge:
-        if not await check_locked_picker():
+        if not await check_lobby_portraits():
             return
-        printerr("OBS lobby guest portraits locked ", role)
+        while mod.room and mod.state.get("phase") == "lobby":
+            await get_tree().process_frame
+        if not mod.room or not mod.lobby_portraits.is_empty():
+            return fail("guest portraits remained selectable after lobby")
+    else:
+        press("next")
+        await get_tree().create_timer(0.3).timeout
+    printerr("OBS guest ",role," ",mod.state.get("jobs", []))
     if not failure.is_empty():
         var changed := false
         while mod.room:

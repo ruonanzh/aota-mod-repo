@@ -13,6 +13,7 @@ var battle := BattleLink.new()
 var room: Room
 var dashboard: Dashboard
 var picker: TeamBuildingScene
+var lobby_portraits := {}
 var mode := ""
 var state := {}
 var note := ""
@@ -59,7 +60,8 @@ func _message(text: String):
     note = text
     note_until = Time.get_ticks_msec() + 4200
 
-func _lock_picker(value: bool):
+func _lock_picker(value: bool, can_choose := false):
+    lobby_portraits.clear()
     if not is_instance_valid(picker):
         return
     var marked = value or (room != null and room.locked)
@@ -67,23 +69,28 @@ func _lock_picker(value: bool):
     picker.set_process(not value)
     picker.confirm_button.visible = not value
     picker.randomize_button.visible = not value and not picker._is_selecting_leader
+    var own_column: RoleSelectionColumn
+    if can_choose and room and room.seat in [1, 2, 3] and not room.locked:
+        own_column = picker.role_columns[room.seat - 1]
     for col in picker.role_columns:
         col.set_process(not value)
         for index in col.unit_list.size():
             var button = col.champion_buttons[index]
+            if col == own_column and Player.has_unlocked(col.unit_list[index].job):
+                lobby_portraits[button] = index
             var connected = button.enablement_changed.is_connected(_keep_portrait_locked)
             if value:
                 if not connected:
                     button.enablement_changed.connect(_keep_portrait_locked)
-                button.is_enabled = false
+                button.is_enabled = lobby_portraits.has(button)
             elif connected:
                 button.enablement_changed.disconnect(_keep_portrait_locked)
         if not value:
             col.update_button_visual_state()
 
 func _keep_portrait_locked(button: InteractiveControl, enabled: bool):
-    # Changing the selected unit redraws all three columns.
-    if enabled:
+    # Native redraws can re-enable unlocked choices in another seat.
+    if enabled and not lobby_portraits.has(button):
         button.is_enabled = false
 
 func _open():
@@ -112,7 +119,7 @@ func _host():
 
 func _lobby():
     room.locked = false
-    _lock_picker(true)
+    _lock_picker(true, true)
     for col in picker.role_columns:
         if not Player.has_unlocked(col.selected_unit.job):
             _cycle(picker.role_columns.find(col)+1, 1)
@@ -147,6 +154,7 @@ func _membership():
     _sync()
 
 func _stop(reason := ""):
+    lobby_portraits.clear()
     if dashboard:
         dashboard.close()
         dashboard = null
@@ -204,8 +212,20 @@ func _cycle(slot, direction):
     for i in col.unit_list.size():
         index = posmod(index + direction, col.unit_list.size())
         if Player.has_unlocked(col.unit_list[index].job):
-            col.selected_unit = col.unit_list[index]
+            _choose_portrait(slot, index)
             break
+
+func _choose_portrait(slot: int, index: int):
+    # The server looks up the index in the sender's column.
+    var col = picker.role_columns[slot - 1]
+    if index < 0 or index >= col.unit_list.size():
+        return
+    var unit = col.unit_list[index]
+    if unit == col.selected_unit or not Player.has_unlocked(unit.job):
+        return
+    col.selected_unit = unit
+    if slot != 1:
+        picker.context.units.selected_unit = picker.role_columns[0].selected_unit
 
 func _request(slot, msg):
     if not (msg.get("value") is float or msg.get("value") is int) or not msg.get("action") is String:
@@ -216,6 +236,8 @@ func _request(slot, msg):
     if not room.locked and is_instance_valid(picker):
         if msg.action == "cycle" and abs(value) == 1:
             _cycle(slot, value)
+        elif msg.action == "portrait":
+            _choose_portrait(slot, value)
         elif slot == 1 and msg.action == "start" and room.members.size() == 2:
             room.locked = true
             _lock_picker(false)
@@ -288,8 +310,10 @@ func _received(data):
     if state.phase == "lobby":
         guest.lobby(data)
         picker = guest.picker
-        _lock_picker(true)
+        _lock_picker(true, true)
         picker.context.units.selected_unit = picker.role_columns[room.seat-1].selected_unit
+    elif is_instance_valid(picker) and not lobby_portraits.is_empty():
+        _lock_picker(true)
 
 func _input(event):
     if room and room.seat > 0 and event.is_action(AstraInput.DIGITAL_ACTION_RESET_TURN):
@@ -304,12 +328,28 @@ func _input(event):
     if room and room.seat > 1:
         if event is InputEventKey or event is InputEventJoypadButton:
             get_viewport().set_input_as_handled()
+    if room and state.get("phase") == "lobby" and _pick_lobby_portrait(event):
+        get_viewport().set_input_as_handled()
+        return
     if room and battle.scroll_input.pointer(event):
         panel.queued_tile = -1
         get_viewport().set_input_as_handled()
         return
     if room and state.get("owner") == room.seat and room.active.is_empty():
         panel.pointer(event, state)
+
+func _pick_lobby_portrait(event: InputEvent) -> bool:
+    if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+        return false
+    for button in lobby_portraits:
+        if not is_instance_valid(button) or not button.is_visible_in_tree() or not button.is_enabled:
+            continue
+        var point = button.get_global_transform_with_canvas().affine_inverse() * event.position
+        if Rect2(Vector2.ZERO, button.size).has_point(point):
+            if not event.pressed:
+                _action("portrait", lobby_portraits[button])
+            return true
+    return false
 
 func _node_added(node: Node):
     if not room or room.seat != 1 or not room.locked or not node is BattleScene:
@@ -373,6 +413,7 @@ func _play(op: Dictionary):
             _abort("Could not load shared run")
             return
         picker = null
+        lobby_portraits.clear()
         settle_after = Engine.get_process_frames() + 2
     elif not _apply(op):
         _abort("Could not apply step %d" % room.sequence)

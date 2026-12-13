@@ -11,13 +11,13 @@ Use the same game build, gameplay mods and Astral Trio version on all three comp
 3. Select **Multiplayer**, then **Host**. The room listens on `127.0.0.1:39731` over UDP.
 4. For local testing, enter `127.0.0.1:39731` on each isolated guest.
 5. For Internet play, use the built-in `playit-multiplayer` skill. Forward UDP to the room on the same computer.
-6. Give both friends the public `hostname:port` and eight-character room code privately.
+6. Give both friends the public `hostname:port` and the eight-character **Room code** shown in the lobby privately.
 7. Guests select **Join room** on the main menu or **Join** under Multiplayer in the team picker.
 8. Keep the host game and the Playit Agent running throughout Internet play.
 
 ## Play
 
-1. Use the arrows to choose an unlocked champion in your role. The host controls the Knight.
+1. Click an unlocked portrait in your role or use the lobby arrows. The host verifies the choice and updates all screens. The host controls the Knight.
 2. The first guest controls the Mage. The second controls the Rogue.
 3. After both guests join, the host confirms the team, chooses a leader and selects a difficulty.
 4. The host selects an available seat and confirms above the Scrolls. The host can also assign the seat from the local [control page](http://127.0.0.1:39732/).
