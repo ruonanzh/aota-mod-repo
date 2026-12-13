@@ -1,0 +1,258 @@
+extends Node
+
+var mod
+var gsm
+var role := int(OS.get_environment("TRIO_ROLE"))
+var out := OS.get_environment("TRIO_OUT") + "/"
+var edge := OS.get_environment("TRIO_EDGE") == "1"
+var address := "127.0.0.1:" + OS.get_environment("TRIO_PORT")
+
+func _ready():
+    process_mode = Node.PROCESS_MODE_ALWAYS
+    await get_tree().create_timer(0.8).timeout
+    mod = get_tree().get_first_node_in_group("astral_trio")
+    gsm = get_tree().current_scene.game_state_machine
+    printerr("OBS ready ", role, " ", mod, " ",mod.mode)
+    get_window().mode = Window.MODE_WINDOWED
+    get_window().size = Vector2i(640, 360)
+    get_window().position = [Vector2i(15, 65), Vector2i(690, 65), Vector2i(60, 480)][role-1]
+    if role == 1:
+        await host()
+    else:
+        await guest()
+
+func snap(title):
+    RenderingServer.force_draw()
+    get_viewport().get_texture().get_image().save_png(out + str(role) + title + ".png")
+
+func fail(reason):
+    printerr("CHECK FAIL ", reason)
+    get_tree().quit(1)
+
+func press(key):
+    var b = mod.panel.controls.get(key)
+    if not b or not b.visible or b.disabled:
+        fail("button " + key)
+        return
+    click(b.get_global_rect().get_center())
+
+func motion(point):
+    var event = InputEventMouseMotion.new()
+    event.position = point
+    event.global_position = point
+    get_viewport().push_input(event, true)
+
+func click(point):
+    motion(point)
+    for down in [true, false]:
+        var event = InputEventMouseButton.new()
+        event.position = point
+        event.global_position = point
+        event.pressed = down
+        event.button_index = MOUSE_BUTTON_LEFT
+        get_viewport().push_input(event, true)
+
+func write_flag(key, text):
+    var file = FileAccess.open(out+key,FileAccess.WRITE)
+    file.store_string(text)
+    file.close()
+
+func host():
+    Player.profile.metrics[GameData.METRIC_BIOME_WINS.id] = 1
+    for t in GameData.get_all_tutorials():
+        Player.profile.record_viewed_tutorial(t)
+    gsm._states[GameState.StateId.MAIN_MENU]._on_game_started()
+    Player.run_state.rng.restore(42, 23456789, 23456789, 23456789)
+    await get_tree().create_timer(0.6).timeout
+    snap("picker")
+    press("multi")
+    await get_tree().create_timer(0.1).timeout
+    press("host")
+    await get_tree().create_timer(0.3).timeout
+    if not mod.room or not mod.panel.controls.start.disabled:
+        return fail("early start")
+    write_flag("pin",mod.room.code)
+    while mod.room.members.size() < 2:
+        await get_tree().process_frame
+    await get_tree().create_timer(1.1).timeout
+    printerr("OBS joined ", mod.state.online, " ", mod.state.jobs)
+    snap("lobby")
+    press("start")
+    await get_tree().create_timer(0.5).timeout
+    if not mod.picker._is_selecting_leader:
+        return fail("leader")
+    mod.picker.confirm_button.press()
+    await get_tree().create_timer(1.3).timeout
+    var d = gsm._states[gsm._current_state]._difficulty_select_scene
+    d._exit_and_start_run()
+    var order = [2, 3] if edge else [2, 3, 1]
+    for slot in order:
+        var start = Time.get_ticks_msec()
+        while not mod.state.get("available",[]).has(slot):
+            await get_tree().create_timer(1.0).timeout
+            if mod.state.phase == "ENEMIES_SPAWNING":
+                var modal = mod.battle.machine._get_current_state()._run_start_modal
+                if is_instance_valid(modal) and modal.confirm_button.visible:
+                    modal.confirm_button.press()
+            if Time.get_ticks_msec() - start > 20000:
+                return fail("battle did not become ready")
+        printerr("OBS ready to act ", slot," ",mod.state.phase," ",mod.state.units)
+        await get_tree().create_timer(0.5).timeout
+        snap("ready"+str(slot))
+        if edge and slot == 2:
+            write_flag("web", "ready")
+            while not mod.battle.owner:
+                await get_tree().process_frame
+        else:
+            press("role%d" % slot)
+            await get_tree().process_frame
+            await get_tree().process_frame
+            press("delegate")
+        await get_tree().create_timer(0.25).timeout
+        var m = mod.battle.machine
+        printerr("OBS owner ",mod.battle.owner," ",m._current_state)
+        if mod.battle.owner != slot:
+            return fail("owner")
+        if edge and slot == 3:
+            while mod.battle.remote:
+                await get_tree().process_frame
+            if mod.battle.owner != 1:
+                return fail("failed takeover")
+            printerr("OBS takeover ", mod.state.online)
+        if slot == 1 or (edge and slot == 3):
+            var state = m._get_current_state()
+            for t in [state._skill.actor_tile] + state._skill.available_tiles:
+                m.map.set_hovered_tile(t)
+                await get_tree().create_timer(0.15).timeout
+                if state._skill.is_in_valid_targeting_state() and state._skill.selected_tile == t:
+                    m.map.tile_pressed.emit(t)
+                    break
+        while mod.battle.owner != 0:
+            await get_tree().process_frame
+        var expected = BattleState.StateId.SPELL_CASTING if edge and slot == 2 else BattleState.StateId.PLAYER_SKILL_EXECUTING
+        if m._current_state != expected:
+            return fail("no matching execution")
+        printerr("OBS committed ",slot," ",m._current_state," ",mod.battle.last_action)
+    await get_tree().create_timer(4.0).timeout
+    if edge:
+        if mod.state.scrolls[2] != "" or mod.state.online.size() != 2:
+            return fail("scroll or seat")
+        var reset = mod.battle.machine.hud.header.reset_turn_button
+        if not reset.is_enabled:
+            return fail("turn restart unavailable")
+        reset.press()
+        await get_tree().create_timer(3.0).timeout
+        printerr("OBS reset ", mod.state.available, " ",mod.state.scrolls)
+        if mod.state.available.size() != 3 or mod.state.scrolls[2] != "SPELL_RUSH":
+            return fail("turn restart")
+    else:
+        if not mod.state.available.is_empty():
+            return fail("extra action")
+        mod.battle.machine.hud.action_panel.next_turn_button.press()
+        await get_tree().create_timer(6.0).timeout
+        if mod.state.turn < 2 or mod.state.available.is_empty():
+            return fail("next turn")
+        snap("turn2")
+    printerr("OBS final ",mod.state)
+    printerr("OBS frames ",mod.room.frame_count," bytes ",mod.room.frame_bytes)
+    await get_tree().create_timer(0.7).timeout
+    printerr("OBS state ",JSON.stringify(mod.state))
+    gsm.fire(GameState.EventId.QUIT_TO_MENU)
+    await get_tree().create_timer(0.5).timeout
+    if mod.room != null:
+        return fail("room stayed open")
+    printerr("CHECK PASS host")
+    get_tree().quit()
+
+func guest():
+    while not FileAccess.file_exists(out+"pin") or (role == 3 and not FileAccess.file_exists(out+"joined")):
+        await get_tree().create_timer(0.05).timeout
+    if edge and role == 2:
+        press("invite")
+        await get_tree().create_timer(0.2).timeout
+        mod.panel.address.text = address
+        mod.panel.pin.text = "bad-code"
+        press("connect")
+        await get_tree().create_timer(0.8).timeout
+        if mod.room or get_tree().paused:
+            return fail("bad pin")
+        printerr("OBS rejected ", mod.note)
+    press("invite")
+    await get_tree().create_timer(0.1).timeout
+    mod.panel.address.text = address
+    mod.panel.pin.text = FileAccess.get_file_as_string(out+"pin")
+    press("connect")
+    await get_tree().create_timer(0.2).timeout
+    while mod.room and mod.room.seat == 0:
+        await get_tree().process_frame
+    if not mod.room or mod.room.seat != role:
+        return fail("seat " + mod.note)
+    if role == 2:
+        write_flag("joined","ok")
+    while not mod.state.has("jobs"):
+        await get_tree().process_frame
+    await get_tree().create_timer(0.2).timeout
+    press("next")
+    await get_tree().create_timer(0.3).timeout
+    printerr("OBS guest ",role," ",mod.state.jobs)
+    snap("lobby")
+    var final_state = {}
+    var acted := false
+    var denied := false
+    while mod.room:
+        await get_tree().process_frame
+        if not mod.room:
+            break
+        final_state = mod.state
+        if not denied and mod.state.has("tiles") and mod.state.owner != role:
+            mod._action("cancel")
+            denied = true
+        if mod.state.get("owner") != role or acted:
+            continue
+        printerr("OBS my turn ",role," ", mod.state.units)
+        await get_tree().create_timer(0.65).timeout
+        snap("active")
+        if edge:
+            if role == 3:
+                press("leave")
+                acted = true
+                break
+            press("scroll2")
+            await get_tree().create_timer(0.8).timeout
+            snap("spell")
+            press("cast")
+            acted = true
+            continue
+        var tiles = mod.state.tiles
+        var order = range(tiles.size())
+        for index in order:
+            if mod.state.get("owner") != role:
+                return fail("lost turn")
+            motion(Vector2(tiles[index][0],tiles[index][1]))
+            await get_tree().create_timer(0.1).timeout
+            while mod.room.waiting:
+                await get_tree().process_frame
+            if mod.state.valid and mod.state.hover == index:
+                printerr("OBS target ", index, " ",tiles[index]," ",mod.state.hover)
+                var deadline = Time.get_ticks_msec() + 4000
+                while not mod.panel._can_move(mod.state):
+                    if Time.get_ticks_msec() > deadline:
+                        return fail("missing matching preview")
+                    await get_tree().process_frame
+                await get_tree().create_timer(0.1).timeout
+                snap("preview")
+                if role == 2:
+                    press("commit")
+                    press("commit")
+                else:
+                    click(Vector2(tiles[index][0],tiles[index][1]))
+                acted = true
+                break
+        if not acted:
+            return fail("no target")
+    printerr("OBS state ", JSON.stringify(final_state))
+    printerr("OBS final ",mod.note," acted ",acted," denied ",denied)
+    if not acted or get_tree().paused or (not edge and not denied):
+        return fail("guest ended")
+    printerr("CHECK PASS guest")
+    get_tree().quit()

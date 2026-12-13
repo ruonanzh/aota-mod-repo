@@ -1,0 +1,153 @@
+// Opt-in network acceptance. Launch three windowed game copies with offline Steam.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createSocket } from "node:dgram";
+import {
+  closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync,
+  readFileSync, readdirSync, realpathSync, rmSync, unlinkSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { checkGameDir, readState, readModRepoConfig } from "../../.pi/lib/game-paths.ts";
+import { inspectArtifacts } from "../../.pi/lib/mod-artifacts.ts";
+import { resolveModDir } from "../../.pi/lib/mod-identity.ts";
+import {
+  newRunDirectory, copyTestGame, prepareLaunch, requireWindowsSteamClosed,
+} from "../../tools/headless-test/platform.mjs";
+
+const root = realpathSync(process.cwd());
+const platform = process.platform === "win32" ? "windows" : "mac";
+assert.ok(platform === "windows" || (process.platform === "darwin" && process.arch === "arm64"));
+const config = readModRepoConfig(root);
+const recorded = checkGameDir(readState(root).gameDir, config, platform);
+assert.ok(recorded.ok, "Record the game directory first");
+const source = realpathSync(recorded.path);
+const mod = resolveModDir(root, "your_mods/astral_trio", true);
+const artifact = inspectArtifacts(mod);
+assert.ok(artifact.ok, artifact.reason);
+assert.equal(artifact.identity.id, "astral_trio");
+const preview = join(mod, ".preview");
+mkdirSync(preview, { recursive: true });
+assert.equal(realpathSync(preview), preview);
+const out = mkdtempSync(join(preview, "network-"));
+const edge = process.argv.includes("--edge");
+console.log("Evidence:", out);
+
+let packets = 0;
+let dropped = 0;
+
+async function delayedRoute() {
+  const route = createSocket("udp4");
+  let guestPort;
+  const loopback = "127.0.0.1";
+  route.on("message", (data, sender) => {
+    if (sender.port !== 39731) guestPort ??= sender.port;
+    if (sender.port !== 39731 && sender.port !== guestPort) return;
+    const target = sender.port === 39731 ? guestPort : 39731;
+    if (++packets % 200 === 0) {
+      dropped++;
+      return;
+    }
+    setTimeout(() => route.send(data, target, loopback), 40 + packets % 9);
+  });
+  route.bind(0, loopback);
+  await once(route, "listening");
+  return route;
+}
+
+async function play(index) {
+  if (platform === "windows") requireWindowsSteamClosed();
+  const temp = newRunDirectory(source);
+  let route;
+  try {
+    const game = join(temp, "game");
+    copyTestGame(source, game, platform);
+    const mods = join(game, config.modInstall.path[platform], artifact.identity.id);
+    for (const file of artifact.files) {
+      const target = join(mods, file);
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(join(mod, file), target);
+    }
+    const launch = prepareLaunch(temp, game, config, root, platform);
+    if (platform === "mac") {
+      // The headless helper denies even loopback sockets. Keep the profile
+      // overrides, offline autoload, bootstrap checks and crash handler.
+      launch.env.AOTA_LIBRARIES = launch.env.AOTA_LIBRARIES.split(":")
+        .filter(path => !path.endsWith("/isolate.dylib")).join(":");
+    }
+    if (index > 1 && process.argv.includes("--lag")) route = await delayedRoute();
+    const log = join(out, index + ".log");
+    const engine = join(out, index + ".engine.log");
+    const fd = openSync(log, "wx");
+    let child;
+    try {
+      child = spawn(launch.command, [
+        ...launch.args, "--windowed", "--resolution", "800x450",
+        "--audio-driver", "Dummy", "--log-file", engine,
+      ], {
+        cwd: game, stdio: ["ignore", fd, fd], timeout: 100000, killSignal: "SIGKILL",
+        env: {
+          ...launch.env,
+          AOTA_TEST_PROBE: join(import.meta.dirname, "trio.gd").replaceAll("\\", "/"),
+          TRIO_ROLE: String(index),
+          TRIO_PORT: String(route?.address().port ?? 39731),
+          TRIO_OUT: out.replaceAll("\\", "/"),
+          TRIO_EDGE: edge ? "1" : "0",
+        },
+      });
+    } finally {
+      closeSync(fd);
+    }
+    const [code] = await once(child, "exit");
+    const files = readdirSync(launch.env.AOTA_TEST_USER_DIR, { recursive: true })
+      .filter(file => file.endsWith(".save"));
+    console.log(index + "P", code, files);
+    const text = readFileSync(log, "utf8") + readFileSync(engine, "utf8");
+    assert.ok(!/SCRIPT ERROR|CHECK FAIL|NATIVE_FAIL/.test(text), "Game errors in " + log);
+    assert.equal(code, 0);
+    assert.match(text, /QA Steam offline/);
+    assert.match(text, /QA Godot user data isolated/);
+    assert.match(text, /CHECK PASS/);
+    if (index === 1) assert.ok(files.some(file => file.endsWith("player_run.save")));
+    else assert.deepEqual(files, []);
+    return JSON.parse(text.match(/^OBS state (.+)$/m)[1]);
+  } finally {
+    if (route) {
+      route.removeAllListeners("message");
+      await delay(60);
+      route.close();
+    }
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+async function assignFromDashboard() {
+  const origin = "http://127.0.0.1:39732";
+  const deadline = Date.now() + 60000;
+  while (!existsSync(join(out, "web"))) {
+    assert.ok(Date.now() < deadline, "Dashboard timeout");
+    await delay(100);
+  }
+  const page = await fetch(origin);
+  assert.equal(page.status, 200);
+  const path = (await page.text()).match(/action="(\/assign\/[^"]+\/2)"/)[1];
+  for (const status of [303, 403]) {
+    const response = await fetch(origin + path, {
+      method: "POST", headers: { Origin: origin }, redirect: "manual",
+    });
+    assert.equal(response.status, status);
+  }
+}
+
+const tasks = [1, 2, 3].map(play);
+if (edge) tasks.push(assignFromDashboard());
+const results = await Promise.allSettled(tasks);
+if (packets) console.log({ packets, dropped });
+if (existsSync(join(out, "pin"))) unlinkSync(join(out, "pin"));
+for (const result of results) {
+  if (result.status === "rejected") throw result.reason;
+}
+assert.deepEqual(results[0].value, results[1].value);
+if (!edge) assert.deepEqual(results[0].value, results[2].value);
+console.log("PASS: Matching host and connected guest states.");
