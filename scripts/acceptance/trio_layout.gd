@@ -11,6 +11,18 @@ var frames := 0
 func _ready():
     process_mode = Node.PROCESS_MODE_ALWAYS
     process_priority = 1000
+    RenderingServer.frame_pre_draw.connect(_check_anchors)
+
+func _check_anchors():
+    if not is_instance_valid(mod):
+        return
+    for marker in mod.panel.markers:
+        if not marker.is_visible_in_tree() or not is_instance_valid(marker.anchor):
+            continue
+        var sprite = marker.anchor
+        var head = sprite.get_global_transform_with_canvas() * Vector2(0, sprite.visual_top_offset.y)
+        var delta = head - (marker.position + Vector2(7, 24))
+        check(absf(delta.x) <= 0.51 and absf(delta.y) <= 0.51, "marker drift " + str(marker.name))
 
 func bounds(node):
     return node.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, node.size)
@@ -28,6 +40,14 @@ func _process(_delta):
     var active := []
     var native := []
     var hud = get_tree().current_scene.hud
+    if hud.header.blocking_background.visible or hud.header.map_button.map_background.is_visible_in_tree():
+        if not mod.guest:
+            check(not panel.visible, "multiplayer panel over native modal")
+    if not panel.visible:
+        return
+    if phase in ["camp", "finish"]:
+        check(not panel.backdrop.visible and is_instance_valid(mod.guest.scene), "camp obscures scene")
+        check(panel.dialog.position.y >= 243 and panel.dialog.get_rect().get_center().x == 320, "camp position")
     var action = hud.action_panel
     var view = get_viewport().get_visible_rect()
     if not panel.backdrop.visible:
@@ -83,6 +103,8 @@ func _process(_delta):
         active.append(element)
     if phase == "NOTHING" and not mod.state.paused and mod.state.available.size() > 0:
         check(count > 0, "no battle markers")
+    if phase == "NOTHING" and mod.state.available.is_empty():
+        check(count == 0, "markers over next turn control")
     if phase == "lobby":
         check(count == mod.state.online.size(), "wrong lobby marker count")
     var key = str([phase, count, active.map(func(c): return c.name)])

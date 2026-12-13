@@ -15,6 +15,7 @@ const EXTENT = Vector2(15, 19)
 
 var slot: int
 var frame := 0
+var anchor: UnitSprite
 var native: Control
 var original_tint: Color
 
@@ -24,6 +25,16 @@ func _init(index: int):
     size = EXTENT
     mouse_filter = MOUSE_FILTER_IGNORE
     hide()
+
+func follow():
+    if not is_instance_valid(anchor):
+        clear()
+        return
+    # Camera motion and movement tweens finish after _process. Resolve the
+    # head in canvas coordinates immediately before the frame is drawn.
+    var transform = anchor.get_global_transform_with_canvas()
+    var head = transform * Vector2(0, anchor.visual_top_offset.y)
+    position = (head - Vector2(7, 24)).round()
 
 func _process(_delta):
     if visible:
@@ -55,20 +66,22 @@ func _pixels(pattern: Array, origin: Vector2, color: Color, outline: bool):
                 else:
                     draw_rect(cell, shade)
 
-func place(at: Vector2, arrow: Control = null):
+func place(sprite: UnitSprite, arrow: Control = null):
     if native != arrow:
         clear()
         native = arrow
         if native:
             original_tint = native.self_modulate
             native.self_modulate = Color.TRANSPARENT
-    position = at.round()
+    anchor = sprite
+    follow()
     show()
 
 func clear():
     if is_instance_valid(native):
         native.self_modulate = original_tint
     native = null
+    anchor = null
     hide()
 
 func _exit_tree():

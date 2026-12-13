@@ -7,6 +7,8 @@ const Marker = preload("res://gdpatch/mods/astral_trio/seat_marker.gd")
 const RAIL = 564
 const WIDTH = 72
 var markers := []
+var nearby_huds := []
+var moved_huds := {}
 var backdrop := ColorRect.new()
 var dialog := Panel.new()
 var accents := []
@@ -23,6 +25,7 @@ var target_at := 0
 
 func _ready():
     layer = 1024
+    RenderingServer.frame_pre_draw.connect(_align)
     process_mode = Node.PROCESS_MODE_ALWAYS
     is_zh = TranslationServer.get_locale().begins_with("zh")
     font = load("res://assets/fonts/chinese/ChillDuanHeiSongMedium.otf") if is_zh else load("res://assets/fonts/body_font.tres")
@@ -119,14 +122,15 @@ func draw_ui(mode: String, seat: int, data: Dictionary, note: String, picker, ma
     shown.clear()
     var joining = mode in ["join", "connecting"]
     var in_camp = mode == "room" and data.get("phase") in ["camp", "finish"]
-    backdrop.visible = joining or in_camp
-    dialog.visible = backdrop.visible
+    backdrop.visible = joining
+    dialog.visible = joining or in_camp
     if joining:
         dialog.position = Vector2(158, 103)
         dialog.size = Vector2(324, 144)
     elif in_camp:
-        dialog.position = Vector2(156, 60)
-        dialog.size = Vector2(328, 236)
+        var height = 34 + 22 * data.options.size()
+        dialog.position = Vector2(154, 352 - height)
+        dialog.size = Vector2(332, height)
     _markers(mode, data, picker, machine)
     address.visible = mode == "join"
     pin.visible = address.visible
@@ -151,7 +155,7 @@ func draw_ui(mode: String, seat: int, data: Dictionary, note: String, picker, ma
                 item("connect", words("连接", "Connect"), 174, 209, 140, "connect")
             item("cancel", words("返回", "Back"), 326, 209, 140, "back")
         "room":
-            if seat > 1 and not in_camp and data.get("phase") != "lobby":
+            if seat > 1 and data.get("phase") != "lobby":
                 item("badge", "%dP" % seat, RAIL, 55, 23, "", 0, true, 19)
                 item("leave", words("离开", "Leave"), RAIL + 26, 55, 46, "leave", 0, true, 19)
             if in_camp:
@@ -159,11 +163,11 @@ func draw_ui(mode: String, seat: int, data: Dictionary, note: String, picker, ma
                 var heading = words("等待房主选择", "Host choosing")
                 if data.phase == "finish":
                     heading = words("胜利", "Victory") if progress.won else words("战败", "Defeat")
-                item("camp", heading, 172, 76, 296)
-                item("progress", "Lv. %d     EXP %d     %s %d" % [progress.level + 1, progress.xp, words("战斗", "Battles"), progress.completed], 172, 102, 296)
-                item("leave", words("离开房间", "Leave room"), 250, 258, 140, "leave")
+                var top = int(dialog.position.y) + 6
+                item("camp", heading, 160, top, 128)
+                item("progress", "Lv. %d     EXP %d     %s %d" % [progress.level + 1, progress.xp, words("战斗", "Battles"), progress.completed], 292, top, 188)
                 for i in data.options.size():
-                    item("option%d" % i, data.options[i][1], 172, 135 + i * 26, 296)
+                    item("option%d" % i, data.options[i][1], 160, top + 25 + i * 22, 320, "", 0, true, 19)
             elif data.get("phase") == "lobby":
                 _lobby(seat, data)
             elif seat > 1 and data.get("phase") in ["host", "leader", "VIEWING_VICTORY", "VIEWING_DEFEAT", "VIEWING_CONCLUSION"]:
@@ -228,31 +232,27 @@ func _battle(seat, data):
 
 func _markers(mode, data, picker, machine):
     var placed := []
+    nearby_huds.clear()
     if (mode == "room" and data.get("phase") in ["lobby", "leader", "host"]
             and is_instance_valid(picker) and not picker._is_confirming):
         for i in 3:
             if i+1 in data.online:
                 var sprite = picker.role_columns[i].selected_unit.sprite
-                var anchor = sprite.get_global_transform_with_canvas().origin
                 var marker = markers[i]
-                marker.place(anchor + Vector2(-7, -52))
+                marker.place(sprite)
                 marker.modulate = Color.WHITE
                 placed.append(marker)
     elif mode == "room" and data.get("phase") in ["NOTHING", "PLAYER_SKILL_TARGETING"] and is_instance_valid(machine):
-        if not machine.get_tree().paused and not machine.hud.header.blocking_background.visible:
+        var choosing = data.owner > 0 or not data.available.is_empty()
+        if choosing and not machine.get_tree().paused and not machine.hud.header.blocking_background.visible:
             _battle_markers(machine, data, placed)
     for marker in markers:
         if not marker in placed:
             marker.clear()
+    _align()
 
 func _battle_markers(machine, data, placed):
-    var reserved := []
-    if data.owner:
-        reserved.append(Rect2(240, 35, 160, 20))
-    for unit in machine.context.units.get_all_units():
-        if unit.is_alive and unit.sprite.visible:
-            var at = unit.sprite.get_global_transform_with_canvas().origin.round()
-            reserved.append(Rect2(at.x - 15, at.y - 31, 30, 51))
+    nearby_huds.assign(machine.hud._unit_to_hud_map.values())
     for unit in machine.context.units.get_champions():
         var slot = GameData.CHAMPION_ROLES.find(unit.job.role) + 1
         var hud = machine.hud._unit_to_hud_map.get(unit)
@@ -261,17 +261,41 @@ func _battle_markers(machine, data, placed):
         if data.owner > 0 and machine.context.units.selected_unit != unit:
             continue
         var marker = markers[slot - 1]
-        var at = unit.sprite.get_global_transform_with_canvas().origin.round()
-        # Staggered rows can put the previous unit's health at head height.
-        for offset in [Vector2(-7, -52), Vector2(-32, -51), Vector2(18, -51), Vector2(-32, -25), Vector2(18, -25)]:
-            var rect = Rect2(at + offset, Marker.EXTENT)
-            if rect.position.y < 37 or rect.end.x >= RAIL or reserved.any(func(other): return other.intersects(rect)):
+        marker.place(unit.sprite, hud.ready_arrow_sprite)
+        marker.modulate = Color.WHITE if data.owner > 0 or slot in data.available else Color("a5a0a7")
+        placed.append(marker)
+
+func _restore_huds():
+    for hud in moved_huds:
+        if is_instance_valid(hud):
+            hud.position = moved_huds[hud]
+    moved_huds.clear()
+
+func _align():
+    _restore_huds()
+    if not visible:
+        return
+    for marker in markers:
+        if not marker.visible:
+            continue
+        marker.follow()
+        # Keep the arrow centered. A unit one row behind can have its HP bar
+        # directly over this head. Move only that readout until the gap opens.
+        var bounds = marker.get_global_rect().grow(2)
+        for hud in nearby_huds:
+            if not is_instance_valid(hud) or not hud.health_bar.is_visible_in_tree():
                 continue
-            marker.place(rect.position, hud.ready_arrow_sprite)
-            marker.modulate = Color.WHITE if data.owner > 0 or slot in data.available else Color("a5a0a7")
-            placed.append(marker)
-            reserved.append(rect)
-            break
+            var bar = hud.health_bar
+            var rect = bar.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, bar.size)
+            if bounds.intersects(rect):
+                if not moved_huds.has(hud):
+                    moved_huds[hud] = hud.position
+                var left = bounds.position.x - rect.end.x
+                var right = bounds.end.x - rect.position.x
+                hud.position.x += floorf(left) if absf(left) < right else ceilf(right)
+
+func _exit_tree():
+    _restore_huds()
 
 func _can_move(data) -> bool:
     return data.get("valid", false) and not data.paused

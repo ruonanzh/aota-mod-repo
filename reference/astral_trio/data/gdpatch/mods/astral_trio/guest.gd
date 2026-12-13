@@ -8,6 +8,8 @@ var history: PlayerHistory
 var original_run: PlayerRunState
 var picker: TeamBuildingScene
 var scene: BattleScene
+var waiting := false
+var panel_was_visible := false
 
 func enter(machine: GameStateMachine):
     gsm = machine
@@ -38,11 +40,26 @@ func lobby(data: Dictionary):
             if unit.job.id == data.job_ids[i] and col.selected_unit != unit:
                 col.selected_unit = unit
 
+func wait_for_host():
+    if is_instance_valid(scene) and not waiting:
+        waiting = true
+        panel_was_visible = scene.hud.action_panel.visible
+        scene.set_physics_process(false)
+        scene.hud.hide_all_battle_elements()
+        scene.hud.toggle_floating_hud_visibility(false)
+        scene.context.cinematics.clear_unit_visuals_for_cinematic()
+        scene.context.units.reset_select_and_hover()
+        # The last skill can still emit a delayed hover / card update.
+        scene.hud.action_panel.hide()
+
 func clear_scene():
     if is_instance_valid(picker):
         picker.queue_free()
         picker = null
         gsm.controller.hud.reset_all_engine_dependent_elements()
+    if waiting:
+        gsm.controller.hud.action_panel.visible = panel_was_visible
+        waiting = false
     if is_instance_valid(scene):
         scene.tear_down_current_scenario()
         scene.queue_free()

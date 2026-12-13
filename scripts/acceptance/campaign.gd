@@ -26,6 +26,8 @@ func run(trio, game, seat):
             last_camp = JSON.stringify(mod.campaign)
             final = mod.campaign.progress
             printerr("CAMP ",last_camp)
+        if role != 1 and mod.campaign.get("stage") == "finish" and mod.state.get("phase") != "finish":
+            return fail("guest result replaced before host exit")
         if status != last_status:
             last_status = status
             last_progress = Time.get_ticks_msec()
@@ -123,6 +125,10 @@ func act(m):
     if mod.state.valid:
         mod._action("move", mod.state.hover)
         return
+    # Combat Study draws through Player.get_spell_at_level even when passed
+    # the simulator inventory. Keep speculative draws out of the live run.
+    var reward = Player.run_state.rng.reward
+    var reward_state = reward.state
     var best = -INF
     var target = -1
     var skills = state._skill.actor.get_all_skills()
@@ -133,6 +139,7 @@ func act(m):
         if skill != state._skill:
             skill.reset_targeting_state()
         for tile in skill.available_tiles:
+            reward.state = reward_state
             sim.reset()
             var event = await sim.simulate_skill_usage(skill, tile)
             if event == null:
@@ -147,6 +154,9 @@ func act(m):
                 best = value
                 target = mod.battle.targets.find(tile)
                 chosen = skill
+    if reward.state != reward_state:
+        printerr("OBS restored preview reward state ", state._skill.actor.job.id)
+    reward.state = reward_state
     if chosen != state._skill:
         printerr("USE ", chosen.data.id)
         mod._action("skill", skills.find(chosen))

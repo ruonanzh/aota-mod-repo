@@ -242,6 +242,11 @@ func _sync():
         return
     if guest:
         return
+    # The finish command already supplies the guest results screen. A generic
+    # waiting update in the same poll would immediately replace it.
+    if room.locked and campaign.get("stage") == "finish":
+        state = {"phase": "results", "online": online}
+        return
     var data := {"phase": "host", "online": online}
     if not room.locked and is_instance_valid(picker):
         data.phase = "lobby"
@@ -281,6 +286,8 @@ func _received(data):
         picker.context.units.selected_unit = picker.role_columns[room.seat-1].selected_unit
 
 func _input(event):
+    if not panel.visible:
+        return
     if mode == "join" and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         get_viewport().set_input_as_handled()
         _stop()
@@ -341,7 +348,9 @@ func _play(op: Dictionary):
             _abort("Could not load camp progress")
             return
         battle.detach()
-        guest.clear_scene()
+        # Retain the last local battlefield behind the camp strip. The next
+        # battle or the exit path owns teardown of the old scene.
+        guest.wait_for_host()
         Player.run_state = run
         var progress = Camp.progress(run)
         campaign = {"stage": op.action, "progress": progress, "options": op.options}
@@ -434,10 +443,18 @@ func _process(_delta):
             _sync()
         room.release_if_ready()
         dashboard.poll(state, _action)
-    elif guest:
+    elif guest and not guest.waiting:
         _battle_tick(guest.scene)
     if frozen or guest:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-    if room and not room.waiting and room.active.is_empty():
+    # The native route, Codex and settings draw below our CanvasLayer.
+    # Keep processing the room but let those screens own the viewport.
+    var header = gsm.controller.hud.header
+    var covered = header.blocking_background.visible or header.map_button.map_background.is_visible_in_tree()
+    if current is GameState_MainMenu and is_instance_valid(current._main_menu_screen):
+        var menu = current._main_menu_screen
+        covered = covered or menu.credits_overlay.visible or menu.abandon_run_overlay.visible
+    panel.visible = guest != null or not covered
+    if panel.visible and room and not room.waiting and room.active.is_empty():
         panel.flush_hover(state, room.seat)
     panel.draw_ui(mode, room.seat if room else 0, state, note if now < note_until else "", picker, battle.machine)
