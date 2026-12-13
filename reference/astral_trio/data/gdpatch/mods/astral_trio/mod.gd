@@ -62,24 +62,29 @@ func _message(text: String):
 func _lock_picker(value: bool):
     if not is_instance_valid(picker):
         return
-    # Reserve the title strip for the roster while the party markers are up.
     var marked = value or (room != null and room.locked)
     picker.team_building_instructions_label.visible = not marked and not picker._is_selecting_leader
     picker.set_process(not value)
     picker.confirm_button.visible = not value
     picker.randomize_button.visible = not value and not picker._is_selecting_leader
     for col in picker.role_columns:
-        var grid = col.champion_buttons[0].get_parent()
-        if marked and not grid.has_meta("trio_origin"):
-            grid.set_meta("trio_origin", grid.position)
-            grid.position.y -= 17
-        elif not marked and grid.has_meta("trio_origin"):
-            grid.position = grid.get_meta("trio_origin")
-            grid.remove_meta("trio_origin")
         col.set_process(not value)
-        for button in col.champion_buttons:
-            button.set_process(not value)
-            button.is_enabled = not value
+        for index in col.unit_list.size():
+            var button = col.champion_buttons[index]
+            var connected = button.enablement_changed.is_connected(_keep_portrait_locked)
+            if value:
+                if not connected:
+                    button.enablement_changed.connect(_keep_portrait_locked)
+                button.is_enabled = false
+            elif connected:
+                button.enablement_changed.disconnect(_keep_portrait_locked)
+        if not value:
+            col.update_button_visual_state()
+
+func _keep_portrait_locked(button: InteractiveControl, enabled: bool):
+    # Changing the selected unit redraws all three columns.
+    if enabled:
+        button.is_enabled = false
 
 func _open():
     room = Room.new()

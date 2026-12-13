@@ -134,7 +134,8 @@ func draw_ui(mode: String, seat: int, data: Dictionary, note: String, picker, ma
     _markers(mode, data, picker, machine)
     address.visible = mode == "join"
     pin.visible = address.visible
-    input_guard.visible = seat > 1 or joining
+    var choosing_team = mode == "multi" or (mode == "room" and data.get("phase") == "lobby")
+    input_guard.visible = seat > 1 or joining or choosing_team
     if not data.has("turn"):
         queued_tile = -1
     match mode:

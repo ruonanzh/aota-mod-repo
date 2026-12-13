@@ -39,6 +39,7 @@ func _process(_delta):
     var phase = mod.state.get("phase", mod.mode)
     var active := []
     var native := []
+    var portraits := []
     var hud = get_tree().current_scene.hud
     if hud.header.blocking_background.visible or hud.header.map_button.map_background.is_visible_in_tree():
         if not mod.guest:
@@ -71,7 +72,7 @@ func _process(_delta):
             for col in mod.picker.role_columns:
                 for button in col.champion_buttons:
                     if button.is_visible_in_tree():
-                        native.append(bounds(button))
+                        portraits.append(bounds(button))
         if is_instance_valid(mod.battle.machine):
             native.append(Rect2(458, 0, 182, 50))
             for target in mod.state.get("tiles", []):
@@ -100,6 +101,10 @@ func _process(_delta):
         for other in native:
             if box.intersects(other):
                 check(false, "%s overlaps native at %s %s %s" % [element.name, phase, box, other])
+        # Lobby markers may overhang the original portrait grid.
+        if not element in panel.markers:
+            for portrait in portraits:
+                check(not box.intersects(portrait), "%s overlaps portrait at %s" % [element.name, phase])
         active.append(element)
     if phase == "NOTHING" and not mod.state.paused and mod.state.available.size() > 0:
         check(count > 0, "no battle markers")

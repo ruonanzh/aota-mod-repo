@@ -65,6 +65,65 @@ func key_event(code, down):
     for i in 4:
         await get_tree().process_frame
 
+func picker_selection():
+    return mod.picker.role_columns.map(func(col): return col.selected_unit.job.id)
+
+func picker_enablement():
+    return mod.picker.role_columns.map(func(col):
+        return col.champion_buttons.map(func(button): return button.is_enabled))
+
+func picker_positions():
+    return mod.picker.role_columns.map(func(col): return col.champion_buttons[0].get_parent().position)
+
+func check_locked_picker():
+    var previous = picker_selection()
+    var active = mod.picker.context.units.selected_unit
+    for col in mod.picker.role_columns:
+        # Native redraws must respect the lock when the network changes a selection.
+        col.update_button_visual_state()
+        for i in col.unit_list.size():
+            var button = col.champion_buttons[i]
+            click(button.get_global_transform_with_canvas() * (button.size / 2))
+            await get_tree().process_frame
+            if button.is_enabled:
+                fail("a multiplayer portrait became enabled")
+                return false
+    if not mod.panel.input_guard.visible or picker_selection() != previous or mod.picker.context.units.selected_unit != active:
+        fail("multiplayer portrait click changed the selection")
+        return false
+    return true
+
+func check_picker_round_trip():
+    var enabled = picker_enablement()
+    var positions = picker_positions()
+    var roles = picker_selection()
+    if not enabled.any(func(group): return group.has(false)) or not enabled.any(func(group): return group.has(true)):
+        fail("picker test needs both unlocked and locked champions")
+        return false
+    for attempt in 2:
+        press("multi")
+        await get_tree().process_frame
+        await get_tree().process_frame
+        if picker_positions() != positions:
+            fail("multiplayer portrait grid moved")
+            return false
+        if mod.picker.confirm_button.visible or mod.picker.randomize_button.visible:
+            fail("native confirmation shown in multiplayer menu")
+            return false
+        if not await check_locked_picker():
+            return false
+        press("back")
+        await get_tree().process_frame
+        await get_tree().process_frame
+        if picker_enablement() != enabled or picker_selection() != roles or picker_positions() != positions:
+            fail("return changed the solo picker")
+            return false
+        if not mod.picker.confirm_button.visible or not mod.picker.randomize_button.visible:
+            fail("native controls not restored")
+            return false
+    printerr("OBS picker two round trips restored native locks and grid")
+    return true
+
 func check_shortcuts():
     # Only one of the three test windows can have OS focus at a time.
     var focus = AstraInput._is_game_window_focused
@@ -204,6 +263,9 @@ func host():
     else:
         Player.run_state.rng.restore(42, 23456789, 23456789, 23456789)
     await get_tree().create_timer(0.6).timeout
+    if edge and not await check_picker_round_trip():
+        return
+    var positions = picker_positions()
     press("multi")
     await get_tree().create_timer(0.1).timeout
     press("host")
@@ -215,6 +277,12 @@ func host():
         await get_tree().process_frame
     await get_tree().create_timer(1.1).timeout
     printerr("OBS joined ", mod.state.online, " ", mod.state.jobs)
+    if edge:
+        if picker_positions() != positions:
+            return fail("lobby portrait grid moved")
+        if not await check_locked_picker():
+            return
+        printerr("OBS lobby host portraits locked")
     press("start")
     await get_tree().create_timer(0.5).timeout
     if not mod.picker._is_selecting_leader:
@@ -374,6 +442,10 @@ func guest():
     press("next")
     await get_tree().create_timer(0.3).timeout
     printerr("OBS guest ",role," ",mod.state.jobs)
+    if edge:
+        if not await check_locked_picker():
+            return
+        printerr("OBS lobby guest portraits locked ", role)
     if not failure.is_empty():
         var changed := false
         while mod.room:
