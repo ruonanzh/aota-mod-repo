@@ -35,29 +35,59 @@ The animated seat markers identify the Knight in gold, the Mage in blue and the 
 The markers follow the champions. While targeting, only the acting champion has a marker.
 The right side of the battlefield holds the multiplayer controls above the Scroll prompts.
 
-## Local acceptance
+## Network acceptance
 
-After validation, run the following commands from the workspace root with the sample in `your_mods/astral_trio/`.
+Start with three isolated game copies on one computer. This checks synchronization and simulates network faults. Then use three computers to test the public route with manual input. The room binds to `127.0.0.1`, so a second computer joins through Playit even if it shares the host's LAN.
+
+### Local regression
+
+Record the game directory and validate `your_mods/astral_trio/`. Run each command separately from the workspace root with Node.js 22.19 or later. Close any existing Astral Trio host on that computer so the test can bind the room port.
 Each command opens three isolated game windows with offline Steam and local networking. On Windows, exit Steam first.
 
 ```sh
 node scripts/acceptance/trio.mjs
-node scripts/acceptance/trio.mjs --edge
+node scripts/acceptance/trio.mjs --edge --layout
 node scripts/acceptance/trio.mjs --lag
 node scripts/acceptance/trio.mjs --timeout
 node scripts/acceptance/trio.mjs --desync
-node scripts/acceptance/trio.mjs --campaign
+node scripts/acceptance/trio.mjs --campaign --layout
 ```
 
 The first run compares every command digest and the three local game states after the first enemy turn.
 The second checks room rejection, dashboard assignment, native Scroll input, disconnect handling, host shortcuts and blocked turn restart.
 The third adds 40 to 48 milliseconds per direction and drops every 19th datagram on the loopback routes.
-The fourth cuts traffic to the third seat. The fifth changes health in one guest process.
+The fourth cuts traffic to the third seat and checks that the session ends on timeout. The fifth changes health in one guest process and checks that the session ends on a state mismatch.
 The campaign test plays through victory or defeat with three isolated clients. It accelerates animations and uses native Move previews.
 The test compares battle commands, camp updates and the final campaign result. Check the host log for the outcome and battle count.
 Add `--layout` to measure control bounds, Scroll clearance and marker animation during a run.
-Each run checks guest saves and keeps diagnostic logs under `.preview/`.
+An ordinary run passes when the command reports matching execution digests and final state. An intentional failure passes when it reports that the session ended for the expected reason. Check the printed `Evidence:` directory for `1.engine.log`, `2.engine.log` and `3.engine.log`. The runner also checks that fresh guest profiles created no saves.
 The macOS test allows network sockets for the copied games. The standard headless runner blocks sockets.
+
+### Public playtest on three computers
+
+1. Use the same game build, Astral Trio version and gameplay mods on all three computers. Open each game and confirm that the multiplayer entry appears. Set aside test profiles. Give each guest an existing solo run, close the games and record the guest save filenames, SHA-256 hashes and modification times. Record the host's starting run history and unlocks.
+2. On the host computer, start the room and use the built-in `playit-multiplayer` skill to configure a UDP tunnel to `127.0.0.1:39731`. Check that the Agent and tunnel are online. Keep the host's game and Agent running. Use at least one guest on a different Internet connection, such as a phone hotspot. Both guests join with the assigned public `hostname:port` and the room code.
+3. Enter one wrong eight-character code before a valid join. Check that the game rejects it and lets the guest retry. Join one guest at a time. Check that the first becomes 2P Mage and the next becomes 3P Rogue, and that the host can confirm only after both join. Use at least one champion that the host has unlocked and a guest has yet to unlock. Check that all three see the host's roster and the same selections. Pick a leader and difficulty, then enter the first battle.
+4. Assign each seat in turn. Try one assignment from the host's local control page and one from the game UI. Each seat should complete a native Move and a Scroll when available. On a guest turn, move in and out of a tile preview, switch or cancel a Scroll, then confirm. Try clicking the same Scroll twice quickly. The Scroll should be spent once on all three games. Have the other guest try to act during that turn and check that the battle stays at the same step. Check that `M` and `Esc` work for the host and that `R` cannot restart a multiplayer turn.
+5. Keep all three players in the room through the ending. Compare enemy turns, random effects, health, positions, Scroll charges and remaining actions after each battle. At camp, take at least one reward and one Upgrade. Compare the resulting inventory and party level at the next battle. Follow at least one route or region transition. Compare the final result, experience and battle count on all three games. Record any scenario the run did not reach as untested.
+6. Return to the main menu from the host and check that the guests leave the room and the local control page stops responding. Copy the game logs before restarting. Close and relaunch all three games. Check the host's new history entry and any unlocks earned by the run. On each guest, compare the save filenames, hashes and modification times with the pre-test snapshot. Then check that Continue opens the original solo run.
+
+### Disconnect and recovery
+
+Use a fresh room for each case and get to a battle before interrupting play.
+
+| Case | Test step | Pass condition |
+| --- | --- | --- |
+| Planned guest departure | 3P selects **Leave** during its turn. | 3P returns to the menu. The host takes over 3P and the remaining players finish the turn. A spent Move or Scroll stays spent. |
+| Unexpected connection loss | Disconnect 3P's test device from the network while the room is waiting on a new action. Restore its connection after the session ends. | The host shows a disconnect or timeout and returns to the menu. Remaining guests exit the room. Start a fresh room and verify that both guests can rejoin and complete a Move. |
+| Host exits | The host returns to the main menu using the game menu during a battle. | The room closes on both guests. The local control page closes. A new room starts with a new code. |
+| Temporary delay and loss | Run `--lag` locally. Add `--edge` to repeat Scroll and departure checks on the same delayed routes. | Acknowledged commands execute once and all participating clients agree on the state. |
+
+### Check the evidence
+
+- Keep one game log per seat. On macOS, the standard game log is `~/Library/Application Support/attack_of_the_astrals/logs/godot.log`. The three local test copies write their own logs. In the game data directory, the account's save files include `player_profile.save`, `player_history.save` and `player_run.save` when a run is active.
+- Extract the `TRIO <step> <action> <sha256>` lines in order. For a full session, all three traces must be nonempty, consecutive from step 1, and identical through `finish`. After a deliberate departure, compare the guest trace through its last participation and compare the two remaining traces to the end of the test. On a mismatch, record the first differing or missing step and the corresponding player action.
+- Record build, mod version, OS, connection route, expected and observed results, the first failure if any, and the save comparison. Capture the lobby, a guest action, camp and the ending locally if the report needs screenshots. Compare with the [0.5.0 baseline](../../scripts/astral-trio-0.5.0-baseline.md). That baseline covers local macOS testing. Record public Playit and Windows results separately once exercised.
 
 ## Connection checks
 

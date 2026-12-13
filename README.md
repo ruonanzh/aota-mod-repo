@@ -4,6 +4,10 @@ This repository is the Attack of the Astrals mod workspace for Mod Agent in Pi D
 
 For new assets, Mod Agent uses Ark. Seedream 5.5 generates the artwork, and Seedance 2.5 Flash generates battle videos.
 
+## Multiplayer testing
+
+Use the [Astral Trio network test guide](reference/astral_trio/README.md#network-acceptance) for local three-instance checks and a full session over Playit.
+
 ## Acknowledgements
 
 A big thank-you to the GDPatch team and contributors. Their open-source Godot mod loader makes it possible for this workspace to load mods into Attack of the Astrals.
