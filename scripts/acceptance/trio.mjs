@@ -32,6 +32,9 @@ mkdirSync(preview, { recursive: true });
 assert.equal(realpathSync(preview), preview);
 const out = mkdtempSync(join(preview, "network-"));
 const edge = process.argv.includes("--edge");
+const partition = process.argv.includes("--timeout");
+const desync = process.argv.includes("--desync");
+const lag = process.argv.includes("--lag");
 console.log("Evidence:", out);
 
 let packets = 0;
@@ -45,7 +48,8 @@ async function delayedRoute() {
     if (sender.port !== 39731) guestPort ??= sender.port;
     if (sender.port !== 39731 && sender.port !== guestPort) return;
     const target = sender.port === 39731 ? guestPort : 39731;
-    if (++packets % 200 === 0) {
+    packets++;
+    if ((partition && existsSync(join(out, "cut"))) || (lag && packets % 19 === 0)) {
       dropped++;
       return;
     }
@@ -76,7 +80,7 @@ async function play(index) {
       launch.env.AOTA_LIBRARIES = launch.env.AOTA_LIBRARIES.split(":")
         .filter(path => !path.endsWith("/isolate.dylib")).join(":");
     }
-    if (index > 1 && process.argv.includes("--lag")) route = await delayedRoute();
+    if ((index > 1 && lag) || (index === 3 && partition)) route = await delayedRoute();
     const log = join(out, index + ".log");
     const engine = join(out, index + ".engine.log");
     const fd = openSync(log, "wx");
@@ -94,6 +98,7 @@ async function play(index) {
           TRIO_PORT: String(route?.address().port ?? 39731),
           TRIO_OUT: out.replaceAll("\\", "/"),
           TRIO_EDGE: edge ? "1" : "0",
+          TRIO_FAILURE: partition ? "timeout" : desync ? "desync" : "",
         },
       });
     } finally {
@@ -103,7 +108,9 @@ async function play(index) {
     const files = readdirSync(launch.env.AOTA_TEST_USER_DIR, { recursive: true })
       .filter(file => file.endsWith(".save"));
     console.log(index + "P", code, files);
-    const text = readFileSync(log, "utf8") + readFileSync(engine, "utf8");
+    const diagnostic = readFileSync(log, "utf8");
+    const engineLog = readFileSync(engine, "utf8");
+    const text = diagnostic + engineLog;
     assert.ok(!/SCRIPT ERROR|CHECK FAIL|NATIVE_FAIL/.test(text), "Game errors in " + log);
     assert.equal(code, 0);
     assert.match(text, /QA Steam offline/);
@@ -111,7 +118,10 @@ async function play(index) {
     assert.match(text, /CHECK PASS/);
     if (index === 1) assert.ok(files.some(file => file.endsWith("player_run.save")));
     else assert.deepEqual(files, []);
-    return JSON.parse(text.match(/^OBS state (.+)$/m)[1]);
+    const trace = (diagnostic.includes("TRIO ") ? diagnostic : engineLog).match(/^TRIO .+$/gm) ?? [];
+    if (partition || desync) return trace;
+    const state = JSON.parse(text.match(/^OBS state (.+)$/m)[1]);
+    return { trace, state };
   } finally {
     if (route) {
       route.removeAllListeners("message");
@@ -148,6 +158,16 @@ if (existsSync(join(out, "pin"))) unlinkSync(join(out, "pin"));
 for (const result of results) {
   if (result.status === "rejected") throw result.reason;
 }
-assert.deepEqual(results[0].value, results[1].value);
-if (!edge) assert.deepEqual(results[0].value, results[2].value);
-console.log("PASS: Matching host and connected guest states.");
+const [host, mage, rogue] = results.map(result => result.value);
+if (partition || desync) {
+  if (partition) assert.ok(dropped > 0);
+  if (desync) assert.notDeepEqual(host, rogue);
+  console.log("PASS: Session ended on", partition ? "timeout" : "state mismatch");
+} else {
+  assert.ok(host.trace.length >= 8);
+  assert.deepEqual(host, mage);
+  if (!edge) assert.deepEqual(host, rogue);
+  else assert.deepEqual(host.trace.slice(0, rogue.trace.length), rogue.trace);
+  if (lag) assert.ok(dropped > 0);
+  console.log("PASS: Matching execution digests and local state.", host.trace.length, "steps");
+}

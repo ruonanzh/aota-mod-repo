@@ -10,7 +10,7 @@ Ask who will host and how the three players will connect. For a setup question, 
 ## Prepare the mod
 
 1. Start with [Astral Trio](../../../reference/astral_trio/README.md). Copy the manifest and `data/` into an unused `your_mods/astral_trio/` directory.
-2. For changes, follow [mod creation](../mod-creator/SKILL.md). Keep the same mod ID and protocol on all computers.
+2. For changes, follow [mod creation](../mod-creator/SKILL.md). Use the same game build and mod versions on all computers.
 3. Run `validate_mod` on the mod directory. For installation, follow [mod installation](../mod-installer/SKILL.md) on each computer.
 
 ## Connect
@@ -24,6 +24,7 @@ Ask who will host and how the three players will connect. For a setup question, 
 ## Check play
 
 1. Have the host assign a guest. Preview a tile and confirm a Move on that guest.
-2. Compare the resulting positions and health on all screens. Check that the other guest cannot act.
-3. On disconnect, check host control of the vacant seat. Start a new room to admit players after launch.
-4. Report the tested connection, seats, completed actions and remaining checks.
+2. Compare the sequence numbers and execution digests in the three game logs. Check that the other guest cannot act.
+3. After a guest chooses Leave, check that the host controls that seat.
+4. On timeout or mismatch, check that the host returns to the main menu. Record the last matching step.
+5. Report the tested connection, seats, completed actions and remaining checks.

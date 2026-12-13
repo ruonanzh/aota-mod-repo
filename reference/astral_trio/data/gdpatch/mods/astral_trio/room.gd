@@ -1,16 +1,19 @@
 extends RefCounted
 
-# ENet channel 0 carries ordered commands and snapshots. Channel 1 carries
-# disposable frames. Retransmitting an old JPEG can saturate ENet's reliable
-# window and stall the next state even on a different channel.
+# ENet handles ordered UDP delivery and retransmission. The application ACK
+# covers the state after the asynchronous game action has finished.
 signal changed
 signal request(seat: int, command: Dictionary)
 signal snapshot(data: Dictionary)
-signal picture(data: PackedByteArray)
+signal command(data: Dictionary)
+signal released
+signal failed(reason: String)
 signal ended(reason: String)
 
 const PORT = 39731
-const PROTOCOL = 1
+const PROTOCOL = 2
+const LEAVE = 1234
+const EXECUTION_TIMEOUT = 30000
 const RELIABLE = ENetPacketPeer.FLAG_RELIABLE
 var socket: ENetConnection
 var upstream: ENetPacketPeer
@@ -23,12 +26,15 @@ var serial := 0
 var waiting := 0
 var deadline := 0
 var locked := false
-var frame_count := 0
-var frame_bytes := 0
+var sequence := 0
+var active := {}
+var checks := {}
+var execution_deadline := 0
+var last_error := ""
 
 func host() -> Error:
     socket = ENetConnection.new()
-    var err := socket.create_host_bound("127.0.0.1", PORT, 6, 2)
+    var err := socket.create_host_bound("127.0.0.1", PORT, 6, 1)
     if err != OK:
         socket = null
         return err
@@ -38,12 +44,12 @@ func host() -> Error:
 
 func join(address: String, port: int, pin: String) -> Error:
     socket = ENetConnection.new()
-    var err := socket.create_host(1, 2)
+    var err := socket.create_host(1, 1)
     if err != OK:
         socket = null
         return err
     code = pin.strip_edges().to_lower()
-    upstream = socket.connect_to_host(address, port, 2)
+    upstream = socket.connect_to_host(address, port, 1)
     if upstream == null:
         close()
         return ERR_CANT_CONNECT
@@ -66,26 +72,46 @@ func submit(epoch: int, action: String, value: int):
     else:
         if send(upstream, cmd) == OK:
             waiting = serial
+            deadline = Time.get_ticks_msec() + EXECUTION_TIMEOUT
         else:
             ended.emit("Connection lost")
 
-func publish(data: Dictionary):
+func broadcast(data: Dictionary):
     for peer in members:
-        send(peer, {"state": data})
+        send(peer, data)
 
-func stream(jpg: PackedByteArray, data: Dictionary):
-    if jpg.is_empty() or jpg.size() > 256000:
+func begin(op: Dictionary):
+    sequence += 1
+    op.seq = sequence
+    active = op
+    checks.clear()
+    execution_deadline = Time.get_ticks_msec() + EXECUTION_TIMEOUT
+    broadcast({"command": op})
+
+func completed(digest: String):
+    if active.is_empty() or checks.has(seat):
         return
-    # Bind the displayed preview to the exact turn and tile it depicts.
-    var packet := PackedByteArray()
-    packet.resize(8)
-    packet.encode_u32(0, data.get("epoch", 0))
-    packet.encode_s32(4, data.get("hover", -1))
-    packet.append_array(jpg)
-    frame_count += 1
-    frame_bytes += jpg.size()
-    for peer in members:
-        peer.send(1, packet, ENetPacketPeer.FLAG_UNRELIABLE_FRAGMENT)
+    checks[seat] = digest
+    printerr("TRIO ", sequence, " ", active.action, " ", digest)
+    if seat != 1:
+        send(upstream, {"done": sequence, "digest": digest})
+
+func release_if_ready():
+    if active.is_empty() or not checks.has(seat) or seat != 1:
+        return
+    for slot in members.values():
+        if not checks.has(slot):
+            return
+        if checks[slot] != checks[1]:
+            last_error = "State mismatch at step %d on %dP" % [sequence, slot]
+            return
+    broadcast({"release": sequence})
+    _release()
+
+func _release():
+    active = {}
+    execution_deadline = 0
+    released.emit()
 
 func _admit(peer, msg):
     pending.erase(peer)
@@ -96,15 +122,11 @@ func _admit(peer, msg):
     var slot := 3 if members.values().has(2) else 2
     members[peer] = slot
     seen[peer] = 0
-    send(peer, {"seat": slot})
+    send(peer, {"seat": slot, "seq": sequence})
     changed.emit()
 
 func _receive(peer, channel, packet: PackedByteArray):
-    if seat != 1 and channel == 1:
-        if seat > 1 and packet.size() > 8 and packet.size() <= 256008:
-            picture.emit(packet)
-        return
-    if channel != 0 or packet.size() > (512 if seat == 1 else 64000):
+    if channel != 0 or packet.size() > (512 if seat == 1 else 262144):
         return
     var msg = JSON.parse_string(packet.get_string_from_utf8())
     if not msg is Dictionary:
@@ -113,30 +135,60 @@ func _receive(peer, channel, packet: PackedByteArray):
         if pending.has(peer):
             _admit(peer, msg)
         elif members.has(peer):
-            if typeof(msg.get("id")) == TYPE_FLOAT and msg.id == seen[peer] + 1:
+            if msg.has("failed"):
+                last_error = "Execution failed on %dP" % members[peer]
+            elif msg.get("done") == sequence and not active.is_empty() and msg.get("digest") is String:
+                var slot = members[peer]
+                if not checks.has(slot):
+                    checks[slot] = msg.digest
+            elif typeof(msg.get("id")) == TYPE_FLOAT and msg.id == seen[peer] + 1:
                 seen[peer] += 1
                 request.emit(members[peer], msg)
-                send(peer, {"ack": seen[peer]})
+                if socket and members.has(peer):
+                    send(peer, {"ack": seen[peer]})
     elif msg.has("end"):
         ended.emit(str(msg.end))
     elif seat == 0 and (msg.get("seat") == 2 or msg.get("seat") == 3):
         seat = int(msg.seat)
+        sequence = int(msg.seq)
         deadline = 0
         changed.emit()
     elif msg.get("state") is Dictionary and seat > 1:
         snapshot.emit(msg.state)
+    elif msg.get("command") is Dictionary and seat > 1:
+        if not active.is_empty() or msg.command.get("seq") != sequence + 1:
+            last_error = "Command sequence mismatch"
+            return
+        active = msg.command
+        sequence += 1
+        execution_deadline = Time.get_ticks_msec() + EXECUTION_TIMEOUT
+        checks.clear()
+        command.emit(active)
+    elif msg.get("release") == sequence and checks.has(seat) and not active.is_empty():
+        _release()
     elif msg.get("ack") == waiting:
         waiting = 0
+        deadline = 0
 
 func poll():
     var now := Time.get_ticks_msec()
+    if execution_deadline and now > execution_deadline:
+        last_error = "Command timed out at step %d" % sequence
+    if not last_error.is_empty():
+        if seat > 1 and upstream:
+            send(upstream, {"failed": sequence})
+        failed.emit(last_error)
+        return
     if deadline and now > deadline:
-        ended.emit("Join timed out")
+        if seat == 0:
+            ended.emit("Join timed out")
+        else:
+            failed.emit("Command receipt timed out")
         return
     for peer in pending.keys():
         if now > pending[peer]:
             pending.erase(peer)
-            peer.peer_disconnect_now()
+            peer.peer_disconnect()
     for i in 64:
         if socket == null:
             return
@@ -160,6 +212,9 @@ func poll():
                     return
                 if members.erase(peer):
                     seen.erase(peer)
+                    if locked and event[2] != LEAVE:
+                        last_error = "Player connection timed out"
+                        return
                     changed.emit()
             ENetConnection.EVENT_ERROR:
                 ended.emit("Network error")
@@ -167,12 +222,13 @@ func poll():
     if socket:
         socket.flush()
 
-func close():
+func close(reason := ""):
     if socket:
         for peer in members:
-            send(peer, {"end": "Room closed"})
+            send(peer, {"end": reason if reason else "Room closed"})
         if upstream and seat > 1:
-            upstream.peer_disconnect()
+            if upstream.get_state() == ENetPacketPeer.STATE_CONNECTED:
+                upstream.peer_disconnect(LEAVE if reason.is_empty() else 0)
         socket.flush()
         socket.destroy()
         socket = null

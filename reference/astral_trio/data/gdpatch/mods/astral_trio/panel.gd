@@ -4,26 +4,22 @@ signal action(kind: String, value: int)
 var controls := {}
 var address := LineEdit.new()
 var pin := LineEdit.new()
-var view := TextureRect.new()
+var input_guard := Control.new()
 var shown := {}
 var is_zh := false
 var font: Font
 var queued_tile := -1
 var queued_epoch := -1
 var target_at := 0
-var display_epoch := -1
-var display_tile := -1
 
 func _ready():
     layer = 1024
     process_mode = Node.PROCESS_MODE_ALWAYS
     is_zh = TranslationServer.get_locale().begins_with("zh")
     font = load("res://assets/fonts/chinese/ChillDuanHeiSongMedium.otf") if is_zh else load("res://assets/fonts/body_font.tres")
-    view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-    view.size = Vector2(640, 360)
-    view.hide()
-    add_child(view)
+    input_guard.size = Vector2(640, 360)
+    input_guard.hide()
+    add_child(input_guard)
     for field in [address, pin]:
         field.add_theme_font_size_override("font_size", 12)
         field.max_length = 255
@@ -80,11 +76,9 @@ func draw_ui(mode: String, seat: int, data: Dictionary, note: String):
     shown.clear()
     address.visible = mode == "join"
     pin.visible = address.visible
-    view.visible = seat > 1
-    if not view.visible:
-        view.texture = null
+    input_guard.visible = seat > 1 or mode in ["join", "connecting"]
+    if not data.has("turn"):
         queued_tile = -1
-        display_epoch = -1
     match mode:
         "menu":
             item("invite", words("加入游戏", "Join room"), 516, 326, 112, "join")
@@ -108,6 +102,8 @@ func draw_ui(mode: String, seat: int, data: Dictionary, note: String):
                 item("badge", "%dP" % seat, 5, 332, 34)
             if data.get("phase") == "lobby":
                 _lobby(seat, data)
+            elif seat > 1 and data.get("phase") in ["host", "leader", "VIEWING_VICTORY", "VIEWING_DEFEAT", "VIEWING_CONCLUSION"]:
+                item("host_choice", words("等待房主选择", "Waiting for host"), 235, 48, 170)
             elif data.has("turn") and not data.paused:
                 _battle(seat, data)
     if note != "":
@@ -117,9 +113,9 @@ func draw_ui(mode: String, seat: int, data: Dictionary, note: String):
             controls[key].hide()
 
 func _lobby(seat, data):
+    for i in 3:
+        item("seat%d" % i, "%dP" % (i+1) if i+1 in data.online else "...", 205+i*96, 205, 38)
     if seat == 1:
-        for i in 3:
-            item("seat%d" % i, "%dP" % (i+1) if i+1 in data.online else "...", 205+i*96, 205, 38)
         item("code", "UDP 39731 / " + data.code, 460, 63, 174)
         item("start", words("确认 · 选队长", "Choose leader"), 478, 151, 132, "start", 0, data.online.size() == 3)
         item("close", words("解散房间", "Close room"), 478, 181, 132, "leave")
@@ -135,15 +131,15 @@ func _battle(seat, data):
         for slot in data.available:
             item("role%d" % slot, "%dP" % slot, 454 + 35 * slot, 220, 33, "pick", slot)
         item("delegate", words("确认", "Confirm") + " %dP" % data.candidate, 490, 245, 102, "delegate", data.candidate)
-    elif seat == 1 and data.owner > 0:
+    elif data.owner > 0 and data.owner != seat:
         item("acting", words("行动中", "Moving") + " %dP" % data.owner, 490, 220, 102)
     elif seat > 1 and data.available.size() > 0:
         item("standby", words("房主选择中", "Host choosing"), 488, 220, 106)
         item("choice", "%dP" % data.candidate, 488, 245, 106)
-    elif seat > 1 and data.owner == seat:
+    elif data.owner == seat:
         item("undo", words("取消", "Cancel"), 490, 270, 102, "cancel")
         if data.has("castable"):
-            item("cast", words("施放卷轴", "Cast Scroll"), 490, 245, 102, "cast", 0, data.castable and display_epoch == data.epoch)
+            item("cast", words("施放卷轴", "Cast Scroll"), 490, 245, 102, "cast", 0, data.castable)
             return
         item("commit", words("确认行动", "Move"), 490, 245, 102, "move", int(data.hover), _can_move(data))
         for i in data.scroll_names.size():
@@ -155,21 +151,10 @@ func _battle(seat, data):
                 item("skill%d" % i, str(i+1), 490 + 34*i, 295, 32, "skill", i)
 
 func _can_move(data) -> bool:
-    return data.valid and data.epoch == display_epoch and data.hover == display_tile
-
-func display_image(packet: PackedByteArray):
-    var jpg := packet.slice(8)
-    var img := Image.new()
-    if img.load_jpg_from_buffer(jpg) == OK and img.get_size() == Vector2i(640, 360):
-        display_epoch = packet.decode_u32(0)
-        display_tile = packet.decode_s32(4)
-        if view.texture:
-            view.texture.update(img)
-        else:
-            view.texture = ImageTexture.create_from_image(img)
+    return data.get("valid", false) and not data.paused
 
 func pointer(event: InputEvent, data: Dictionary):
-    if not data.has("tiles") or data.paused or data.epoch != display_epoch:
+    if not data.has("tiles") or data.paused:
         return
     if not (event is InputEventMouseMotion or event is InputEventMouseButton):
         return

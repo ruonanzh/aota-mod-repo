@@ -1,8 +1,8 @@
 # Astral Trio
 
-Three players share one Attack of the Astrals run. The host owns the simulation, unlocks, random outcomes and saves.
-Guests see the host's game viewport and send game commands. The host also shares the in-game menus shown during play.
-Use the same mod version on all three computers.
+Three players share one Attack of the Astrals run. Each computer runs the native battle locally.
+The host supplies the roster, campaign data and initial random state. Only the host saves progress.
+Use the same game build, gameplay mods and Astral Trio version on all three computers.
 
 ## Start a room
 
@@ -21,7 +21,7 @@ Use the same mod version on all three computers.
 2. The first guest controls the Mage. The second controls the Rogue.
 3. After both guests join, the host confirms the team, chooses a leader and selects a difficulty.
 4. The host selects an available seat and confirms above the Scrolls. The host can also assign the seat from the local [control page](http://127.0.0.1:39732/).
-5. The active guest moves the pointer over tiles to preview a path. Click the previewed tile or **Move** to commit.
+5. The active player moves the pointer over tiles to preview a path. Click the previewed tile or **Move** to commit.
 6. For a Scroll, select its name and check the preview. Select **Cast Scroll** when the game permits it.
 7. After a Move, cancellation or Scroll, the host assigns the next available champion. The host handles rewards and turn controls.
 8. Only the host controls restart, menus and the shared save. Returning to the main menu closes the room.
@@ -35,20 +35,25 @@ Each command opens three isolated game windows with offline Steam and local netw
 node scripts/acceptance/trio.mjs
 node scripts/acceptance/trio.mjs --edge
 node scripts/acceptance/trio.mjs --lag
+node scripts/acceptance/trio.mjs --timeout
+node scripts/acceptance/trio.mjs --desync
 ```
 
-The first run compares all three game states after the first enemy turn.
+The first run compares every command digest and the three local game states after the first enemy turn.
 The second checks room rejection, dashboard assignment, Scroll casting, disconnect handling and turn restart.
-The third adds 40 to 48 milliseconds per direction and drops every 200th datagram on the loopback routes.
-Each run checks guest saves and keeps logs and screenshots under the sample's `.preview/` directory.
+The third adds 40 to 48 milliseconds per direction and drops every 19th datagram on the loopback routes.
+The fourth cuts traffic to the third seat. The fifth changes health in one guest process.
+Each run checks guest saves and keeps diagnostic logs under `.preview/`.
 The macOS test allows network sockets for the copied games. The standard headless runner blocks sockets.
 
 ## Connection checks
 
 The control page uses loopback TCP port `39732`. Only the game UDP port belongs in Playit.
-Guests run a paused local game with a shared picture and live controls. The stream carries game graphics at up to ten frames per second.
-Allow upload bandwidth for both guests. Sound and voice chat are outside the stream.
+ENet delivers ordered UDP commands. Each battle command includes the host seed and the world, reward and battle generator states.
+Each computer executes the command and computes a SHA-256 digest from its own game state.
+The host waits for matching execution acknowledgments before accepting another command.
 
-If a guest leaves during play, the host takes that seat. A new room admits new guests.
+If a guest selects Leave, the host takes that seat. A network timeout or state mismatch ends the session.
+Check the last matching step in the three logs. A new room admits new guests.
 The host can continue a saved run through the normal single-player menu.
 For UDP timeouts, follow the built-in Playit checks. After testing, confirm that a guest completes a Move in the game.

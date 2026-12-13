@@ -1,5 +1,6 @@
 extends Node
 
+const Guest = preload("res://gdpatch/mods/astral_trio/guest.gd")
 const Room = preload("res://gdpatch/mods/astral_trio/room.gd")
 const BattleLink = preload("res://gdpatch/mods/astral_trio/battle.gd")
 const PanelUI = preload("res://gdpatch/mods/astral_trio/panel.gd")
@@ -15,9 +16,13 @@ var mode := ""
 var state := {}
 var note := ""
 var note_until := 0
-var next_frame := 0
-var last_render := -1
-var next_snapshot := 0
+var guest: Guest
+var pending_scene: BattleScene
+var start_data := {}
+var old_machine: BattleStateMachine
+var settle_after := 0
+var online := []
+var abort_reason := ""
 var prior := ""
 var old_mouse := Input.MOUSE_MODE_HIDDEN
 var frozen := false
@@ -28,6 +33,8 @@ func _ready():
     add_to_group("astral_trio")
     add_child(panel)
     panel.action.connect(_action)
+    battle.host_action.connect(_action)
+    get_tree().node_added.connect(_node_added)
     print("[astral_trio] loaded")
 
 func _freeze(value: bool):
@@ -64,7 +71,9 @@ func _open():
     room = Room.new()
     room.request.connect(_request)
     room.snapshot.connect(_received)
-    room.picture.connect(panel.display_image)
+    room.command.connect(_play)
+    room.failed.connect(_abort)
+    room.released.connect(_sync)
     room.changed.connect(_membership)
     room.ended.connect(_stop)
 
@@ -74,7 +83,7 @@ func _host():
         _stop("UDP 39731 unavailable")
         return
     _freeze(false)
-    last_render = -1
+    online = [1]
     dashboard = Dashboard.new()
     if not dashboard.start():
         _message("Local control panel unavailable")
@@ -107,9 +116,14 @@ func _membership():
     if room.seat > 1:
         mode = "room"
         panel.pin.clear()
+        _freeze(false)
+        guest = Guest.new()
+        guest.enter(get_tree().current_scene.game_state_machine)
         return
-    if battle.remote and not room.members.values().has(battle.owner):
-        battle.reclaim()
+    online = [1] + room.members.values()
+    room.broadcast({"state": {"online": online}})
+    if battle.owner > 1 and not online.has(battle.owner) and room.active.is_empty():
+        battle.owner = 1
     if room.locked and room.members.size() < 2:
         _message(panel.words("玩家离线，房主接管", "Disconnected seat goes to 1P"))
     prior = ""
@@ -120,9 +134,17 @@ func _stop(reason := ""):
         dashboard.close()
         dashboard = null
     if room:
-        room.close()
+        room.close(reason)
         room = null
     battle.detach()
+    if guest:
+        guest.leave()
+        Input.mouse_mode = old_mouse
+        guest = null
+        picker = null
+    pending_scene = null
+    start_data.clear()
+    abort_reason = ""
     _freeze(false)
     if is_instance_valid(picker) and not picker._is_confirming:
         _lock_picker(false)
@@ -154,7 +176,8 @@ func _action(kind: String, value := 0):
             _stop()
         _:
             if room:
-                room.submit(int(state.get("epoch", 0)), kind, value)
+                if room.active.is_empty():
+                    room.submit(room.sequence, kind, value)
 
 func _cycle(slot, direction):
     var col = picker.role_columns[slot-1]
@@ -178,24 +201,43 @@ func _request(slot, msg):
             room.locked = true
             _lock_picker(false)
             picker.on_confirm_button_pressed(picker.confirm_button)
-    elif is_instance_valid(battle.machine) and msg.get("epoch") == battle.epoch:
-        battle.handle(slot, msg.action, value, room.members.values())
+    elif (is_instance_valid(battle.machine) and msg.get("epoch") == room.sequence
+            and room.active.is_empty() and not battle.blocked()):
+        if msg.action == "pick":
+            if slot == 1 and battle.available().has(value):
+                battle.candidate = value
+        elif msg.action != "delegate" or value == battle.candidate:
+            var op := {"action": msg.action, "seat": slot, "value": value, "rng": BattleLink.random_state(), "online": online}
+            if _apply(op):
+                room.begin(op)
     _sync()
 
 func _sync():
-    var data := {"phase": "host", "online": [1] + room.members.values()}
+    if not room:
+        return
+    if is_instance_valid(battle.machine):
+        if battle.owner > 1 and not online.has(battle.owner) and room.active.is_empty():
+            battle.owner = 1
+        state = battle.record()
+        state.online = online
+        state.epoch = room.sequence
+        state.candidate = battle.candidate
+        state.paused = battle.blocked() or not room.active.is_empty()
+        if not state.paused:
+            battle.add_controls(state)
+        return
+    if guest:
+        return
+    var data := {"phase": "host", "online": online}
     if not room.locked and is_instance_valid(picker):
         data.phase = "lobby"
         data.code = room.code
         data.jobs = []
-        data.unlocked = []
+        data.job_ids = []
+        data.unlocks = Player.profile.new_achievements.keys() + Player.profile.past_achievements.keys()
         for col in picker.role_columns:
             data.jobs.append(col.selected_unit.job.tr_name())
-            for unit in col.unit_list:
-                if Player.has_unlocked(unit.job):
-                    data.unlocked.append(unit.job.id)
-    elif is_instance_valid(battle.machine):
-        data.merge(battle.snapshot(), true)
+            data.job_ids.append(col.selected_unit.job.id)
     elif is_instance_valid(picker) and picker._is_selecting_leader:
         data.phase = "leader"
     if Player.run_state:
@@ -207,10 +249,18 @@ func _sync():
     if signature != prior:
         prior = signature
         state = data
-        room.publish(state)
+        room.broadcast({"state": state})
 
 func _received(data):
+    online = data.online.map(func(slot): return int(slot))
+    if not data.has("phase"):
+        return
     state = data
+    if state.phase == "lobby":
+        guest.lobby(data)
+        picker = guest.picker
+        _lock_picker(true)
+        picker.context.units.selected_unit = picker.role_columns[room.seat-1].selected_unit
 
 func _input(event):
     if mode == "join" and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
@@ -220,20 +270,74 @@ func _input(event):
     if room and room.seat > 1:
         if event is InputEventKey or event is InputEventJoypadButton:
             get_viewport().set_input_as_handled()
-        if state.get("owner") == room.seat:
-            panel.pointer(event, state)
+    if room and state.get("owner") == room.seat and room.active.is_empty():
+        panel.pointer(event, state)
 
-func _capture():
-    # Refresh the exact target before tagging its image. A background window
-    # can also stop drawing while the game continues to advance.
-    if battle.remote or last_render == Engine.get_frames_drawn():
-        RenderingServer.force_draw(false)
-    last_render = Engine.get_frames_drawn()
-    var image := get_viewport().get_texture().get_image()
-    if image:
-        if image.get_size() != Vector2i(640, 360):
-            image.resize(640, 360)
-        room.stream(image.save_jpg_to_buffer(0.82), state)
+func _node_added(node: Node):
+    if not room or room.seat != 1 or not room.locked or not node is BattleScene:
+        return
+    # Capture before initialize_battle_scenario consumes any random numbers.
+    var gsm = get_tree().current_scene.game_state_machine
+    if node.get_parent() != gsm.controller:
+        return
+    pending_scene = node
+    start_data = {"action": "open", "run": Player.run_state.get_persisted_data_dictionary().duplicate(true),
+        "instant": gsm.controller.is_in_battle, "rng": BattleLink.random_state(), "online": online}
+
+func _abort(reason: String):
+    abort_reason = reason
+
+func _apply(op) -> bool:
+    if not is_instance_valid(battle.machine):
+        return false
+    if BattleLink.random_state() != op.rng:
+        _abort("Random state mismatch")
+        return false
+    BattleLink.restore_random(op.rng)
+    var seats = op.online.map(func(slot): return int(slot))
+    if not battle.apply(op.action, int(op.seat), int(op.value), seats):
+        return false
+    if op.action == "restart":
+        old_machine = battle.machine
+    settle_after = Engine.get_process_frames() + 2
+    return true
+
+func _play(op: Dictionary):
+    if op.action == "open":
+        battle.detach()
+        if not guest.start(op):
+            _abort("Could not load shared run")
+            return
+        picker = null
+        settle_after = Engine.get_process_frames() + 2
+    elif not _apply(op):
+        _abort("Could not apply step %d" % room.sequence)
+
+func _battle_tick(scene):
+    if not is_instance_valid(scene) or not is_instance_valid(scene.state_machine):
+        return
+    var machine = scene.state_machine
+    if machine != battle.machine and machine._initialized:
+        battle.attach(machine, guest != null)
+        if guest:
+            guest.isolate_rewards(machine)
+        elif pending_scene == scene and not start_data.is_empty():
+            room.begin(start_data)
+            start_data = {}
+            pending_scene = null
+    if not is_instance_valid(battle.machine):
+        return
+    battle.tick()
+    _sync()
+    if room.active.is_empty() or room.checks.has(room.seat):
+        return
+    if Engine.get_process_frames() < settle_after or not battle.settled():
+        return
+    if room.active.action == "restart" and machine == old_machine:
+        return
+    var record = battle.record()
+    var digest = JSON.stringify(record).sha256_text()
+    room.completed(digest)
 
 func _process(_delta):
     var root = get_tree().current_scene
@@ -244,6 +348,13 @@ func _process(_delta):
     var now := Time.get_ticks_msec()
     if room:
         room.poll()
+    if not abort_reason.is_empty():
+        var reason = abort_reason
+        var is_host = room and room.seat == 1
+        _stop(reason)
+        if is_host and gsm._current_state != State.MAIN_MENU:
+            gsm.fire(GameState.EventId.QUIT_TO_MENU)
+        return
     if mode == "multi" and gsm._current_state != State.SELECTING_TEAM_MEMBERS:
         _stop()
     if mode in ["", "menu", "picker"]:
@@ -263,26 +374,16 @@ func _process(_delta):
                 if not tutorial or not tutorial.is_showing:
                     picker = scene
                     _lobby()
-        var machine = null
-        if current is GameState_FightingBattle and is_instance_valid(current._battle_scene):
-            machine = current._battle_scene.state_machine
-        if machine != battle.machine:
-            if machine and machine._initialized:
-                battle.attach(machine)
-            else:
-                battle.detach()
-        if is_instance_valid(battle.machine):
-            battle.tick()
-        if now >= next_snapshot:
-            next_snapshot = now + 60
+        if current is GameState_FightingBattle:
+            _battle_tick(current._battle_scene)
+        else:
             _sync()
-        if state.get("epoch") == battle.epoch or not state.has("turn"):
-            dashboard.poll(state, _action)
-        if now >= next_frame and not room.members.is_empty() and DisplayServer.get_name() != "headless":
-            next_frame = now + 100
-            _capture()
-    if frozen:
+        room.release_if_ready()
+        dashboard.poll(state, _action)
+    elif guest:
+        _battle_tick(guest.scene)
+    if frozen or guest:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-    if room and room.seat > 1 and not room.waiting:
+    if room and not room.waiting and room.active.is_empty():
         panel.flush_hover(state, room.seat)
     panel.draw_ui(mode, room.seat if room else 0, state, note if now < note_until else "")

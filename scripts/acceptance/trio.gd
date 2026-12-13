@@ -5,6 +5,7 @@ var gsm
 var role := int(OS.get_environment("TRIO_ROLE"))
 var out := OS.get_environment("TRIO_OUT") + "/"
 var edge := OS.get_environment("TRIO_EDGE") == "1"
+var failure := OS.get_environment("TRIO_FAILURE")
 var address := "127.0.0.1:" + OS.get_environment("TRIO_PORT")
 
 func _ready():
@@ -20,10 +21,6 @@ func _ready():
         await host()
     else:
         await guest()
-
-func snap(title):
-    RenderingServer.force_draw()
-    get_viewport().get_texture().get_image().save_png(out + str(role) + title + ".png")
 
 func fail(reason):
     printerr("CHECK FAIL ", reason)
@@ -64,7 +61,6 @@ func host():
     gsm._states[GameState.StateId.MAIN_MENU]._on_game_started()
     Player.run_state.rng.restore(42, 23456789, 23456789, 23456789)
     await get_tree().create_timer(0.6).timeout
-    snap("picker")
     press("multi")
     await get_tree().create_timer(0.1).timeout
     press("host")
@@ -76,7 +72,6 @@ func host():
         await get_tree().process_frame
     await get_tree().create_timer(1.1).timeout
     printerr("OBS joined ", mod.state.online, " ", mod.state.jobs)
-    snap("lobby")
     press("start")
     await get_tree().create_timer(0.5).timeout
     if not mod.picker._is_selecting_leader:
@@ -98,7 +93,25 @@ func host():
                 return fail("battle did not become ready")
         printerr("OBS ready to act ", slot," ",mod.state.phase," ",mod.state.units)
         await get_tree().create_timer(0.5).timeout
-        snap("ready"+str(slot))
+        while not mod.room.active.is_empty():
+            await get_tree().process_frame
+        if not failure.is_empty():
+            if failure == "timeout":
+                write_flag("cut", "partition third peer")
+            else:
+                write_flag("diverge", "change one local stat")
+                await get_tree().create_timer(0.2).timeout
+            press("role2")
+            await get_tree().create_timer(0.15).timeout
+            press("delegate")
+            while mod.room:
+                await get_tree().process_frame
+            var expected_reason = "timed out" if failure == "timeout" else "State mismatch"
+            if gsm._current_state != GameState.StateId.MAIN_MENU or not expected_reason in mod.note:
+                return fail("exit cause " + mod.note)
+            printerr("CHECK PASS host ", mod.note)
+            get_tree().quit()
+            return
         if edge and slot == 2:
             write_flag("web", "ready")
             while not mod.battle.owner:
@@ -114,18 +127,22 @@ func host():
         if mod.battle.owner != slot:
             return fail("owner")
         if edge and slot == 3:
-            while mod.battle.remote:
+            while mod.battle.owner == 3:
                 await get_tree().process_frame
             if mod.battle.owner != 1:
                 return fail("failed takeover")
             printerr("OBS takeover ", mod.state.online)
         if slot == 1 or (edge and slot == 3):
+            while mod.state.paused:
+                await get_tree().process_frame
             var state = m._get_current_state()
             for t in [state._skill.actor_tile] + state._skill.available_tiles:
-                m.map.set_hovered_tile(t)
-                await get_tree().create_timer(0.15).timeout
-                if state._skill.is_in_valid_targeting_state() and state._skill.selected_tile == t:
-                    m.map.tile_pressed.emit(t)
+                var index = mod.battle.targets.find(t)
+                mod._action("hover", index)
+                while not mod.room.active.is_empty():
+                    await get_tree().process_frame
+                if mod.state.valid:
+                    mod._action("move", index)
                     break
         while mod.battle.owner != 0:
             await get_tree().process_frame
@@ -152,11 +169,11 @@ func host():
         await get_tree().create_timer(6.0).timeout
         if mod.state.turn < 2 or mod.state.available.is_empty():
             return fail("next turn")
-        snap("turn2")
     printerr("OBS final ",mod.state)
-    printerr("OBS frames ",mod.room.frame_count," bytes ",mod.room.frame_bytes)
+    while not mod.room.active.is_empty():
+        await get_tree().process_frame
     await get_tree().create_timer(0.7).timeout
-    printerr("OBS state ",JSON.stringify(mod.state))
+    printerr("OBS state ",JSON.stringify(mod.battle.record()))
     gsm.fire(GameState.EventId.QUIT_TO_MENU)
     await get_tree().create_timer(0.5).timeout
     if mod.room != null:
@@ -195,7 +212,18 @@ func guest():
     press("next")
     await get_tree().create_timer(0.3).timeout
     printerr("OBS guest ",role," ",mod.state.jobs)
-    snap("lobby")
+    if not failure.is_empty():
+        var changed := false
+        while mod.room:
+            if role == 3 and not changed and FileAccess.file_exists(out + "diverge"):
+                mod.battle.machine.context.units.get_champions()[0].current_health -= 1
+                changed = true
+            await get_tree().process_frame
+        if get_tree().paused or gsm._current_state != GameState.StateId.MAIN_MENU:
+            return fail("guest still in room")
+        printerr("CHECK PASS guest ", mod.note)
+        get_tree().quit()
+        return
     var final_state = {}
     var acted := false
     var denied := false
@@ -203,15 +231,15 @@ func guest():
         await get_tree().process_frame
         if not mod.room:
             break
-        final_state = mod.state
+        if mod.battle.settled() and mod.room.active.is_empty():
+            final_state = mod.battle.record()
         if not denied and mod.state.has("tiles") and mod.state.owner != role:
             mod._action("cancel")
             denied = true
-        if mod.state.get("owner") != role or acted:
+        if mod.state.get("owner") != role or acted or mod.state.paused:
             continue
         printerr("OBS my turn ",role," ", mod.state.units)
         await get_tree().create_timer(0.65).timeout
-        snap("active")
         if edge:
             if role == 3:
                 press("leave")
@@ -219,7 +247,6 @@ func guest():
                 break
             press("scroll2")
             await get_tree().create_timer(0.8).timeout
-            snap("spell")
             press("cast")
             acted = true
             continue
@@ -230,7 +257,7 @@ func guest():
                 return fail("lost turn")
             motion(Vector2(tiles[index][0],tiles[index][1]))
             await get_tree().create_timer(0.1).timeout
-            while mod.room.waiting:
+            while mod.room.waiting or not mod.room.active.is_empty():
                 await get_tree().process_frame
             if mod.state.valid and mod.state.hover == index:
                 printerr("OBS target ", index, " ",tiles[index]," ",mod.state.hover)
@@ -240,7 +267,6 @@ func guest():
                         return fail("missing matching preview")
                     await get_tree().process_frame
                 await get_tree().create_timer(0.1).timeout
-                snap("preview")
                 if role == 2:
                     press("commit")
                     press("commit")

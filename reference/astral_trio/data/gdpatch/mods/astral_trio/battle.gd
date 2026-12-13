@@ -1,27 +1,35 @@
 extends RefCounted
 
-# Preserve native combat, animations, rewards and all three RNG streams on 1P.
-# Only replace the choice of actor and the remote targeting inputs.
+# Both the host client and guests drive the native state machine through this
+# adapter. Local cursor polling must never advance a preview independently.
+signal host_action(kind: String)
 const State = BattleState.StateId
 var machine: BattleStateMachine
 var owner := 0
 var candidate := 0
-var epoch := 0
-var remote := false
+var hovered := -1
 var last_action := ""
 var targets := []
-var hovered := -1
-var paused := false
+var guest := false
+var protected := false
 
-func attach(next: BattleStateMachine):
+func attach(next: BattleStateMachine, is_guest: bool):
     detach()
+    guest = is_guest
     machine = next
     machine.entering.connect(_entered)
     machine.tree_exiting.connect(detach)
-    last_action = ""
-    machine.map.tile_pressed.disconnect(machine._on_map_tile_pressed)
-    machine.map.tile_pressed.connect(_pressed)
+    var idle = machine._states[State.NOTHING]
+    idle.fire.disconnect(machine.fire)
+    idle.fire.connect(_idle_event)
+    var restart = machine.hud.header.reset_turn_button.pressed
+    restart.disconnect(machine.get_parent()._on_reset_turn_button_pressed)
+    restart.connect(_restart)
     targets = machine.map.get_all_tiles().duplicate()
+    targets.sort_custom(func(a, b):
+        if a.coordinates.y != b.coordinates.y:
+            return a.coordinates.y < b.coordinates.y
+        return a.coordinates.x < b.coordinates.x)
     _entered(machine._current_state)
 
 func detach():
@@ -29,30 +37,45 @@ func detach():
         _protect(false)
         machine.entering.disconnect(_entered)
         machine.tree_exiting.disconnect(detach)
-        if is_instance_valid(machine.map):
-            machine.map.tile_pressed.disconnect(_pressed)
-            machine.map.tile_pressed.connect(machine._on_map_tile_pressed)
+        var idle = machine._states[State.NOTHING]
+        if is_instance_valid(idle):
+            idle.fire.disconnect(_idle_event)
+            idle.fire.connect(machine.fire)
+        var restart = machine.hud.header.reset_turn_button.pressed
+        if restart.is_connected(_restart):
+            restart.disconnect(_restart)
+        var scene = machine.get_parent()
+        if scene and scene.state_machine == machine and not scene.is_queued_for_deletion():
+            restart.connect(scene._on_reset_turn_button_pressed)
     machine = null
     owner = 0
     candidate = 0
-    remote = false
+    hovered = -1
+    last_action = ""
     targets.clear()
-    epoch += 1
+
+func _restart(_button):
+    if not guest:
+        host_action.emit("restart")
+
+func _idle_event(event):
+    if event == BattleState.EventId.TURN_ACTIONS_DEPLETED:
+        if not guest:
+            host_action.emit("next_turn")
+    else:
+        machine.fire(event)
 
 func _entered(state):
-    epoch += 1
     hovered = -1
-    if remote and state == State.SPELL_PREVIEWING:
-        return
-    if state != State.PLAYER_SKILL_TARGETING:
+    candidate = 0
+    if state not in [State.PLAYER_SKILL_TARGETING, State.SPELL_PREVIEWING]:
         owner = 0
-        candidate = 0
-        _protect(false)
+    _protect(state not in [State.VIEWING_VICTORY, State.VIEWING_DEFEAT, State.VIEWING_CONCLUSION])
 
 func _protect(enabled: bool):
-    if remote == enabled:
+    if protected == enabled:
         return
-    remote = enabled
+    protected = enabled
     if is_instance_valid(machine.get_parent()):
         machine.get_parent().set_physics_process(not enabled)
     if is_instance_valid(machine.map):
@@ -61,73 +84,73 @@ func _protect(enabled: bool):
     panel.player_hud.set_block_signals(enabled)
     panel.unit_hud.set_block_signals(enabled)
 
-func _pressed(tile):
-    if remote:
-        return
-    if machine._current_state == State.NOTHING and tile.unit is UnitChampion:
-        var slot := role(tile.unit)
-        if available().has(slot):
-            candidate = slot
-        return
-    machine._on_map_tile_pressed(tile)
-
-func role(unit) -> int:
-    return GameData.CHAMPION_ROLES.find(unit.job.role) + 1
-
 func available() -> Dictionary:
     var choices := {}
     if machine._current_state == State.NOTHING and machine.context.battle.is_running():
         for unit in machine.context.units.get_champions():
             if unit.is_alive and unit.has_usable_skill():
-                choices[role(unit)] = unit
+                choices[GameData.CHAMPION_ROLES.find(unit.job.role) + 1] = unit
     return choices
 
 func blocked() -> bool:
     var state = machine._get_current_state()
-    return AstraInput.is_input_paused() or machine.get_tree().paused or (state._tutorial_view != null and state._tutorial_view.is_showing)
+    return (not guest and AstraInput.is_input_paused()) or machine.get_tree().paused or (state._tutorial_view != null and state._tutorial_view.is_showing)
 
 func tick():
-    var stop := blocked()
-    if paused != stop:
-        paused = stop
-        epoch += 1
-    if stop:
+    if machine._current_state == State.ENEMIES_SPAWNING:
+        if guest:
+            var modal = machine._get_current_state()._run_start_modal
+            if is_instance_valid(modal) and modal.confirm_button.visible and modal.confirm_button.is_enabled:
+                modal.confirm_button.press()
         return
-    if remote:
-        # Native polling is suspended for the guest. Retain the host's restart.
+    if not guest and protected and not blocked():
         machine._get_current_state()._process_turn_restart_input()
-    elif machine._current_state == State.NOTHING:
-        var choices := available()
+    if machine._current_state == State.NOTHING:
         machine.hud.action_panel.should_show_champion_cycle_prompts = false
+        var choices := available()
         if not choices.has(candidate):
             candidate = 0 if choices.is_empty() else choices.keys()[0]
 
-func handle(seat: int, action: String, value: int, online: Array) -> bool:
-    if blocked():
+func settled() -> bool:
+    if not is_instance_valid(machine):
         return false
-    var choices := available()
-    if seat == 1 and choices.has(value):
-        if action == "pick":
-            candidate = value
+    match machine._current_state:
+        State.PLAYER_SKILL_TARGETING, State.SPELL_PREVIEWING:
+            return not machine._get_current_state()._is_waiting_on_simulation
+        State.NOTHING:
+            return machine.context.battle.is_running() and machine.context.battle.turn_number > 0
+        State.VIEWING_VICTORY, State.VIEWING_DEFEAT, State.VIEWING_CONCLUSION:
             return true
-        if action == "delegate" and candidate == value:
-            var tile = machine.context.map_controller.get_unit_tile(choices[value])
-            if tile == null or tile.unit != choices[value]:
-                return false
-            owner = value if value in online else 1
-            machine.map.set_hovered_tile(tile)
-            machine._on_map_tile_pressed(tile)
-            if machine._current_state != State.PLAYER_SKILL_TARGETING:
-                owner = 0
-                return false
-            _protect(owner != 1)
-            last_action = "P%d / %s" % [owner, choices[value].job.id]
+    return false
+
+func apply(action: String, seat: int, value: int, online: Array) -> bool:
+    if not settled() or not protected:
+        return false
+    if action == "restart" and seat == 1:
+        var reset = machine.hud.header.reset_turn_button
+        if not reset.is_enabled:
+            return false
+        machine.get_parent()._on_reset_turn_button_pressed(reset)
+        return true
+    if machine._current_state == State.NOTHING:
+        if seat != 1:
+            return false
+        var choices := available()
+        if action == "next_turn" and choices.is_empty():
+            machine.fire(BattleState.EventId.TURN_ACTIONS_DEPLETED)
             return true
-    if not remote or seat != owner:
+        if action != "delegate" or not choices.has(value):
+            return false
+        var tile = machine.context.map_controller.get_unit_tile(choices[value])
+        if tile == null or tile.unit != choices[value]:
+            return false
+        owner = value if online.has(value) else 1
+        machine.map.set_hovered_tile(tile)
+        machine._on_map_tile_pressed(tile)
+        return machine._current_state == State.PLAYER_SKILL_TARGETING
+    if seat != owner:
         return false
     var state = machine._get_current_state()
-    if state._is_waiting_on_simulation:
-        return false
     if machine._current_state == State.SPELL_PREVIEWING:
         if action == "cancel":
             machine.hud.action_panel.player_hud.clear_button_hover()
@@ -138,7 +161,7 @@ func handle(seat: int, action: String, value: int, online: Array) -> bool:
             state.register_spell_casted(machine.engine.selected_spell)
             return true
         return false
-    if machine._current_state != State.PLAYER_SKILL_TARGETING or role(state._skill.actor) != seat:
+    if machine._current_state != State.PLAYER_SKILL_TARGETING:
         return false
     if action == "cancel":
         state._cancel_targeting(BattleState.EventId.PLAYER_SKILL_CANCELED)
@@ -155,7 +178,6 @@ func handle(seat: int, action: String, value: int, online: Array) -> bool:
             return false
         machine.hud.action_panel.unit_hud.select_skill_at_index(value, true)
         state._on_skill_selected(skills[value])
-        epoch += 1
         hovered = -1
         return true
     if value < 0 or value >= targets.size():
@@ -167,41 +189,69 @@ func handle(seat: int, action: String, value: int, online: Array) -> bool:
         machine.map.set_hovered_tile(tile)
         hovered = value
         return true
-    if action != "move" or value != hovered or not state._skill.is_in_valid_targeting_state() or state._skill.selected_tile != tile:
+    if action != "move" or value != hovered or not valid_target(state):
         return false
     last_action = "P%d / %s / %s" % [seat, state._skill.data.id, tile.coordinates]
     machine._on_map_tile_pressed(tile)
-    return machine._current_state != State.PLAYER_SKILL_TARGETING
+    return true
 
-func reclaim():
-    if remote:
-        _protect(false)
-        owner = 1
-        epoch += 1
+func valid_target(state) -> bool:
+    return (hovered >= 0 and not state._is_waiting_on_simulation
+        and state._skill.is_in_valid_targeting_state() and state._skill.selected_tile == targets[hovered])
 
-func snapshot() -> Dictionary:
-    var units := []
-    for unit in machine.context.units.get_all_units():
-        units.append([unit.job.id, unit.current_health, unit.coordinates.x, unit.coordinates.y])
-    var battle = machine.context.battle
+static func random_state() -> Array:
     var rng = Player.run_state.rng
-    var data := {"epoch": epoch, "turn": battle.turn_number, "owner": owner, "candidate": candidate,
+    return [str(rng.global_seed), str(rng.world.state), str(rng.reward.state), str(rng.battle.state)]
+
+static func restore_random(values: Array):
+    Player.run_state.rng.restore(int(values[0]), int(values[1]), int(values[2]), int(values[3]))
+
+# This record is computed from each process's own units, inventory and board.
+# Never use frame counters, object IDs, translated text or screen positions.
+func record() -> Dictionary:
+    var units := []
+    for unit in machine.context.units.get_all_units(true):
+        var effects := []
+        for effect in unit.modifiers.get_all_instances():
+            effects.append([effect.data.id, effect.value])
+        var skills := []
+        for skill in unit.get_all_skills():
+            skills.append([skill.data.id, skill.has_been_used_this_turn])
+        units.append([unit.job.id, unit.current_health, unit.coordinates.x, unit.coordinates.y, effects, skills])
+    var obstacles := []
+    for i in targets.size():
+        if targets[i].obstacle_sprite != null:
+            obstacles.append(i)
+    var inventory = Player.run_state.inventory
+    var scrolls := []
+    for spell in inventory.spells:
+        scrolls.append(spell.spell_data.id if spell and spell.spell_data else "")
+    var data := {"turn": machine.context.battle.turn_number, "owner": owner,
         "available": available().keys(), "phase": State.keys()[machine._current_state], "units": units,
-        "last": last_action, "rng": [str(rng.world.state), str(rng.reward.state), str(rng.battle.state)],
-        "paused": paused, "hover": hovered}
-    if remote and machine._current_state == State.SPELL_PREVIEWING:
-        data.castable = not machine._get_current_state()._is_waiting_on_simulation and machine.engine.selected_spell.spell_instance.can_be_casted()
-    elif remote:
-        data.scroll_names = []
-        for spell in battle.inventory.spells:
-            data.scroll_names.append(spell.spell_data.tr_name() if spell and spell.spell_data else "")
-        var centers := []
-        var transform := machine.map.get_global_transform_with_canvas()
-        for tile in targets:
-            var point := Vector2i(transform * tile.space_position)
-            centers.append([point.x, point.y])
-        data.tiles = centers
+        "last": last_action, "rng": random_state(), "hover": hovered, "obstacles": obstacles,
+        "leader": inventory.leader_index, "scrolls": scrolls}
+    if machine._current_state == State.PLAYER_SKILL_TARGETING:
         var state = machine._get_current_state()
-        data.skills = state._skill.actor.get_all_skills().size()
-        data.valid = not state._is_waiting_on_simulation and hovered >= 0 and state._skill.is_in_valid_targeting_state() and state._skill.selected_tile == targets[hovered]
+        data.skill = state._skill.data.id
+        data.valid = valid_target(state)
+        data.path = []
+        for tile in state._skill.get_copy_of_previous_path():
+            data.path.append(targets.find(tile))
+    if machine._current_state == State.SPELL_PREVIEWING:
+        data.spell = machine.engine.selected_spell.spell_data.id
+        data.castable = machine.engine.selected_spell.spell_instance.can_be_casted()
     return data
+
+func add_controls(data):
+    if not data.has("skill"):
+        return
+    data.scroll_names = []
+    for spell in Player.run_state.inventory.spells:
+        data.scroll_names.append(spell.spell_data.tr_name() if spell and spell.spell_data else "")
+    var centers := []
+    var transform := machine.map.get_global_transform_with_canvas()
+    for tile in targets:
+        var point := Vector2i(transform * tile.space_position)
+        centers.append([point.x, point.y])
+    data.tiles = centers
+    data.skills = machine._get_current_state()._skill.actor.get_all_skills().size()
