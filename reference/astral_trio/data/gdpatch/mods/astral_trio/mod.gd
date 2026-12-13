@@ -22,7 +22,6 @@ var camp_digest := ""
 var campaign := {}
 var pending_scene: BattleScene
 var start_data := {}
-var old_machine: BattleStateMachine
 var settle_after := 0
 var online := []
 var abort_reason := ""
@@ -33,6 +32,8 @@ var original_pause := false
 
 func _ready():
     process_mode = Node.PROCESS_MODE_ALWAYS
+    # Read menu visibility after HudHeader has polled the shortcuts this frame.
+    process_priority = 1
     add_to_group("astral_trio")
     add_child(panel)
     panel.action.connect(_action)
@@ -286,6 +287,9 @@ func _received(data):
         picker.context.units.selected_unit = picker.role_columns[room.seat-1].selected_unit
 
 func _input(event):
+    if room and room.seat > 0 and event.is_action(AstraInput.DIGITAL_ACTION_RESET_TURN):
+        get_viewport().set_input_as_handled()
+        return
     if not panel.visible:
         return
     if mode == "join" and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
@@ -322,8 +326,6 @@ func _apply(op) -> bool:
     var seats = op.online.map(func(slot): return int(slot))
     if not battle.apply(op.action, int(op.seat), int(op.value), seats):
         return false
-    if op.action == "restart":
-        old_machine = battle.machine
     settle_after = Engine.get_process_frames() + 2
     return true
 
@@ -391,8 +393,6 @@ func _battle_tick(scene):
     if room.active.is_empty() or room.checks.has(room.seat):
         return
     if Engine.get_process_frames() < settle_after or not battle.settled():
-        return
-    if room.active.action == "restart" and machine == old_machine:
         return
     var record = battle.outcome if not battle.outcome.is_empty() else battle.record()
     var digest = JSON.stringify(record).sha256_text()

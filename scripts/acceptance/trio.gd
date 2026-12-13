@@ -55,6 +55,52 @@ func click(point):
         event.button_index = MOUSE_BUTTON_LEFT
         get_viewport().push_input(event, true)
 
+func key_event(code, down):
+    var event = InputEventKey.new()
+    event.keycode = code
+    event.physical_keycode = code
+    event.pressed = down
+    Input.parse_input_event(event)
+    Input.flush_buffered_events()
+    for i in 4:
+        await get_tree().process_frame
+
+func check_shortcuts():
+    # Only one of the three test windows can have OS focus at a time.
+    var focus = AstraInput._is_game_window_focused
+    AstraInput._is_game_window_focused = true
+    var header = gsm.controller.hud.header
+    var machine = mod.battle.machine
+    var before = mod.battle.record()
+    var sequence = mod.room.sequence
+    for i in 2:
+        await key_event(KEY_M, true)
+        if header.map_button.map_background.visible != (role == 1):
+            return fail("M seat permission")
+        await key_event(KEY_M, false)
+        if header.map_button.map_background.visible:
+            return fail("map stayed open")
+        await key_event(KEY_ESCAPE, true)
+        await key_event(KEY_ESCAPE, false)
+        if header.options_box.visible != (role == 1):
+            return fail("Escape seat permission")
+        await key_event(KEY_ESCAPE, true)
+        await key_event(KEY_ESCAPE, false)
+        if header.blocking_background.visible:
+            return fail("menu stayed open")
+        await key_event(KEY_R, true)
+        await key_event(KEY_R, false)
+    AstraInput._is_game_window_focused = focus
+    var reset = header.reset_turn_button
+    if reset.is_enabled or reset.is_visible_in_tree() or machine.context.battle.can_restart_turn:
+        return fail("multiplayer reset available")
+    reset.press()
+    mod._action("restart")
+    await get_tree().create_timer(0.25).timeout
+    if not mod.room or mod.room.sequence != sequence or mod.battle.machine != machine or before != mod.battle.record():
+        return fail("shortcut changed the battle")
+    printerr("OBS shortcuts ", role, "P map/options=", role == 1, " reset blocked, step=", sequence)
+
 func write_flag(key, text):
     var file = FileAccess.open(out+key,FileAccess.WRITE)
     file.store_string(text)
@@ -130,6 +176,9 @@ func host():
             get_tree().quit()
             return
         if edge and slot == 2:
+            await check_shortcuts()
+            while not FileAccess.file_exists(out+"keys2") or not FileAccess.file_exists(out+"keys3"):
+                await get_tree().process_frame
             write_flag("web", "ready")
             while not mod.battle.owner:
                 await get_tree().process_frame
@@ -173,14 +222,9 @@ func host():
     if edge:
         if mod.state.scrolls[2] != "" or mod.state.online.size() != 2:
             return fail("scroll or seat")
-        var reset = mod.battle.machine.hud.header.reset_turn_button
-        if not reset.is_enabled:
-            return fail("turn restart unavailable")
-        reset.press()
-        await get_tree().create_timer(3.0).timeout
-        printerr("OBS reset ", mod.state.available, " ",mod.state.scrolls)
-        if mod.state.available.size() != 3 or mod.state.scrolls[2] != "SPELL_RUSH":
-            return fail("turn restart")
+        await check_shortcuts()
+        if mod.state.available.has(3) or mod.state.scrolls[2] != "":
+            return fail("spent move or Scroll restored")
     else:
         if not mod.state.available.is_empty():
             return fail("extra action")
@@ -246,6 +290,11 @@ func guest():
     if campaign:
         await run_campaign()
         return
+    if edge:
+        while not mod.state.get("available", []).size() or not mod.room.active.is_empty():
+            await get_tree().process_frame
+        await check_shortcuts()
+        write_flag("keys%d" % role, "ok")
     var final_state = {}
     var acted := false
     var denied := false

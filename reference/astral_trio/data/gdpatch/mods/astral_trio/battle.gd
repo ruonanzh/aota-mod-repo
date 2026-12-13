@@ -13,6 +13,8 @@ var targets := []
 var guest := false
 var outcome := {}
 var protected := false
+var restart_allowed := false
+var scene_input_enabled := false
 
 func attach(next: BattleStateMachine, is_guest: bool):
     detach()
@@ -24,9 +26,14 @@ func attach(next: BattleStateMachine, is_guest: bool):
     var idle = machine._states[State.NOTHING]
     idle.fire.disconnect(machine.fire)
     idle.fire.connect(_idle_event)
-    var restart = machine.hud.header.reset_turn_button.pressed
-    restart.disconnect(machine.get_parent()._on_reset_turn_button_pressed)
-    restart.connect(_restart)
+    var scene = machine.get_parent()
+    restart_allowed = machine.context.battle.can_restart_turn
+    machine.context.battle.can_restart_turn = false
+    machine.hud.header.reset_turn_button.pressed.disconnect(scene._on_reset_turn_button_pressed)
+    # The developer menu and Ctrl/Cmd+Z can also rebuild the local battle.
+    scene_input_enabled = scene.is_processing_unhandled_input()
+    scene.set_process_unhandled_input(false)
+    scene.debug_menu.restart_requested.disconnect(scene._on_battle_restart_requested)
     targets = machine.map.get_all_tiles().duplicate()
     targets.sort_custom(func(a, b):
         if a.coordinates.y != b.coordinates.y:
@@ -43,22 +50,18 @@ func detach():
         if is_instance_valid(idle):
             idle.fire.disconnect(_idle_event)
             idle.fire.connect(machine.fire)
-        var restart = machine.hud.header.reset_turn_button.pressed
-        if restart.is_connected(_restart):
-            restart.disconnect(_restart)
         var scene = machine.get_parent()
         if scene and scene.state_machine == machine and not scene.is_queued_for_deletion():
-            restart.connect(scene._on_reset_turn_button_pressed)
+            machine.context.battle.can_restart_turn = restart_allowed
+            machine.hud.header.reset_turn_button.pressed.connect(scene._on_reset_turn_button_pressed)
+            scene.set_process_unhandled_input(scene_input_enabled)
+            scene.debug_menu.restart_requested.connect(scene._on_battle_restart_requested)
     machine = null
     owner = 0
     candidate = 0
     hovered = -1
     last_action = ""
     targets.clear()
-
-func _restart(_button):
-    if not guest:
-        host_action.emit("restart")
 
 func _idle_event(event):
     if event == BattleState.EventId.TURN_ACTIONS_DEPLETED:
@@ -103,14 +106,17 @@ func blocked() -> bool:
     return (not guest and AstraInput.is_input_paused()) or machine.get_tree().paused or (state._tutorial_view != null and state._tutorial_view.is_showing)
 
 func tick():
+    # The HUD shows the reset container again at the start of each turn.
+    var header = machine.hud.header
+    header.battle_element_background.hide()
+    if header.reset_turn_button.is_enabled:
+        header.reset_turn_button.is_enabled = false
     if machine._current_state == State.ENEMIES_SPAWNING:
         if guest:
             var modal = machine._get_current_state()._run_start_modal
             if is_instance_valid(modal) and modal.confirm_button.visible and modal.confirm_button.is_enabled:
                 modal.confirm_button.press()
         return
-    if not guest and protected and not blocked():
-        machine._get_current_state()._process_turn_restart_input()
     if machine._current_state == State.NOTHING:
         machine.hud.action_panel.should_show_champion_cycle_prompts = false
         var choices := available()
@@ -132,12 +138,6 @@ func settled() -> bool:
 func apply(action: String, seat: int, value: int, online: Array) -> bool:
     if not settled() or not protected:
         return false
-    if action == "restart" and seat == 1:
-        var reset = machine.hud.header.reset_turn_button
-        if not reset.is_enabled:
-            return false
-        machine.get_parent()._on_reset_turn_button_pressed(reset)
-        return true
     if machine._current_state == State.NOTHING:
         if seat != 1:
             return false

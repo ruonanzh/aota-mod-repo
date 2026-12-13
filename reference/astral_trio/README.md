@@ -24,7 +24,10 @@ Use the same game build, gameplay mods and Astral Trio version on all three comp
 5. The active player moves the pointer over tiles to preview a path. Click the previewed tile or **Move** to commit.
 6. For a Scroll, select its name and check the preview. Select **Cast Scroll** when the game permits it.
 7. After a Move, cancellation or Scroll, the host assigns the next available champion. The host handles rewards and turn controls.
-8. Only the host controls restart, menus and the shared save. Returning to the main menu closes the room.
+8. The host holds `M` to view the map and presses `Esc` to toggle settings.
+9. Guests use **Leave** to exit. When the host returns to the main menu, the room closes.
+
+Turn restart is disabled for everyone in multiplayer. Cancel only dismisses a preview. Confirmed Moves and Scrolls remain spent.
 
 The animated seat markers identify the Knight in gold, the Mage in blue and the Rogue in pink.
 The markers follow the champions. While targeting, only the acting champion has a marker.
@@ -45,7 +48,7 @@ node scripts/acceptance/trio.mjs --campaign
 ```
 
 The first run compares every command digest and the three local game states after the first enemy turn.
-The second checks room rejection, dashboard assignment, Scroll casting, disconnect handling and turn restart.
+The second checks room rejection, dashboard assignment, Scroll casting, disconnect handling, host shortcuts and blocked turn restart.
 The third adds 40 to 48 milliseconds per direction and drops every 19th datagram on the loopback routes.
 The fourth cuts traffic to the third seat. The fifth changes health in one guest process.
 The campaign test plays through victory or defeat with three isolated clients. It accelerates animations and uses native Move previews.

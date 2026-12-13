@@ -10,6 +10,7 @@ var picker: TeamBuildingScene
 var scene: BattleScene
 var waiting := false
 var panel_was_visible := false
+var header_processing := false
 
 func enter(machine: GameStateMachine):
     gsm = machine
@@ -24,6 +25,10 @@ func enter(machine: GameStateMachine):
     Player.reset_run_state()
     gsm.controller.hud.clear_fade()
     gsm.controller.hud.toggle_visibility_of_run_elements(true)
+    # HudHeader polls M and Escape with override_pause, bypassing _input.
+    var header = gsm.controller.hud.header
+    header_processing = header.is_processing()
+    header.set_process(false)
     AstraInput.pause_input()
 
 func lobby(data: Dictionary):
@@ -98,6 +103,7 @@ func leave():
     Player.profile = profile
     Player.history = history
     Player.run_state = original_run
+    gsm.controller.hud.header.set_process(header_processing)
     AstraInput.resume_input()
     gsm.controller.hud.header.toggle_battle_elements(false)
     gsm._change_state(GameState.StateId.MAIN_MENU)

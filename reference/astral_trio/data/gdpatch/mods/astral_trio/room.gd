@@ -11,7 +11,7 @@ signal failed(reason: String)
 signal ended(reason: String)
 
 const PORT = 39731
-const PROTOCOL = 3
+const PROTOCOL = 4
 const LEAVE = 1234
 const EXECUTION_TIMEOUT = 30000
 const RELIABLE = ENetPacketPeer.FLAG_RELIABLE
