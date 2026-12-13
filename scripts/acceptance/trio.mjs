@@ -31,6 +31,7 @@ const preview = join(mod, ".preview");
 mkdirSync(preview, { recursive: true });
 assert.equal(realpathSync(preview), preview);
 const out = mkdtempSync(join(preview, "network-"));
+const campaign = process.argv.includes("--campaign");
 const edge = process.argv.includes("--edge");
 const partition = process.argv.includes("--timeout");
 const desync = process.argv.includes("--desync");
@@ -90,11 +91,12 @@ async function play(index) {
         ...launch.args, "--windowed", "--resolution", "800x450",
         "--audio-driver", "Dummy", "--log-file", engine,
       ], {
-        cwd: game, stdio: ["ignore", fd, fd], timeout: 100000, killSignal: "SIGKILL",
+        cwd: game, stdio: ["ignore", fd, fd], timeout: campaign ? 1800000 : 100000, killSignal: "SIGKILL",
         env: {
           ...launch.env,
           AOTA_TEST_PROBE: join(import.meta.dirname, "trio.gd").replaceAll("\\", "/"),
           TRIO_ROLE: String(index),
+          TRIO_CAMPAIGN: campaign ? join(import.meta.dirname, "campaign.gd").replaceAll("\\", "/") : "",
           TRIO_PORT: String(route?.address().port ?? 39731),
           TRIO_OUT: out.replaceAll("\\", "/"),
           TRIO_EDGE: edge ? "1" : "0",
@@ -116,12 +118,9 @@ async function play(index) {
     assert.match(text, /QA Steam offline/);
     assert.match(text, /QA Godot user data isolated/);
     assert.match(text, /CHECK PASS/);
-    if (index === 1) assert.ok(files.some(file => file.endsWith("player_run.save")));
+    if (index === 1) assert.ok(files.some(file => file.endsWith(campaign ? "player_history.save" : "player_run.save")));
     else assert.deepEqual(files, []);
-    const trace = (diagnostic.includes("TRIO ") ? diagnostic : engineLog).match(/^TRIO .+$/gm) ?? [];
-    if (partition || desync) return trace;
-    const state = JSON.parse(text.match(/^OBS state (.+)$/m)[1]);
-    return { trace, state };
+    return readExecution(engineLog, diagnostic);
   } finally {
     if (route) {
       route.removeAllListeners("message");
@@ -130,6 +129,25 @@ async function play(index) {
     }
     rmSync(temp, { recursive: true, force: true });
   }
+}
+
+function readExecution(engineLog, diagnostic) {
+  // stdout and stderr share one descriptor. A save log can interrupt a line
+  // there. Godot serializes both streams in its per-process engine log.
+  const log = engineLog.includes("TRIO ") ? engineLog : diagnostic;
+  const trace = log.match(/TRIO \d+ [a-z_]+ [a-f0-9]{64}/g) ?? [];
+  for (const [index, step] of trace.entries()) {
+    assert.equal(Number(step.split(" ")[1]), index + 1, "Missing or repeated command");
+  }
+  if (partition || desync) return trace;
+  const state = JSON.parse(log.match(/^OBS state (.+)$/m)[1]);
+  if (campaign) {
+    assert.ok(trace.filter(step => step.includes(" open ")).length > 1);
+    assert.ok(trace.some(step => step.includes(" camp ")));
+    assert.match(trace.at(-1), / finish /);
+    assert.notEqual(state.won, state.lost);
+  }
+  return { trace, state };
 }
 
 async function assignFromDashboard() {
@@ -169,5 +187,8 @@ if (partition || desync) {
   if (!edge) assert.deepEqual(host, rogue);
   else assert.deepEqual(host.trace.slice(0, rogue.trace.length), rogue.trace);
   if (lag) assert.ok(dropped > 0);
+  if (campaign) {
+    console.log("Campaign:", host.state.won ? "victory" : "defeat", host.state.completed, "battles won,", host.state.xp, "XP");
+  }
   console.log("PASS: Matching execution digests and local state.", host.trace.length, "steps");
 }

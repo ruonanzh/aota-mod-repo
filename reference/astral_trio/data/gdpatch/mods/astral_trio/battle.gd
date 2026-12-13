@@ -11,11 +11,13 @@ var hovered := -1
 var last_action := ""
 var targets := []
 var guest := false
+var outcome := {}
 var protected := false
 
 func attach(next: BattleStateMachine, is_guest: bool):
     detach()
     guest = is_guest
+    outcome = {}
     machine = next
     machine.entering.connect(_entered)
     machine.tree_exiting.connect(detach)
@@ -71,6 +73,10 @@ func _entered(state):
     if state not in [State.PLAYER_SKILL_TARGETING, State.SPELL_PREVIEWING]:
         owner = 0
     _protect(state not in [State.VIEWING_VICTORY, State.VIEWING_DEFEAT, State.VIEWING_CONCLUSION])
+    # Both sides have completed combat here. The host's next enter() resets
+    # skill flags and awards experience, while guests wait for camp data.
+    if state in [State.VIEWING_VICTORY, State.VIEWING_DEFEAT]:
+        outcome = record()
 
 func _protect(enabled: bool):
     if protected == enabled:
@@ -227,6 +233,9 @@ func record() -> Dictionary:
     for spell in inventory.spells:
         scrolls.append(spell.spell_data.id if spell and spell.spell_data else "")
     var data := {"turn": machine.context.battle.turn_number, "owner": owner,
+        "level": Player.run_state.level_index, "xp": Player.run_state.exp_total,
+        "region": Player.run_state.graph_index, "completed": Player.run_state.completed_node_count,
+        "upgrades": inventory.equipped_upgrades.map(func(u): return [u.owner.id, u.passive_data.id]),
         "available": available().keys(), "phase": State.keys()[machine._current_state], "units": units,
         "last": last_action, "rng": random_state(), "hover": hovered, "obstacles": obstacles,
         "leader": inventory.leader_index, "scrolls": scrolls}

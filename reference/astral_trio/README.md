@@ -37,12 +37,15 @@ node scripts/acceptance/trio.mjs --edge
 node scripts/acceptance/trio.mjs --lag
 node scripts/acceptance/trio.mjs --timeout
 node scripts/acceptance/trio.mjs --desync
+node scripts/acceptance/trio.mjs --campaign
 ```
 
 The first run compares every command digest and the three local game states after the first enemy turn.
 The second checks room rejection, dashboard assignment, Scroll casting, disconnect handling and turn restart.
 The third adds 40 to 48 milliseconds per direction and drops every 19th datagram on the loopback routes.
 The fourth cuts traffic to the third seat. The fifth changes health in one guest process.
+The campaign test plays through victory or defeat with three isolated clients. It accelerates animations and uses native Move previews.
+The test compares battle commands, camp updates and the final campaign result. Check the host log for the outcome and battle count.
 Each run checks guest saves and keeps diagnostic logs under `.preview/`.
 The macOS test allows network sockets for the copied games. The standard headless runner blocks sockets.
 
@@ -52,6 +55,8 @@ The control page uses loopback TCP port `39732`. Only the game UDP port belongs 
 ENet delivers ordered UDP commands. Each battle command includes the host seed and the world, reward and battle generator states.
 Each computer executes the command and computes a SHA-256 digest from its own game state.
 The host waits for matching execution acknowledgments before accepting another command.
+At camp the host draws and selects rewards. Guests receive the choices and load the resulting inventory into memory.
+Each guest checks its own experience, level, Scrolls, Upgrades, Zodiac Moves and random state against the host.
 
 If a guest selects Leave, the host takes that seat. A network timeout or state mismatch ends the session.
 Check the last matching step in the three logs. A new room admits new guests.

@@ -100,7 +100,16 @@ func draw_ui(mode: String, seat: int, data: Dictionary, note: String):
             if seat > 1:
                 item("leave", words("离开", "Leave"), 575, 332, 60, "leave")
                 item("badge", "%dP" % seat, 5, 332, 34)
-            if data.get("phase") == "lobby":
+            if data.get("phase") in ["camp", "finish"]:
+                var progress = data.progress
+                var heading = words("等待房主选择", "Host choosing")
+                if data.phase == "finish":
+                    heading = words("胜利", "Victory") if progress.won else words("战败", "Defeat")
+                item("camp", heading, 172, 76, 296)
+                item("progress", "Lv. %d     EXP %d     %s %d" % [progress.level + 1, progress.xp, words("战斗", "Battles"), progress.completed], 172, 102, 296)
+                for i in data.options.size():
+                    item("option%d" % i, data.options[i][1], 172, 135 + i * 26, 296)
+            elif data.get("phase") == "lobby":
                 _lobby(seat, data)
             elif seat > 1 and data.get("phase") in ["host", "leader", "VIEWING_VICTORY", "VIEWING_DEFEAT", "VIEWING_CONCLUSION"]:
                 item("host_choice", words("等待房主选择", "Waiting for host"), 235, 48, 170)

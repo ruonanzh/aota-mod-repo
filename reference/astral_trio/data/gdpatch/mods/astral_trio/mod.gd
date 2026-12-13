@@ -1,5 +1,6 @@
 extends Node
 
+const Camp = preload("res://gdpatch/mods/astral_trio/camp.gd")
 const Guest = preload("res://gdpatch/mods/astral_trio/guest.gd")
 const Room = preload("res://gdpatch/mods/astral_trio/room.gd")
 const BattleLink = preload("res://gdpatch/mods/astral_trio/battle.gd")
@@ -17,6 +18,8 @@ var state := {}
 var note := ""
 var note_until := 0
 var guest: Guest
+var camp_digest := ""
+var campaign := {}
 var pending_scene: BattleScene
 var start_data := {}
 var old_machine: BattleStateMachine
@@ -144,6 +147,8 @@ func _stop(reason := ""):
         picker = null
     pending_scene = null
     start_data.clear()
+    camp_digest = ""
+    campaign = {}
     abort_reason = ""
     _freeze(false)
     if is_instance_valid(picker) and not picker._is_confirming:
@@ -302,8 +307,34 @@ func _apply(op) -> bool:
     settle_after = Engine.get_process_frames() + 2
     return true
 
+func _send_camp(stage: String, current = null):
+    if not room.active.is_empty() or not Player.run_state:
+        return
+    var options = Camp.offers(current)
+    var progress = Camp.progress(Player.run_state)
+    var digest = Camp.digest(progress, options)
+    if digest == camp_digest and stage == campaign.get("stage"):
+        return
+    camp_digest = digest
+    campaign = {"stage": stage, "progress": progress, "options": options}
+    room.begin({"action": stage, "run": Player.run_state.get_persisted_data_dictionary(),
+        "options": options, "rng": BattleLink.random_state()})
+    room.completed(digest)
+
 func _play(op: Dictionary):
-    if op.action == "open":
+    if op.action in ["camp", "finish"]:
+        var run = PlayerRunState.new()
+        if not run.load_persisted_data_dictionary(op.run):
+            _abort("Could not load camp progress")
+            return
+        battle.detach()
+        guest.clear_scene()
+        Player.run_state = run
+        var progress = Camp.progress(run)
+        campaign = {"stage": op.action, "progress": progress, "options": op.options}
+        state = {"phase": op.action, "progress": progress, "options": op.options}
+        room.completed(Camp.digest(progress, op.options))
+    elif op.action == "open":
         battle.detach()
         if not guest.start(op):
             _abort("Could not load shared run")
@@ -321,21 +352,27 @@ func _battle_tick(scene):
         battle.attach(machine, guest != null)
         if guest:
             guest.isolate_rewards(machine)
-        elif pending_scene == scene and not start_data.is_empty():
-            room.begin(start_data)
-            start_data = {}
-            pending_scene = null
+    if not guest and pending_scene == scene and not start_data.is_empty():
+        if not room.active.is_empty():
+            return
+        room.begin(start_data)
+        start_data = {}
+        pending_scene = null
+        camp_digest = ""
     if not is_instance_valid(battle.machine):
         return
     battle.tick()
     _sync()
+    if room.active.is_empty() and not guest and not battle.outcome.is_empty():
+        _send_camp("camp", machine._get_current_state())
+        return
     if room.active.is_empty() or room.checks.has(room.seat):
         return
     if Engine.get_process_frames() < settle_after or not battle.settled():
         return
     if room.active.action == "restart" and machine == old_machine:
         return
-    var record = battle.record()
+    var record = battle.outcome if not battle.outcome.is_empty() else battle.record()
     var digest = JSON.stringify(record).sha256_text()
     room.completed(digest)
 
@@ -377,6 +414,10 @@ func _process(_delta):
         if current is GameState_FightingBattle:
             _battle_tick(current._battle_scene)
         else:
+            if current is GameState_EndMenu:
+                if not room.active.is_empty() and not battle.outcome.is_empty():
+                    room.completed(JSON.stringify(battle.outcome).sha256_text())
+                _send_camp("finish")
             _sync()
         room.release_if_ready()
         dashboard.poll(state, _action)

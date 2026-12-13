@@ -1,6 +1,7 @@
 extends Node
 
 var mod
+var campaign := OS.get_environment("TRIO_CAMPAIGN")
 var gsm
 var role := int(OS.get_environment("TRIO_ROLE"))
 var out := OS.get_environment("TRIO_OUT") + "/"
@@ -59,7 +60,13 @@ func host():
     for t in GameData.get_all_tutorials():
         Player.profile.record_viewed_tutorial(t)
     gsm._states[GameState.StateId.MAIN_MENU]._on_game_started()
-    Player.run_state.rng.restore(42, 23456789, 23456789, 23456789)
+    if campaign:
+        var rng = Player.run_state.rng
+        rng.global_seed = 12345
+        for generator in [rng.world, rng.reward, rng.battle]:
+            generator.seed = rng.global_seed
+    else:
+        Player.run_state.rng.restore(42, 23456789, 23456789, 23456789)
     await get_tree().create_timer(0.6).timeout
     press("multi")
     await get_tree().create_timer(0.1).timeout
@@ -76,10 +83,15 @@ func host():
     await get_tree().create_timer(0.5).timeout
     if not mod.picker._is_selecting_leader:
         return fail("leader")
+    if campaign:
+        mod.picker.context.units.selected_unit = mod.picker.role_columns[1].selected_unit
     mod.picker.confirm_button.press()
     await get_tree().create_timer(1.3).timeout
     var d = gsm._states[gsm._current_state]._difficulty_select_scene
     d._exit_and_start_run()
+    if campaign:
+        await run_campaign()
+        return
     var order = [2, 3] if edge else [2, 3, 1]
     for slot in order:
         var start = Time.get_ticks_msec()
@@ -224,6 +236,9 @@ func guest():
         printerr("CHECK PASS guest ", mod.note)
         get_tree().quit()
         return
+    if campaign:
+        await run_campaign()
+        return
     var final_state = {}
     var acted := false
     var denied := false
@@ -282,3 +297,8 @@ func guest():
         return fail("guest ended")
     printerr("CHECK PASS guest")
     get_tree().quit()
+
+func run_campaign():
+    var driver = load(campaign).new()
+    add_child(driver)
+    await driver.run(mod, gsm, role)

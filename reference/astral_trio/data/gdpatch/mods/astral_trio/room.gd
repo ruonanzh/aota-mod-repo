@@ -11,7 +11,7 @@ signal failed(reason: String)
 signal ended(reason: String)
 
 const PORT = 39731
-const PROTOCOL = 2
+const PROTOCOL = 3
 const LEAVE = 1234
 const EXECUTION_TIMEOUT = 30000
 const RELIABLE = ENetPacketPeer.FLAG_RELIABLE
@@ -116,7 +116,7 @@ func _release():
 func _admit(peer, msg):
     pending.erase(peer)
     if locked or members.size() >= 2 or msg.get("version") != PROTOCOL or msg.get("code") != code:
-        send(peer, {"end": "Room full, started or invalid code"})
+        send(peer, {"end": "Check room code, version and open seats"})
         peer.peer_disconnect_later()
         return
     var slot := 3 if members.values().has(2) else 2
