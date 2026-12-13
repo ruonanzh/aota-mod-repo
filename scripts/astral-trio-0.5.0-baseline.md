@@ -1,31 +1,32 @@
-# Astral Trio 0.5.0 联机测试基线
+# Astral Trio 0.5.0 network test baseline
 
-测试于 2026-12-13 在 Apple Silicon macOS 完成。Mod 提交为
-`a0b04fef644199832cd79c0306acb8dee5d11416`，游戏构建为 `27278676`。
-本地三开使用离线 Steam、独立存档、自动化输入和加速动画。完整对局使用种子
-`12345`，由圣殿骑士、德鲁伊和建筑师组队，2P 德鲁伊担任队长。
+The tests ran on Apple Silicon macOS on December 13, 2026. They used mod commit
+`a0b04fef644199832cd79c0306acb8dee5d11416` and game build `27278676`.
+The three local game instances used offline Steam, separate save directories,
+automated input, and accelerated animations. The full run used seed `12345`.
+The party included Templar, Druid, and Architect. The 2P Druid led the party.
 
-| 回归项 | 0.5.0 实测结果 |
+| Test | Observed result in 0.5.0 |
 | --- | --- |
-| 完整通关 | 10 场胜利，816 经验 |
-| 联机同步 | 315 条指令的三端执行摘要一致，其中 55 条为营地同步 |
-| 原版卷轴 | 30 次预览、26 次施放、4 次取消。确认连点仅施放一次，旁观者与错误槽位请求被拦截 |
-| 布局 | 在 46,614 帧的检测范围内，未记录布局问题 |
-| 存档 | 房主新增 1 条战绩并解锁铁壁、屠户。两台客机共 6 个存档文件的哈希和修改时间在测试前后、冷启动后均一致 |
-| 模拟弱网 | 独立用例单向延迟 40–48 毫秒，583 个包丢弃 30 个。已参与的指令在各端一致，房主和 2P 完成 18 步，3P 离开后房主接管 |
-| 仓库自动化 | 233 项通过 |
+| Full campaign | Victory after 10 battles, with 816 XP. |
+| Synchronization | All three games produced matching execution digests for 315 commands, including 55 camp updates. |
+| Native Scroll controls | 30 previews, 26 casts, and 4 cancellations. Repeated clicks cast the Scroll once. The host rejected requests from an inactive player or for the wrong slot. |
+| Layout | No layout issues within the checks performed across 46,614 frames. |
+| Saves | The host gained one history entry and unlocked Bastion and Butcher. All six guest save files had matching hashes and modification times before the run, after it, and after a full restart. |
+| Simulated network delay and loss | The separate test added 40–48 ms of delay in each direction and dropped 30 of 583 packets. Command digests matched for all participating seats. The host and 2P completed 18 commands. The host took over 3P after that guest left. |
+| Repository tests | All 233 passed. |
 
-Windows、实体手柄和 Playit 公网环境仍待验证。
+Windows, physical controllers, and public Playit sessions remain untested in this baseline.
 
-## 测试档案
+## Test archive
 
-原始档案位于本机临时目录中，目录名以 `astral-trio-qa-0.5.0-` 开头。
+The original files are in a local temporary directory whose name begins with `astral-trio-qa-0.5.0-`.
 
-- `Astral-Trio.html` 是带 242 张实机截图的图文报告。
-- `Astral-Trio-screens.zip` 包含原图、截图索引和 `checks.json`。后者记录三端指令摘要、存档快照和弱网轨迹。
-- `Verification.zip` 包含通关及弱网测试的游戏日志、仓库测试日志，以及生成报告时的脚本快照。
+- `Astral-Trio.html` is the report with 242 in-game screenshots.
+- `Astral-Trio-screens.zip` contains the screenshots, an index, and `checks.json`. The JSON records the command digests, save snapshots, and the delay and packet loss test traces.
+- `Verification.zip` contains the game logs from the full campaign and the network test, the repository test log, and copies of the scripts used for the report.
 
-在临时档案目录运行 `shasum -a 256 -c SHA256SUMS` 可按以下值核对文件。
+Run `shasum -a 256 -c SHA256SUMS` in the archive directory to verify these hashes.
 
 ```text
 976fad2b99bdc396b07c90b8c747b0d967d46aab6443a9f032dcd7dbfcde8bc5  Astral-Trio.html
