@@ -17,7 +17,8 @@ signal released
 signal failed(reason: String)
 signal ended(reason: String)
 
-const PORT = 39731
+const DEFAULT_PORT = 39731
+var server_port := DEFAULT_PORT
 const PROTOCOL = 9
 const LEAVE = 1234
 const ACK_TIMEOUT = 20000
@@ -54,9 +55,26 @@ var checks := {}
 var execution_deadline := 0
 var last_error := ""
 
+func _server_port() -> int:
+    var path := OS.get_executable_path().get_base_dir().path_join("GDPatch/astral_trio_server.json")
+    if not FileAccess.file_exists(path):
+        return DEFAULT_PORT
+    var settings = JSON.parse_string(FileAccess.get_file_as_string(path).trim_prefix("\ufeff"))
+    if not settings is Dictionary:
+        return 0
+    var value = settings.get("server_port")
+    if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
+        return 0
+    if value < 1024 or value > 65535 or value != int(value):
+        return 0
+    return int(value)
+
 func host() -> Error:
+    server_port = _server_port()
+    if not server_port:
+        return ERR_INVALID_DATA
     socket = ENetConnection.new()
-    var err := socket.create_host_bound("127.0.0.1", PORT, 6, 2)
+    var err := socket.create_host_bound("127.0.0.1", server_port, 6, 2)
     if err != OK:
         socket = null
         return err

@@ -17,6 +17,11 @@ import {
   newRunDirectory, copyTestGame, prepareLaunch, requireWindowsSteamClosed,
 } from "../../tools/headless-test/platform.mjs";
 
+import { configure, defaultPort, serverFile } from "../trio-port.mjs";
+
+const portIndex = process.argv.indexOf("--server-port");
+const hostPort = portIndex < 0 ? defaultPort : Number(process.argv[portIndex + 1]);
+assert.ok(Number.isInteger(hostPort) && hostPort >= 1024 && hostPort <= 65535);
 const root = realpathSync(process.cwd());
 const platform = process.platform === "win32" ? "windows" : "mac";
 assert.ok(platform === "windows" || (process.platform === "darwin" && process.arch === "arm64"));
@@ -73,12 +78,12 @@ async function delayedRoute() {
         return;
       }
     }
-    if (sender.port !== 39731 && (outage || partition || resume || idle)) guestPort = sender.port;
-    if (sender.port !== 39731) guestPort ??= sender.port;
-    if (sender.port !== 39731 && sender.port !== guestPort) return;
-    const target = sender.port === 39731 ? guestPort : 39731;
+    if (sender.port !== hostPort && (outage || partition || resume || idle)) guestPort = sender.port;
+    if (sender.port !== hostPort) guestPort ??= sender.port;
+    if (sender.port !== hostPort && sender.port !== guestPort) return;
+    const target = sender.port === hostPort ? guestPort : hostPort;
     packets++;
-    if ((loss || dropAll) && sender.port !== 39731) {
+    if ((loss || dropAll) && sender.port !== hostPort) {
       const serial = Number(data.toString("utf8").match(/"serial":(\d+)/)?.[1]);
       if (serial && (dropAll || (serial <= 50 && serial % 4 === 0))) {
         injected++;
@@ -94,7 +99,7 @@ async function delayedRoute() {
       }
       restored = true;
     }
-    if (resume && sender.port !== 39731 && existsSync(join(out, "interrupted"))) {
+    if (resume && sender.port !== hostPort && existsSync(join(out, "interrupted"))) {
       outageStart ||= Date.now();
       if (Date.now() - outageStart < 12000) {
         dropped++;
@@ -110,7 +115,7 @@ async function delayedRoute() {
       }
       restored = true;
     }
-    if ((partition && sender.port !== 39731 && existsSync(join(out, "cut"))) || (lag && packets % 19 === 0)) {
+    if ((partition && sender.port !== hostPort && existsSync(join(out, "cut"))) || (lag && packets % 19 === 0)) {
       dropped++;
       return;
     }
@@ -133,6 +138,9 @@ async function play(index) {
       const target = join(mods, file);
       mkdirSync(dirname(target), { recursive: true });
       copyFileSync(join(mod, file), target);
+    }
+    if (index === 1 && portIndex >= 0) {
+      await configure(serverFile(game, config, platform), "set", String(hostPort));
     }
     const launch = prepareLaunch(temp, game, config, root, platform);
     if (platform === "mac") {
@@ -161,7 +169,8 @@ async function play(index) {
           TRIO_NO_PREVIEW: !measure && process.argv.includes("--drop-previews") ? "1" : "0",
           TRIO_LAYOUT: process.argv.includes("--layout") ? join(import.meta.dirname, "trio_layout.gd").replaceAll("\\", "/") : "",
           TRIO_CAMPAIGN: campaign ? join(import.meta.dirname, "campaign.gd").replaceAll("\\", "/") : "",
-          TRIO_PORT: String(route?.address().port ?? 39731),
+          TRIO_HOST_PORT: String(hostPort),
+          TRIO_PORT: String(route?.address().port ?? hostPort),
           TRIO_OUT: out.replaceAll("\\", "/"),
           TRIO_IDLE: idle ? "1" : "0",
           TRIO_RESUME: resume ? "1" : "0",

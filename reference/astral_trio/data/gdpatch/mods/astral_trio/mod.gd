@@ -115,7 +115,7 @@ func _host():
         closing_room = null
     _open()
     if room.host() != OK:
-        _stop("UDP 39731 unavailable")
+        _stop("UDP %d unavailable" % room.server_port if room.server_port else "Invalid astral_trio_server.json")
         return
     _freeze(false)
     online = [1]
@@ -125,7 +125,7 @@ func _host():
         _message(panel.words("房主控制页不可用", "Local control panel unavailable"))
     elif open_control_page.call(Dashboard.ORIGIN) != OK:
         _message(panel.words("请在浏览器打开控制页", "Open the control panel in a browser"))
-    print("[astral_trio] hosting on 127.0.0.1:", Room.PORT)
+    print("[astral_trio] hosting on 127.0.0.1:", room.server_port)
 
 func _lobby():
     room.locked = false

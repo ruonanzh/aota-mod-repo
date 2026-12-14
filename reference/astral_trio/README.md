@@ -8,12 +8,20 @@ Use the same game build, gameplay mods and Astral Trio version on all three comp
 
 1. Copy `gdpatch_mod.toml` and `data/` into `your_mods/astral_trio/`. Follow [mod installation](../../.pi/skills/mod-installer/SKILL.md).
 2. Start a run on the host. The host needs a profile that reaches the team picker.
-3. Select **Multiplayer**, then **Host**. The game opens the [host control page](http://127.0.0.1:39732/) in the default browser. Use **Copy room code** to copy the current code. The game listens on `127.0.0.1:39731` over UDP.
-4. For local testing, enter `127.0.0.1:39731` on each isolated guest.
+3. Select **Multiplayer**, then **Host**. The game opens the [host control page](http://127.0.0.1:39732/) in the default browser. Use **Copy room code** to copy the current code. The default listener is UDP `127.0.0.1:39731`.
+4. For local testing, enter `127.0.0.1:<local-port>` on each isolated guest.
 5. For Internet play, use the built-in `playit-multiplayer` skill. Forward UDP to the room on the same computer.
 6. Give both friends the public `hostname:port` and the eight-character **Room code** shown in the lobby privately.
 7. Guests select **Join room** on the main menu or **Join** under Multiplayer in the team picker.
 8. Keep the host game and the Playit Agent running throughout Internet play.
+
+### Match the host to an existing tunnel
+
+Before hosting, ask the AOTA Agent to match Astral Trio to your Playit tunnel. The shared Playit skill checks the Agent, tunnel and public route. The AOTA skill uses the tunnel's **Local Port** on the host. Guests always use the public address and room code. Keep Proxy Protocol set to None.
+
+From a configured AOTA workspace, run `node scripts/trio-port.mjs show`, `node scripts/trio-port.mjs set 39055` or `node scripts/trio-port.mjs reset`. Replace 39055 with the verified UDP destination port. To test this setting in three isolated copies, run `node scripts/acceptance/trio.mjs --edge --server-port 39055`.
+
+For a standalone installation, save `{"server_port":39055}` as UTF-8 in `GDPatch/astral_trio_server.json` beside the mods directory. Find GDPatch beside the Windows game executable or in `astrals_game.app/Contents/MacOS/` on macOS. Use an integer from 1024 through 65535. Close the room and host again. Remove the file to restore 39731. An invalid file blocks hosting until you fix or remove it.
 
 ## Play
 
@@ -88,7 +96,7 @@ node scripts/acceptance/trio.mjs --preview --drop-previews
 ```
 
 Set `TRIO_PUBLIC_ADDRESS` to the host's Playit endpoint for a public run with `--preview` alone.
-Use a tunnel that forwards UDP to the test host on port 39731. Clear the variable before running local tests.
+Use a tunnel that forwards UDP to the test host on the selected port (default 39731). Clear the variable before running local tests.
 Both guests use the specified endpoint. The room code stays local to the test.
 
 2P generates 20 tile hovers, 10 skill changes, 10 Scroll previews and 10 cancellations.
@@ -109,7 +117,7 @@ Compare delivered, applied and drawn counts to identify rejection or replacement
 ### Public playtest on three computers
 
 1. Use the same game build, Astral Trio version and gameplay mods on all three computers. Open each game and confirm that the multiplayer entry appears. Set aside test profiles. Give each guest an existing solo run, close the games and record the guest save filenames, SHA-256 hashes and modification times. Record the host's starting run history and unlocks.
-2. On the host computer, start the room and use the built-in `playit-multiplayer` skill to configure a UDP tunnel to `127.0.0.1:39731`. Check that the Agent and tunnel are online. Keep the host's game and Agent running. Use at least one guest on a different Internet connection, such as a phone hotspot. Both guests join with the assigned public `hostname:port` and the room code.
+2. On the host computer, start the room and use the built-in `playit-multiplayer` skill to verify a UDP tunnel to `127.0.0.1:<local-port>`. Check that the Agent and tunnel are online. Keep the host's game and Agent running. Use at least one guest on a different Internet connection, such as a phone hotspot. Both guests join with the assigned public `hostname:port` and the room code.
 3. Enter one wrong eight-character code before a valid join. Check that the game rejects it and lets the guest retry. Join one guest at a time. Check that the first becomes 2P Mage and the next becomes 3P Rogue, and that the host can confirm only after both join. Use at least one champion that the host has unlocked and a guest has yet to unlock. Check that all three see the host's roster and the same selections. Pick a leader and difficulty, then enter the first battle.
 4. Assign each seat in turn. Try one assignment from the host's local control page and one from the game UI. Each seat should complete a native Move and a Scroll when available. On a guest turn, move in and out of a tile preview, switch or cancel a Scroll, then confirm. Try clicking the same Scroll twice quickly. The Scroll should be spent once on all three games. Have the other guest try to act during that turn and check that the battle stays at the same step. Check that `M` and `Esc` work for the host and that `R` cannot restart a multiplayer turn.
 5. Keep all three players in the room through the ending. Compare enemy turns, random effects, health, positions, Scroll charges and remaining actions after each battle. At camp, take at least one reward and one Upgrade. Compare the resulting inventory and party level at the next battle. Follow at least one route or region transition. Compare the final result, experience and battle count on all three games. Record any scenario the run did not reach as untested.

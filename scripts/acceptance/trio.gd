@@ -648,7 +648,7 @@ func guest():
         await get_tree().create_timer(0.2).timeout
         # The rejected connection has a separate ENet socket. Reserve the
         # test relay's single return port for the session that joins.
-        mod.panel.address.text = "127.0.0.1:39731"
+        mod.panel.address.text = "127.0.0.1:" + OS.get_environment("TRIO_HOST_PORT")
         mod.panel.pin.text = "bad-code"
         press("connect")
         await get_tree().create_timer(0.8).timeout

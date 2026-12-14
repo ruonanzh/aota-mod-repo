@@ -1,7 +1,7 @@
-# Astral Trio 0.8.0 network protocol
+# Astral Trio 0.8.1 network protocol
 
 Protocol version 9 uses ENet over UDP. The room listens on the host at
-`127.0.0.1:39731`. The host's Playit tunnel forwards the public UDP endpoint to this address.
+`127.0.0.1` on the configured UDP port (default `39731`). The host's Playit tunnel forwards the public UDP endpoint to this address.
 All three games must use the same build, gameplay mods and protocol version.
 
 ## Transport and ordering
