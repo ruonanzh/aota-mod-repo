@@ -1,5 +1,6 @@
 // Opt-in network acceptance. Launch three windowed game copies with offline Steam.
 import assert from "node:assert/strict";
+import { reportPreviews } from "./preview-report.mjs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createSocket } from "node:dgram";
@@ -31,6 +32,10 @@ const preview = join(mod, ".preview");
 mkdirSync(preview, { recursive: true });
 assert.equal(realpathSync(preview), preview);
 const out = mkdtempSync(join(preview, "network-"));
+const measure = process.argv.includes("--preview");
+const loss = process.argv.includes("--preview-loss");
+const dropAll = measure && process.argv.includes("--drop-previews");
+const endpoint = measure ? process.env.TRIO_PUBLIC_ADDRESS : undefined;
 const campaign = process.argv.includes("--campaign");
 const edge = process.argv.includes("--edge");
 const partition = process.argv.includes("--timeout");
@@ -39,6 +44,13 @@ const lag = process.argv.includes("--lag");
 const outage = process.argv.includes("--outage");
 const resume = process.argv.includes("--resume");
 const idle = process.argv.includes("--idle");
+if (measure && [loss, dropAll, lag].filter(Boolean).length > 1) throw new Error("Choose one preview loss mode");
+if (loss && !measure) throw new Error("Use --preview-loss with --preview");
+if (measure && (edge || campaign || partition || desync || outage || resume || idle))
+  throw new Error("Run preview measurements separately");
+if (endpoint && (lag || loss || dropAll))
+  throw new Error("Use a single route for preview measurements");
+let injected = 0;
 let initialDropUntil = 0;
 let outageStart = 0;
 let restored = false;
@@ -65,6 +77,14 @@ async function delayedRoute() {
     if (sender.port !== 39731 && sender.port !== guestPort) return;
     const target = sender.port === 39731 ? guestPort : 39731;
     packets++;
+    if ((loss || dropAll) && sender.port !== 39731) {
+      const serial = Number(data.toString("utf8").match(/"serial":(\d+)/)?.[1]);
+      if (serial && (dropAll || (serial <= 50 && serial % 4 === 0))) {
+        injected++;
+        dropped++;
+        return;
+      }
+    }
     if (idle && existsSync(join(out, "idle-cut"))) {
       outageStart ||= Date.now();
       if (Date.now() - outageStart < 25000) {
@@ -120,7 +140,7 @@ async function play(index) {
       launch.env.AOTA_LIBRARIES = launch.env.AOTA_LIBRARIES.split(":")
         .filter(path => !path.endsWith("/isolate.dylib")).join(":");
     }
-    if ((index > 1 && lag) || (index === 3 && (partition || outage || resume || idle))) route = await delayedRoute();
+    if ((index > 1 && (lag || loss || dropAll)) || (index === 3 && (partition || outage || resume || idle))) route = await delayedRoute();
     const log = join(out, index + ".log");
     const engine = join(out, index + ".engine.log");
     const fd = openSync(log, "wx");
@@ -135,7 +155,9 @@ async function play(index) {
           ...launch.env,
           AOTA_TEST_PROBE: join(import.meta.dirname, "trio.gd").replaceAll("\\", "/"),
           TRIO_ROLE: String(index),
-          TRIO_NO_PREVIEW: process.argv.includes("--drop-previews") ? "1" : "0",
+          TRIO_ENDPOINT: endpoint ?? "",
+          TRIO_PREVIEW: measure ? join(import.meta.dirname, "preview.gd").replaceAll("\\", "/") : "",
+          TRIO_NO_PREVIEW: !measure && process.argv.includes("--drop-previews") ? "1" : "0",
           TRIO_LAYOUT: process.argv.includes("--layout") ? join(import.meta.dirname, "trio_layout.gd").replaceAll("\\", "/") : "",
           TRIO_CAMPAIGN: campaign ? join(import.meta.dirname, "campaign.gd").replaceAll("\\", "/") : "",
           TRIO_PORT: String(route?.address().port ?? 39731),
@@ -261,7 +283,13 @@ for (const result of results) {
   if (result.status === "rejected") throw result.reason;
 }
 const [host, mage, rogue] = results.map(result => result.value);
-if (partition || desync) {
+if (measure) {
+  assert.deepEqual(host, mage);
+  assert.deepEqual(host, rogue);
+  assert.deepEqual(host.trace.map(step => step.split(" ")[2]), ["open", "cast"]);
+  const route = endpoint ? "public" : loss ? "loss" : dropAll ? "drop-all" : lag ? "lag" : "local";
+  reportPreviews(out, route, injected);
+} else if (partition || desync) {
   if (partition) assert.ok(dropped > 0);
   if (desync) assert.notDeepEqual(host, rogue);
   console.log("PASS: Session ended on", partition ? "timeout" : "state mismatch");

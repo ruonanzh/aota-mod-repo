@@ -73,6 +73,36 @@ Add `--layout` to measure control bounds, Scroll clearance and marker animation 
 An ordinary run passes when the command reports matching execution digests and final state. An intentional failure passes when it reports that the session ended for the expected reason. Check the printed `Evidence:` directory for `1.engine.log`, `2.engine.log` and `3.engine.log`. The runner also checks that fresh guest profiles created no saves.
 The macOS test allows network sockets for the copied games. The standard headless runner blocks sockets.
 
+### Measure preview latency and loss
+
+Run each command separately from the workspace root. All three games use the same computer clock.
+
+```sh
+node scripts/acceptance/trio.mjs --preview
+node scripts/acceptance/trio.mjs --preview --lag
+node scripts/acceptance/trio.mjs --preview --preview-loss
+node scripts/acceptance/trio.mjs --preview --drop-previews
+```
+
+Set `TRIO_PUBLIC_ADDRESS` to the host's Playit endpoint for a public run with `--preview` alone.
+Use a tunnel that forwards UDP to the test host on port 39731. Clear the variable before running local tests.
+Both guests use the specified endpoint. The room code stays local to the test.
+
+2P generates 20 tile hovers, 10 skill changes, 10 Scroll previews and 10 cancellations.
+The test waits 120 ms between settled samples and checks that the request counter stays fixed.
+The final Scroll cast must give all three games identical state. Only battle opening and the cast require execution digests.
+
+The loss test delays each direction by 40 to 48 ms and discards every fourth numbered preview from 2P.
+The drop-all test discards every preview from 2P. The lag test drops every nineteenth UDP datagram, including other traffic.
+
+Open `preview.json` in the printed evidence directory. It groups samples by kind and seat.
+Latency runs from the input event to the first matching Godot post-draw callback.
+The probe requests an offscreen draw for occluded windows. Display scanout and physical input latency are outside this measurement.
+P50, P95 and maximum include only matching frames. Raw timestamps use microseconds.
+A missing serial counts a preview that never reached the receiving game's preview handler.
+This includes transport drops and stale packets filtered by the receiver.
+Compare delivered, applied and drawn counts to identify rejection or replacement before drawing.
+
 ### Public playtest on three computers
 
 1. Use the same game build, Astral Trio version and gameplay mods on all three computers. Open each game and confirm that the multiplayer entry appears. Set aside test profiles. Give each guest an existing solo run, close the games and record the guest save filenames, SHA-256 hashes and modification times. Record the host's starting run history and unlocks.

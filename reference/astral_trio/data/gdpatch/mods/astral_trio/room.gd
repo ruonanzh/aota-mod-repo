@@ -295,7 +295,8 @@ func _receive(peer, channel, packet: PackedByteArray):
         if not connected or not active.is_empty() or msg.get("epoch") != sequence or msg.get("control") != control_id:
             return
         var sender = members.get(peer, 0) if seat == 1 else msg.get("seat", 0)
-        if sender in [1, 2, 3] and typeof(msg.get("serial")) == TYPE_FLOAT and msg.serial > received_preview:
+        # JSON decodes seat numbers as floats. Array membership is type-sensitive.
+        if (sender == 1 or sender == 2 or sender == 3) and typeof(msg.get("serial")) == TYPE_FLOAT and msg.serial > received_preview:
             preview.emit(int(sender), msg)
         return
     if seat == 1:

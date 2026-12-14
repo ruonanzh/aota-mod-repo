@@ -5,6 +5,7 @@ const OTHER_JOBS = ["BASTION_JOB", "DRUID_JOB", "BUTCHER_JOB"]
 
 var mod
 var control_page_urls := []
+var preview_probe := OS.get_environment("TRIO_PREVIEW")
 var campaign := OS.get_environment("TRIO_CAMPAIGN")
 var gsm
 var role := int(OS.get_environment("TRIO_ROLE"))
@@ -425,12 +426,15 @@ func host():
     await get_tree().create_timer(0.5).timeout
     if not mod.picker._is_selecting_leader:
         return fail("leader")
-    if campaign:
+    if campaign or preview_probe:
         mod.picker.context.units.selected_unit = mod.picker.role_columns[1].selected_unit
     mod.picker.confirm_button.press()
     await get_tree().create_timer(1.3).timeout
     var d = gsm._states[gsm._current_state]._difficulty_select_scene
     d._exit_and_start_run()
+    if preview_probe:
+        await run_preview()
+        return
     if campaign:
         await run_campaign()
         return
@@ -576,7 +580,7 @@ func guest():
         printerr("OBS rejected ", mod.note)
     press("invite")
     await get_tree().create_timer(0.1).timeout
-    mod.panel.address.text = address
+    mod.panel.address.text = OS.get_environment("TRIO_ENDPOINT") if not OS.get_environment("TRIO_ENDPOINT").is_empty() else address
     mod.panel.pin.text = FileAccess.get_file_as_string(out+"pin")
     press("connect")
     await get_tree().create_timer(0.2).timeout
@@ -611,6 +615,9 @@ func guest():
             write_flag("lobby-restored", "accepted")
         await get_tree().create_timer(0.3).timeout
     printerr("OBS guest ",role," ",mod.state.get("jobs", []))
+    if preview_probe:
+        await run_preview()
+        return
     if not failure.is_empty():
         var changed := false
         while mod.room:
@@ -714,6 +721,11 @@ func guest():
         return fail("guest ended")
     printerr("CHECK PASS guest")
     get_tree().quit()
+
+func run_preview():
+    var probe = load(preview_probe).new()
+    add_child(probe)
+    await probe.run(self)
 
 func run_campaign():
     var driver = load(campaign).new()
