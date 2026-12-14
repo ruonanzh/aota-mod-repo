@@ -37,6 +37,7 @@ const partition = process.argv.includes("--timeout");
 const desync = process.argv.includes("--desync");
 const lag = process.argv.includes("--lag");
 const outage = process.argv.includes("--outage");
+const resume = process.argv.includes("--resume");
 let initialDropUntil = 0;
 let outageStart = 0;
 let restored = false;
@@ -58,10 +59,19 @@ async function delayedRoute() {
         return;
       }
     }
+    if (sender.port !== 39731 && (outage || partition || resume)) guestPort = sender.port;
     if (sender.port !== 39731) guestPort ??= sender.port;
     if (sender.port !== 39731 && sender.port !== guestPort) return;
     const target = sender.port === 39731 ? guestPort : 39731;
     packets++;
+    if (resume && sender.port !== 39731 && existsSync(join(out, "interrupted"))) {
+      outageStart ||= Date.now();
+      if (Date.now() - outageStart < 18000) {
+        dropped++;
+        return;
+      }
+      restored = true;
+    }
     if (outage && existsSync(join(out, "lobby-cut"))) {
       outageStart ||= Date.now();
       if (Date.now() - outageStart < 12000) {
@@ -101,7 +111,7 @@ async function play(index) {
       launch.env.AOTA_LIBRARIES = launch.env.AOTA_LIBRARIES.split(":")
         .filter(path => !path.endsWith("/isolate.dylib")).join(":");
     }
-    if ((index > 1 && lag) || (index === 3 && (partition || outage))) route = await delayedRoute();
+    if ((index > 1 && lag) || (index === 3 && (partition || outage || resume))) route = await delayedRoute();
     const log = join(out, index + ".log");
     const engine = join(out, index + ".engine.log");
     const fd = openSync(log, "wx");
@@ -111,7 +121,7 @@ async function play(index) {
         ...launch.args, "--windowed", "--resolution", "800x450",
         "--audio-driver", "Dummy", "--log-file", engine,
       ], {
-        cwd: game, stdio: ["ignore", fd, fd], timeout: campaign ? 1800000 : 100000, killSignal: "SIGKILL",
+        cwd: game, stdio: ["ignore", fd, fd], timeout: campaign ? 1800000 : partition ? 180000 : 120000, killSignal: "SIGKILL",
         env: {
           ...launch.env,
           AOTA_TEST_PROBE: join(import.meta.dirname, "trio.gd").replaceAll("\\", "/"),
@@ -120,6 +130,7 @@ async function play(index) {
           TRIO_CAMPAIGN: campaign ? join(import.meta.dirname, "campaign.gd").replaceAll("\\", "/") : "",
           TRIO_PORT: String(route?.address().port ?? 39731),
           TRIO_OUT: out.replaceAll("\\", "/"),
+          TRIO_RESUME: resume ? "1" : "0",
           TRIO_OUTAGE: outage ? "1" : "0",
           TRIO_EDGE: edge ? "1" : "0",
           TRIO_FAILURE: partition ? "timeout" : desync ? "desync" : "",
@@ -249,7 +260,8 @@ if (partition || desync) {
   if (!edge) assert.deepEqual(host, rogue);
   else assert.deepEqual(host.trace.slice(0, rogue.trace.length), rogue.trace);
   if (lag) assert.ok(dropped > 0);
-  if (outage) assert.ok(restored && dropped > 0);
+  if (outage || resume) assert.ok(restored && dropped > 0);
+  if (resume) assert.match(readFileSync(join(out, "3.engine.log"), "utf8"), /resumed 3P at step 2/);
   if (campaign) {
     console.log("Campaign:", host.state.won ? "victory" : "defeat", host.state.completed, "battles won,", host.state.xp, "XP");
   }

@@ -190,7 +190,7 @@ func draw_ui(mode: String, seat: int, data: Dictionary, note: String, picker, ma
 func _lobby(seat, data):
     if seat == 1:
         item("code", words("房间码 ", "Room code ") + data.code, 468, 61, 160)
-        item("start", words("确认 · 选队长", "Choose leader"), 478, 148, 132, "start", 0, data.online.size() == 3)
+        item("start", words("确认 · 选队长", "Choose leader"), 478, 148, 132, "start", 0, data.get("ready", false))
         item("close", words("解散房间", "Close room"), 478, 179, 132, "leave")
     else:
         item("waiting", words("等待房主确认", "Waiting for host"), 478, 151, 132)

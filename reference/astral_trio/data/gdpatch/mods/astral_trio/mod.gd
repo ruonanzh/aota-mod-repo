@@ -11,6 +11,7 @@ const Dashboard = preload("res://gdpatch/mods/astral_trio/dashboard.gd")
 var panel := PanelUI.new()
 var battle := BattleLink.new()
 var room: Room
+var closing_room: Room
 var dashboard := Dashboard.new()
 var open_control_page := Callable(OS, "shell_open")
 var picker: TeamBuildingScene
@@ -105,6 +106,9 @@ func _open():
     room.ended.connect(_stop)
 
 func _host():
+    if closing_room:
+        closing_room.destroy()
+        closing_room = null
     _open()
     if room.host() != OK:
         _stop("UDP 39731 unavailable")
@@ -148,9 +152,9 @@ func _membership():
         guest = Guest.new()
         guest.enter(get_tree().current_scene.game_state_machine)
         return
-    online = [1] + room.members.values()
+    online = [1] + room.join_ids.values()
     room.broadcast({"state": {"online": online}})
-    if room.locked and room.members.size() < 2:
+    if room.locked and room.join_ids.size() < 2:
         _message(panel.words("房主接管", "1P takeover"))
     prior = ""
     _sync()
@@ -164,6 +168,8 @@ func _stop(reason := ""):
     dashboard.clear_room()
     if room:
         room.close(reason)
+        if room.socket:
+            closing_room = room
         room = null
     battle.detach()
     if guest:
@@ -187,8 +193,11 @@ func _stop(reason := ""):
 
 func _exit_tree():
     dashboard.close()
+    if closing_room:
+        closing_room.destroy()
     if room:
         room.close()
+        room.destroy()
 
 func _action(kind: String, value := 0):
     match kind:
@@ -241,7 +250,7 @@ func _request(slot, msg):
             _cycle(slot, value)
         elif msg.action == "portrait":
             _choose_portrait(slot, value)
-        elif slot == 1 and msg.action == "start" and room.members.size() == 2:
+        elif slot == 1 and msg.action == "start" and room.lobby_ready():
             room.locked = true
             _lock_picker(false)
             picker.on_confirm_button_pressed(picker.confirm_button)
@@ -299,7 +308,10 @@ func _sync():
     if signature != prior:
         prior = signature
         state = data
-        room.broadcast({"state": state})
+        room.publish(state)
+    if not room.locked:
+        state = data.duplicate()
+        state.ready = room.lobby_ready()
 
 func _received(data):
     online = data.online.map(func(slot): return int(slot))
@@ -454,6 +466,8 @@ func _battle_tick(scene):
     room.completed(digest)
 
 func _process(_delta):
+    if closing_room and closing_room.drain():
+        closing_room = null
     var root = get_tree().current_scene
     if not root or not root.get("game_state_machine"):
         return
@@ -511,5 +525,10 @@ func _process(_delta):
     panel.visible = guest != null or not covered
     if panel.visible and room and not room.waiting and room.active.is_empty():
         panel.flush_hover(state, room.seat)
-    panel.draw_ui(mode, room.seat if room else 0, state, note if now < note_until else "", picker, battle.machine)
+    var notice = note if now < note_until else ""
+    if room:
+        var missing = room.waiting_for_ack(now)
+        if not missing.is_empty():
+            notice = panel.words("等待 ", "Wait ") + missing
+    panel.draw_ui(mode, room.seat if room else 0, state, notice, picker, battle.machine)
     dashboard.poll(state, _action)

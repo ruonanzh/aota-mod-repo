@@ -52,6 +52,7 @@ node scripts/acceptance/trio.mjs --timeout
 node scripts/acceptance/trio.mjs --desync
 node scripts/acceptance/trio.mjs --campaign --layout
 node scripts/acceptance/trio.mjs --outage
+node scripts/acceptance/trio.mjs --resume
 ```
 
 The first run compares every command digest and the three local game states after the first enemy turn.
@@ -61,6 +62,7 @@ The fourth cuts traffic to the third seat and checks that the session ends on ti
 The campaign test plays through victory or defeat with three isolated clients. It accelerates animations and uses native Move previews.
 The test compares battle commands, camp updates and the final campaign result. Check the host log for the outcome and battle count.
 The outage test blocks the first 10 seconds of the 3P handshake, then interrupts lobby traffic for 12 seconds. It checks automatic join retry, seat retention and synchronized play through the enemy turn.
+The resume test drops outgoing 3P packets for 18 seconds after delegation. It checks that 3P resumes the same step and that all three traces agree.
 Add `--layout` to measure control bounds, Scroll clearance and marker animation during a run.
 An ordinary run passes when the command reports matching execution digests and final state. An intentional failure passes when it reports that the session ended for the expected reason. Check the printed `Evidence:` directory for `1.engine.log`, `2.engine.log` and `3.engine.log`. The runner also checks that fresh guest profiles created no saves.
 The macOS test allows network sockets for the copied games. The standard headless runner blocks sockets.
@@ -101,7 +103,12 @@ The host waits for matching execution acknowledgments before accepting another c
 At camp the host draws and selects rewards. Guests receive the choices and load the resulting inventory into memory.
 Each guest checks its own experience, level, Scrolls, Upgrades, Zodiac Moves and random state against the host.
 
-If a guest selects Leave, the host takes that seat. A network timeout or state mismatch ends the session.
+If a guest selects Leave, the host takes that seat. A transport disconnect starts an automatic reconnect in the running client.
+The host reserves each seat until a player leaves or a game update times out.
+A pending receipt shows a waiting message after six seconds. An idle room has no turn timer.
+A returning guest checks the last committed digest, then applies a missing command or resends its receipt.
+After 90 seconds without a required acknowledgment, a lobby can release the missing seat. In battle a timeout or state mismatch ends the session.
+A restarted client needs a new invitation. Keep the game open while it reconnects.
 Check the last matching step in the three logs. A new room admits new guests.
 The host can continue a saved run through the normal single-player menu.
 For UDP timeouts, follow the built-in Playit checks. After testing, confirm that a guest completes a Move in the game.

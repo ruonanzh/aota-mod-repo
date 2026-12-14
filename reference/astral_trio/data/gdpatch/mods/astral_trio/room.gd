@@ -11,9 +11,11 @@ signal failed(reason: String)
 signal ended(reason: String)
 
 const PORT = 39731
-const PROTOCOL = 6
+const PROTOCOL = 7
 const LEAVE = 1234
-const EXECUTION_TIMEOUT = 30000
+const EXECUTION_TIMEOUT = 90000
+const ACK_WARNING = 6000
+const IDLE_PING = 5000
 const JOIN_TIMEOUT = 30000
 const RETRY_DELAY = 1200
 const RELIABLE = ENetPacketPeer.FLAG_RELIABLE
@@ -31,7 +33,15 @@ var retry_at := 0
 var join_host := ""
 var join_port := 0
 var join_id := ""
+# Seats and request numbers outlive the ENet peers carrying them.
 var join_ids := {}
+var pending_request := {}
+var connected := false
+var resume_deadline := 0
+var last_digest := ""
+var revision := 0
+var pending_snapshots := {}
+var last_snapshot := {}
 var locked := false
 var sequence := 0
 var active := {}
@@ -46,6 +56,7 @@ func host() -> Error:
         socket = null
         return err
     seat = 1
+    connected = true
     code = Crypto.new().generate_random_bytes(4).hex_encode()
     return OK
 
@@ -66,7 +77,8 @@ func _connect_guest() -> Error:
         return err
     upstream = socket.connect_to_host(join_host, join_port, 1)
     if upstream == null:
-        close()
+        socket.destroy()
+        socket = null
         return ERR_CANT_CONNECT
     # A lost handshake needs a fresh ENet peer within the overall join budget.
     upstream.set_timeout(8, 4000, 8000)
@@ -78,6 +90,18 @@ func send(peer: ENetPacketPeer, data: Dictionary):
         printerr("[astral_trio] ENet send failed: ", result)
     return result
 
+func _retry():
+    if socket:
+        socket.destroy()
+    socket = null
+    upstream = null
+    connected = false
+    var now = Time.get_ticks_msec()
+    retry_at = now + RETRY_DELAY
+    if seat > 1 and not resume_deadline:
+        resume_deadline = now + EXECUTION_TIMEOUT
+    printerr("[astral_trio] retrying join at ", now, " seat=", seat, " step=", sequence)
+
 func submit(epoch: int, action: String, value: int):
     if seat == 0 or waiting != 0:
         return
@@ -86,17 +110,43 @@ func submit(epoch: int, action: String, value: int):
     if seat == 1:
         request.emit(1, cmd)
     else:
-        if send(upstream, cmd) == OK:
-            waiting = serial
-            deadline = Time.get_ticks_msec() + EXECUTION_TIMEOUT
-        else:
-            ended.emit("Connection lost")
+        waiting = serial
+        pending_request = cmd
+        deadline = Time.get_ticks_msec() + EXECUTION_TIMEOUT
+        if connected and send(upstream, cmd) != OK:
+            _retry()
 
 func broadcast(data: Dictionary):
     for peer in members:
         send(peer, data)
 
+func publish(data: Dictionary):
+    # Only a changed lobby snapshot needs a receipt. Idle rooms send no game pings.
+    revision += 1
+    last_snapshot = data
+    for slot in join_ids.values():
+        if not pending_snapshots.has(slot):
+            pending_snapshots[slot] = Time.get_ticks_msec()
+    broadcast({"state": data, "revision": revision})
+
+func lobby_ready() -> bool:
+    return join_ids.size() == 2 and pending_snapshots.is_empty()
+
+func waiting_for_ack(now: int) -> String:
+    if seat == 1:
+        for slot in join_ids.values():
+            if pending_snapshots.has(slot) and now - pending_snapshots[slot] >= ACK_WARNING:
+                return str(slot) + "P"
+            if execution_deadline and now >= execution_deadline - EXECUTION_TIMEOUT + ACK_WARNING and not checks.has(slot):
+                return str(slot) + "P"
+    elif (deadline and waiting and now >= deadline - EXECUTION_TIMEOUT + ACK_WARNING) or (
+        execution_deadline and checks.has(seat) and now >= execution_deadline - EXECUTION_TIMEOUT + ACK_WARNING):
+        return "1P"
+    return ""
+
 func begin(op: Dictionary):
+    last_snapshot = {}
+    pending_snapshots.clear()
     sequence += 1
     op.seq = sequence
     active = op
@@ -109,13 +159,13 @@ func completed(digest: String):
         return
     checks[seat] = digest
     printerr("TRIO ", sequence, " ", active.action, " ", digest)
-    if seat != 1:
+    if seat != 1 and connected:
         send(upstream, {"done": sequence, "digest": digest})
 
 func release_if_ready():
     if active.is_empty() or not checks.has(seat) or seat != 1:
         return
-    for slot in members.values():
+    for slot in join_ids.values():
         if not checks.has(slot):
             return
         if checks[slot] != checks[1]:
@@ -125,6 +175,7 @@ func release_if_ready():
     _release()
 
 func _release():
+    last_digest = checks[seat]
     active = {}
     execution_deadline = 0
     released.emit()
@@ -132,27 +183,59 @@ func _release():
 func _admit(peer, msg):
     pending.erase(peer)
     var attempt = msg.get("attempt", "")
-    if not attempt is String or attempt.length() != 32:
-        attempt = ""
-    var previous = join_ids.get(attempt)
-    if locked or (members.size() >= 2 and not previous) or msg.get("version") != PROTOCOL or msg.get("code") != code:
+    var slot: int = join_ids.get(attempt, 0) if attempt is String else 0
+    if (not attempt is String or attempt.length() != 32 or msg.get("version") != PROTOCOL
+            or msg.get("code") != code or (not slot and (locked or join_ids.size() >= 2 or msg.get("resume", false)))):
         send(peer, {"end": "Check room code, version and open seats"})
         peer.peer_disconnect_later()
         return
-    var slot := 3 if members.values().has(2) else 2
-    # The seat reply can be lost after admission. A retry owns its original seat.
-    if previous:
-        slot = members[previous]
-        members.erase(previous)
-        seen.erase(previous)
-        previous.peer_disconnect_now()
-    if not attempt.is_empty():
-        join_ids[attempt] = peer
+    var returning = slot != 0
+    if returning:
+        var previous = members.find_key(slot)
+        if previous:
+            members.erase(previous)
+            previous.peer_disconnect_later()
+    else:
+        slot = 3 if join_ids.values().has(2) else 2
+        join_ids[attempt] = slot
+        seen[slot] = 0
     members[peer] = slot
-    seen[peer] = 0
-    print("[astral_trio] admitted ", slot, "P at ", Time.get_ticks_msec())
-    send(peer, {"seat": slot, "seq": sequence})
-    changed.emit()
+    # At most one command can be uncommitted. The guest may have missed
+    # its predecessor's release, the command itself, or only its receipt.
+    var committed = sequence if active.is_empty() else sequence - 1
+    send(peer, {"seat": slot, "committed": committed, "digest": last_digest})
+    printerr("[astral_trio] admitted ", slot, "P returning=", returning, " step=", sequence)
+    if returning:
+        if not last_snapshot.is_empty():
+            send(peer, {"state": last_snapshot, "revision": revision})
+        if not active.is_empty():
+            send(peer, {"command": active})
+        send(peer, {"state": {"online": [1] + join_ids.values()}})
+    else:
+        changed.emit()
+
+func _resume(msg):
+    var committed = msg.get("committed")
+    if msg.seat != seat or (committed != sequence and committed != sequence - 1):
+        last_error = "Resume sequence mismatch"
+        return
+    if committed == sequence:
+        if not active.is_empty():
+            if not checks.has(seat):
+                last_error = "Missing local execution receipt"
+                return
+            _release()
+        if msg.get("digest") != last_digest:
+            last_error = "Resume state mismatch"
+            return
+    elif active.is_empty() or msg.get("digest") != last_digest:
+        last_error = "Resume history mismatch"
+        return
+    connected = true
+    resume_deadline = 0
+    if waiting:
+        send(upstream, pending_request)
+    printerr("[astral_trio] resumed ", seat, "P at step ", sequence)
 
 func _receive(peer, channel, packet: PackedByteArray):
     if channel != 0 or packet.size() > (512 if seat == 1 else 262144):
@@ -166,26 +249,41 @@ func _receive(peer, channel, packet: PackedByteArray):
         elif members.has(peer):
             if msg.has("failed"):
                 last_error = "Execution failed on %dP" % members[peer]
+            elif msg.has("snapshot_ack"):
+                if msg.snapshot_ack == revision:
+                    pending_snapshots.erase(members[peer])
             elif msg.get("done") == sequence and not active.is_empty() and msg.get("digest") is String:
                 var slot = members[peer]
                 if not checks.has(slot):
                     checks[slot] = msg.digest
-            elif typeof(msg.get("id")) == TYPE_FLOAT and msg.id == seen[peer] + 1:
-                seen[peer] += 1
-                request.emit(members[peer], msg)
-                if socket and members.has(peer):
-                    send(peer, {"ack": seen[peer]})
+            elif typeof(msg.get("id")) == TYPE_FLOAT:
+                var slot = members[peer]
+                if msg.id == seen[slot] + 1:
+                    seen[slot] += 1
+                    request.emit(slot, msg)
+                if socket and members.has(peer) and msg.id == seen[slot]:
+                    send(peer, {"ack": seen[slot]})
     elif msg.has("end"):
         ended.emit(str(msg.end))
-    elif seat == 0 and (msg.get("seat") == 2 or msg.get("seat") == 3):
+    elif msg.get("seat") == 2 or msg.get("seat") == 3:
+        if seat:
+            _resume(msg)
+            return
+        connected = true
         seat = int(msg.seat)
         print("[astral_trio] joined ", seat, "P at ", Time.get_ticks_msec())
-        sequence = int(msg.seq)
+        sequence = int(msg.committed)
         deadline = 0
         changed.emit()
     elif msg.get("state") is Dictionary and seat > 1:
         snapshot.emit(msg.state)
+        if msg.has("revision") and socket:
+            send(upstream, {"snapshot_ack": msg.revision})
     elif msg.get("command") is Dictionary and seat > 1:
+        if msg.command.get("seq") == sequence and not active.is_empty():
+            if checks.has(seat):
+                send(upstream, {"done": sequence, "digest": checks[seat]})
+            return
         if not active.is_empty() or msg.command.get("seq") != sequence + 1:
             last_error = "Command sequence mismatch"
             return
@@ -196,16 +294,26 @@ func _receive(peer, channel, packet: PackedByteArray):
         command.emit(active)
     elif msg.get("release") == sequence and checks.has(seat) and not active.is_empty():
         _release()
-    elif msg.get("ack") == waiting:
+    elif waiting and msg.get("ack") == waiting:
+        pending_request = {}
         waiting = 0
         deadline = 0
 
 func poll():
     var now := Time.get_ticks_msec()
+    if seat == 1:
+        for slot in pending_snapshots.keys():
+            if now - pending_snapshots[slot] > EXECUTION_TIMEOUT:
+                if locked:
+                    last_error = "Lobby confirmation timed out (%dP)" % slot
+                else:
+                    _remove_seat(slot)
+    if resume_deadline and now > resume_deadline:
+        last_error = "Resume acknowledgment timed out"
     if execution_deadline and now > execution_deadline:
         last_error = "Command timed out at step %d" % sequence
     if not last_error.is_empty():
-        if seat > 1 and upstream:
+        if seat > 1 and connected:
             send(upstream, {"failed": sequence})
         failed.emit(last_error)
         return
@@ -217,7 +325,7 @@ func poll():
         return
     if retry_at:
         if now >= retry_at and _connect_guest() != OK:
-            ended.emit("Connection failed")
+            _retry()
         return
     for peer in pending.keys():
         if now > pending[peer]:
@@ -232,41 +340,44 @@ func poll():
             ENetConnection.EVENT_NONE:
                 break
             ENetConnection.EVENT_CONNECT:
-                # Allow ENet retransmissions through a short tunnel interruption.
-                peer.set_timeout(32, 20000, EXECUTION_TIMEOUT)
+                # Transport liveness only schedules reconnects, never forfeits a seat.
+                peer.ping_interval(IDLE_PING)
+                peer.set_timeout(16, 6000, 12000)
                 if seat == 1:
                     pending[peer] = now + JOIN_TIMEOUT
                 else:
-                    send(peer, {"version": PROTOCOL, "code": code, "attempt": join_id})
+                    send(peer, {"version": PROTOCOL, "code": code, "attempt": join_id, "resume": seat > 0})
             ENetConnection.EVENT_RECEIVE:
                 _receive(peer, event[3], peer.get_packet())
             ENetConnection.EVENT_DISCONNECT:
                 pending.erase(peer)
                 if peer == upstream:
-                    if seat == 0 and now + RETRY_DELAY < deadline:
-                        socket.destroy()
-                        socket = null
-                        upstream = null
-                        retry_at = now + RETRY_DELAY
-                        printerr("[astral_trio] retrying join at ", now)
-                    else:
-                        ended.emit("Join timed out" if seat == 0 else "Disconnected")
+                    _retry()
                     return
                 var slot = members.get(peer, 0)
                 if members.erase(peer):
                     printerr("[astral_trio] left ", slot, "P at ", now, " planned=", event[2] == LEAVE,
                         " locked=", locked, " step=", sequence)
-                    join_ids.erase(join_ids.find_key(peer))
-                    seen.erase(peer)
-                    if locked and event[2] != LEAVE:
-                        last_error = "Player connection timed out (%dP)" % slot
-                        return
-                    changed.emit()
+                    if event[2] == LEAVE:
+                        _remove_seat(slot)
             ENetConnection.EVENT_ERROR:
-                ended.emit("Network error")
+                if seat == 1:
+                    ended.emit("Network error")
+                else:
+                    _retry()
                 return
     if socket:
         socket.flush()
+
+func _remove_seat(slot: int):
+    var peer = members.find_key(slot)
+    if peer:
+        members.erase(peer)
+        peer.peer_disconnect_later()
+    join_ids.erase(join_ids.find_key(slot))
+    pending_snapshots.erase(slot)
+    seen.erase(slot)
+    changed.emit()
 
 func close(reason := ""):
     if socket:
@@ -276,5 +387,31 @@ func close(reason := ""):
             if upstream.get_state() == ENetPacketPeer.STATE_CONNECTED:
                 upstream.peer_disconnect(LEAVE if reason.is_empty() else 0)
         socket.flush()
+        if seat == 1 and not members.is_empty():
+            # Keep servicing the reliable end packet after the game leaves the room.
+            for peer in members:
+                peer.peer_disconnect_later()
+            deadline = Time.get_ticks_msec() + 6000
+        else:
+            destroy()
+
+func drain() -> bool:
+    if not socket:
+        return true
+    for i in 64:
+        var event = socket.service(0)
+        if event[0] == ENetConnection.EVENT_NONE:
+            break
+        if event[0] == ENetConnection.EVENT_DISCONNECT:
+            members.erase(event[1])
+        elif event[0] == ENetConnection.EVENT_CONNECT:
+            send(event[1], {"end": "Room closed"})
+            event[1].peer_disconnect_later()
+    if members.is_empty() or Time.get_ticks_msec() >= deadline:
+        destroy()
+    return not socket
+
+func destroy():
+    if socket:
         socket.destroy()
         socket = null

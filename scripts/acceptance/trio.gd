@@ -9,6 +9,7 @@ var campaign := OS.get_environment("TRIO_CAMPAIGN")
 var gsm
 var role := int(OS.get_environment("TRIO_ROLE"))
 var out := OS.get_environment("TRIO_OUT") + "/"
+var resume_test := OS.get_environment("TRIO_RESUME") == "1"
 var outage := OS.get_environment("TRIO_OUTAGE") == "1"
 var edge := OS.get_environment("TRIO_EDGE") == "1"
 var failure := OS.get_environment("TRIO_FAILURE")
@@ -395,7 +396,7 @@ func host():
     if outage:
         var cutoff = Time.get_ticks_msec() + 40000
         while not FileAccess.file_exists(out + "lobby-restored"):
-            if Time.get_ticks_msec() > cutoff or mod.room.members.size() != 2:
+            if Time.get_ticks_msec() > cutoff or mod.room.join_ids.size() != 2:
                 return fail("lost 3P during lobby interruption")
             await get_tree().process_frame
     printerr("OBS joined ", mod.state.online, " ", mod.state.jobs)
@@ -404,6 +405,11 @@ func host():
             return fail("lobby portrait grid moved")
         if not await check_lobby_portraits():
             return
+    var ready_deadline = Time.get_ticks_msec() + 15000
+    while mod.room and mod.panel.controls.start.disabled:
+        if Time.get_ticks_msec() > ready_deadline:
+            return fail("missing lobby ACK")
+        await get_tree().process_frame
     press("start")
     await get_tree().create_timer(0.5).timeout
     if not mod.picker._is_selecting_leader:
@@ -449,6 +455,8 @@ func host():
             printerr("CHECK PASS host ", mod.note)
             get_tree().quit()
             return
+        if resume_test and slot == 2:
+            write_flag("interrupted", "drop the 3P receipt")
         if edge and slot == 3:
             await check_host_scroll()
         if edge and slot == 2:
@@ -495,7 +503,7 @@ func host():
                 if mod.state.valid:
                     mod._action("move", index)
                     break
-        var action_deadline = Time.get_ticks_msec() + 18000
+        var action_deadline = Time.get_ticks_msec() + (55000 if resume_test else 18000)
         while mod.battle.owner != 0:
             if Time.get_ticks_msec() > action_deadline:
                 return fail("action timeout")
