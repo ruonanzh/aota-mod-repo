@@ -287,12 +287,14 @@ func _request(slot, msg):
         if msg.action == "pick":
             if slot == 1 and battle.available().has(value):
                 battle.candidate = value
-        elif msg.action in ["move", "cast", "next_turn", "delegate", "cancel"] and msg.get("args") is Dictionary:
+        elif msg.action in ["move", "cast", "next_turn", "delegate", "cancel", "target", "end_action"] and msg.get("args") is Dictionary:
             if msg.action == "delegate" and value != battle.candidate:
                 return
             var op := {"action": msg.action, "seat": slot, "value": value, "rng": BattleLink.random_state(), "online": online, "args": msg.args}
             if _apply(op):
-                if msg.action in ["delegate", "cancel"]:
+                if msg.action in ["delegate", "cancel", "target", "end_action"]:
+                    op.owner = battle.owner
+                    op.assigned = battle.assigned
                     room.assign(op)
                 else:
                     room.begin(op)

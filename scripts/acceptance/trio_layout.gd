@@ -108,7 +108,7 @@ func _process(_delta):
         active.append(element)
     if phase == "NOTHING" and not mod.state.paused and mod.state.available.size() > 0:
         check(count > 0, "no battle markers")
-    if phase == "NOTHING" and mod.state.available.is_empty():
+    if phase == "NOTHING" and not mod.state.owner and mod.state.available.is_empty():
         check(count == 0, "markers over next turn control")
     if phase == "lobby":
         check(count == mod.state.online.size(), "wrong lobby marker count")

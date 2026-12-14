@@ -1,6 +1,6 @@
-# Astral Trio 0.7.0 network protocol
+# Astral Trio 0.8.0 network protocol
 
-Protocol version 8 uses ENet over UDP. The room listens on the host at
+Protocol version 9 uses ENet over UDP. The room listens on the host at
 `127.0.0.1:39731`. The host's Playit tunnel forwards the public UDP endpoint to this address.
 All three games must use the same build, gameplay mods and protocol version.
 
@@ -16,7 +16,7 @@ The server identifies the sender by its admitted peer. Seat 1 is the host. Seats
 | `id` | Guest request number. Starts at 1 per seat and survives a transport reconnect. |
 | `seq` | Host command number, starting at 1. Only committed gameplay and campaign commands advance it. |
 | `epoch` | Latest command number known to the sender. The host rejects stale battle requests. |
-| `control` | Host assignment revision. Incremented on every delegation or cancellation. |
+| `control` | Host assignment revision. Incremented on each control update. |
 | `serial` | Increasing preview number from the acting seat. Stale packets are discarded within the same epoch and assignment. |
 | `revision` | Version of a lobby or phase snapshot that requires a receipt. |
 | `rng` | Four decimal strings for the global seed and the world, reward and battle generator states. |
@@ -66,14 +66,19 @@ It replies with `{ack:id}` even for a rejected action or the most recent duplica
 | --- | --- | --- | --- |
 | `pick` | Host | Candidate seat | Local highlight only. |
 | `delegate` | Host | Confirmed available seat | Reliable control update. |
-| `cancel` | Acting seat | 0 | Return control to the host. Reliable control update. |
+| `cancel` | Acting seat | 0 | Clear targeting and retain control. |
+| `target` | Acting seat | 0 | Select the assigned champion again if it has a usable Move. |
+| `end_action` | Acting seat | 0 | Release the assignment and return control to the host. |
 | `move` | Acting seat | Target index. Args contain `kind=move,actor,skill,skill_id,value,path`. | Host validates actor, skill, path and target and commits the Move. |
 | `cast` | Acting seat or idle host | Inventory slot. Args contain `kind=scroll,value,spell`. | Host checks the slot, spell ID and casting conditions and commits the Scroll once. |
-| `next_turn` | Host | 0 | End a depleted turn and resolve the enemy turn. |
+| `next_turn` | Host | 0 | Advance a depleted team turn after the active player hands back control. |
 
-A control update uses `{control:{action,seat,value,args,online,rng,epoch,control}}`.
-The host remembers the latest assignment until the next command completes.
-These updates travel in order and require no execution digest. The guest request for cancellation still gets its individual receipt.
+A control update uses `{control:{action,seat,value,args,online,rng,epoch,control,owner,assigned}}`.
+The host remembers the latest control update until the next command completes.
+The game record includes the controlling seat (`owner`) and champion role (`assigned`). Both are zero between assignments.
+After takeover the host can control another role. Each Move and Scroll retains both fields until handoff or battle end.
+The original game determines Move availability and Scroll consumption after each effect.
+These updates travel in order and require no execution digest. Each guest control request gets an individual receipt.
 
 ## Commands, completion and recovery
 

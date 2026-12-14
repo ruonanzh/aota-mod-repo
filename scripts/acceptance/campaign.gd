@@ -57,7 +57,9 @@ func run(trio, game, seat):
             continue
         if mod.state.paused:
             continue
-        if mod.state.phase == "NOTHING" and role == 1:
+        if mod.state.phase == "NOTHING" and mod.state.owner == role:
+            get_parent().press("end_action")
+        elif mod.state.phase == "NOTHING" and role == 1 and mod.state.owner == 0:
             if mod.state.available.is_empty():
                 mod._action("next_turn")
                 continue

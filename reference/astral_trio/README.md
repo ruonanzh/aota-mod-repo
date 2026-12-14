@@ -25,9 +25,10 @@ Use the same game build, gameplay mods and Astral Trio version on all three comp
 6. Hover over a Scroll in the original bottom-right panel to preview it. Click its icon to cast.
 7. Use `W`, `A`, `S` or `D` to select the top, left, bottom or right slot. Press Space to cast.
 8. Move off the icon, right-click or press `X` to cancel the preview. The current champion keeps control.
-9. After a Move or Scroll, the host assigns the next available champion. The host can also cast between assignments.
-10. The host handles rewards and turn controls. Hold `M` to view the map and press `Esc` to toggle settings.
-11. Guests use **Leave** to exit. When the host returns to the main menu, the room closes.
+9. Keep playing your champion after a Move or Scroll. Use **Cancel** to clear targeting and **Target** to select again. Scrolls use the shared inventory. If a Move becomes available again, targeting resumes automatically.
+10. Select **End action** to hand control back to the host. The host can assign another champion or cast a Scroll. When all Moves are spent, the host can advance the team turn.
+11. The host handles rewards and turn controls. Hold `M` to view the map and press `Esc` to toggle settings.
+12. Guests use **Leave** to exit. When the host returns to the main menu, the room closes.
 
 Turn restart is disabled for everyone in multiplayer. Cancel only dismisses a preview. Confirmed Moves and Scrolls remain spent.
 
@@ -56,6 +57,7 @@ node scripts/acceptance/trio.mjs --campaign --layout
 node scripts/acceptance/trio.mjs --outage
 node scripts/acceptance/trio.mjs --resume
 node scripts/acceptance/trio.mjs --idle
+node scripts/acceptance/trio.mjs --combo --layout
 node scripts/acceptance/trio.mjs --campaign --layout --drop-previews
 ```
 
@@ -68,6 +70,7 @@ The test compares battle commands, camp updates and the final campaign result. C
 The outage test blocks the first 10 seconds of the 3P handshake, then interrupts lobby traffic for 12 seconds. It checks automatic join retry, seat retention and synchronized play through the enemy turn.
 The resume test drops outgoing 3P packets for 12 seconds after delegation. It checks that 3P resumes the same step and that all three traces agree.
 The idle test cuts 3P traffic for 25 seconds while everyone waits, then checks that all seats can still play.
+The combo test gives the test party Heroize. It checks that 2P can cancel targeting, select again, move, cast Heroize, move again and cast Rush before handing back control.
 Use `--drop-previews` to suppress every battle preview packet and verify that committed actions still agree.
 Add `--layout` to measure control bounds, Scroll clearance and marker animation during a run.
 An ordinary run passes when the command reports matching execution digests and final state. An intentional failure passes when it reports that the session ended for the expected reason. Check the printed `Evidence:` directory for `1.engine.log`, `2.engine.log` and `3.engine.log`. The runner also checks that fresh guest profiles created no saves.

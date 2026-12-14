@@ -216,11 +216,13 @@ func _battle(seat, data):
         item("acting", "%dP " % data.owner + words("行动中", "acting"), RAIL, 211, WIDTH)
     elif seat > 1 and data.available.size() > 0:
         item("standby", words("房主选择中", "Host picking"), RAIL, 211, WIDTH)
-    elif data.owner == seat:
-        if data.has("spell"):
-            return
-        item("undo", words("取消", "Cancel"), RAIL, 185, WIDTH, "cancel", 0, true, 21)
-        if data.skills > 1:
+    elif data.owner == seat and data.phase in ["NOTHING", "PLAYER_SKILL_TARGETING", "SPELL_PREVIEWING"]:
+        item("end_action", words("结束行动", "End action"), RAIL, 211, WIDTH, "end_action")
+        if data.get("can_target", false):
+            item("target", words("选择行动", "Target"), RAIL, 185, WIDTH, "target", 0, true, 21)
+        if data.has("skill"):
+            item("undo", words("取消选择", "Cancel"), RAIL, 185, WIDTH, "cancel", 0, true, 21)
+        if data.get("skills", 0) > 1:
             var count = int(data.skills)
             var width := floori(float(WIDTH + 3) / count) - 3
             for i in count:
@@ -254,7 +256,7 @@ func _battle_markers(machine, data, placed):
         var hud = machine.hud._unit_to_hud_map.get(unit)
         if not slot or not unit.is_alive or not hud or not hud.is_visible_in_tree():
             continue
-        if data.owner > 0 and machine.context.units.selected_unit != unit:
+        if data.owner > 0 and data.assigned != slot:
             continue
         var marker = markers[slot - 1]
         marker.place(unit.sprite, hud.ready_arrow_sprite)

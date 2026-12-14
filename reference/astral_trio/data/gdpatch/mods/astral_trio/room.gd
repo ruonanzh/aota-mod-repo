@@ -18,7 +18,7 @@ signal failed(reason: String)
 signal ended(reason: String)
 
 const PORT = 39731
-const PROTOCOL = 8
+const PROTOCOL = 9
 const LEAVE = 1234
 const ACK_TIMEOUT = 20000
 const ACK_WARNING = 6000

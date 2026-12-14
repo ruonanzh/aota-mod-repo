@@ -8,7 +8,10 @@ const Scrolls = preload("res://gdpatch/mods/astral_trio/scrolls.gd")
 var scroll_input := Scrolls.new()
 var returning_actor: UnitChampion
 var machine: BattleStateMachine
+# The player in control can differ from the champion after a takeover.
 var owner := 0
+var assigned := 0
+var resume_targeting := false
 var candidate := 0
 var hovered := -1
 var last_action := ""
@@ -61,7 +64,7 @@ func detach():
             scene.set_process_unhandled_input(scene_input_enabled)
             scene.debug_menu.restart_requested.connect(scene._on_battle_restart_requested)
     machine = null
-    owner = 0
+    _release_control()
     candidate = 0
     hovered = -1
     last_action = ""
@@ -69,7 +72,7 @@ func detach():
 
 func _idle_event(event):
     if event == BattleState.EventId.TURN_ACTIONS_DEPLETED:
-        if not guest:
+        if not guest and not owner:
             host_action.emit("next_turn")
     else:
         machine.fire(event)
@@ -77,8 +80,8 @@ func _idle_event(event):
 func _entered(state):
     hovered = -1
     candidate = 0
-    if state not in [State.PLAYER_SKILL_TARGETING, State.SPELL_PREVIEWING]:
-        owner = 0
+    if state in [State.TURN_ENDING, State.TURN_STARTING, State.VIEWING_VICTORY, State.VIEWING_DEFEAT, State.VIEWING_CONCLUSION]:
+        _release_control()
     _protect(state not in [State.VIEWING_VICTORY, State.VIEWING_DEFEAT, State.VIEWING_CONCLUSION])
     # Both sides have completed combat here. The host's next enter() resets
     # skill flags and awards experience, while guests wait for camp data.
@@ -100,7 +103,21 @@ func _protect(enabled: bool):
         scroll_input.detach()
     panel.unit_hud.set_block_signals(enabled)
 
+func _release_control():
+    owner = 0
+    assigned = 0
+    resume_targeting = false
+    returning_actor = null
+
+func controller() -> int:
+    return owner if owner else 1
+
 func available() -> Dictionary:
+    if owner:
+        return {}
+    return _movable()
+
+func _movable() -> Dictionary:
     var choices := {}
     if machine._current_state == State.NOTHING and machine.context.battle.is_running():
         for unit in machine.context.units.get_champions():
@@ -125,7 +142,14 @@ func tick():
                 modal.confirm_button.press()
         return
     if machine._current_state == State.NOTHING:
-        machine.hud.action_panel.should_show_champion_cycle_prompts = false
+        var panel = machine.hud.action_panel
+        if owner and resume_targeting and settled():
+            resume_targeting = false
+            if _select_assigned():
+                return
+        if (owner or guest) and panel.next_turn_button.visible:
+            panel.toggle_next_turn_button(false, false, true)
+        panel.should_show_champion_cycle_prompts = false
         var choices := available()
         if not choices.has(candidate):
             candidate = 0 if choices.is_empty() else choices.keys()[0]
@@ -174,8 +198,7 @@ func preview(kind: String, seat: int, value: int) -> bool:
     return applied
 
 func _preview(kind: String, seat: int, value: int) -> bool:
-    var controller = 1 if machine._current_state == State.NOTHING else owner
-    if seat != controller:
+    if seat != controller():
         return false
     if kind in ["scroll", "unscroll"]:
         scroll_input.replaying = true
@@ -260,7 +283,7 @@ func _target(seat: int, args: Dictionary) -> bool:
     return skill.selected_tile == tile and skill.get_copy_of_previous_path() == path
 
 func show_preview(seat: int, args: Dictionary) -> bool:
-    if not protected or not settled() or (seat != owner and not (seat == 1 and machine._current_state == State.NOTHING)):
+    if not protected or not settled() or seat != controller():
         return false
     match args.get("kind"):
         "scroll":
@@ -271,24 +294,53 @@ func show_preview(seat: int, args: Dictionary) -> bool:
             return _target(seat, args)
     return false
 
-func set_control(op: Dictionary) -> bool:
-    if not is_instance_valid(machine) or not protected:
+func _select_assigned() -> bool:
+    var unit = _movable().get(assigned)
+    if not unit:
         return false
-    if not _clear_spell(owner):
+    var tile = machine.context.map_controller.get_unit_tile(unit)
+    if not tile or tile.unit != unit:
+        return false
+    machine.map.set_hovered_tile(tile)
+    machine._on_map_tile_pressed(tile)
+    return machine._current_state == State.PLAYER_SKILL_TARGETING
+
+func _clear_selection() -> bool:
+    if not _clear_spell(controller()):
         return false
     if machine._current_state == State.PLAYER_SKILL_TARGETING:
         machine._get_current_state()._cancel_targeting(BattleState.EventId.PLAYER_SKILL_CANCELED)
-    if op.action == "cancel":
-        return machine._current_state == State.NOTHING
-    var seats = op.online.map(func(slot): return int(slot))
-    return apply("delegate", 1, int(op.value), seats, {})
+    return machine._current_state == State.NOTHING
+
+func _finish_action():
+    _release_control()
+    if not guest and available().is_empty():
+        machine.hud.action_panel.toggle_next_turn_button(true, false, true)
+
+func set_control(op: Dictionary) -> bool:
+    # Reconnects can skip earlier control notices. Restore absolute ownership.
+    if not is_instance_valid(machine) or not protected or not _clear_selection():
+        return false
+    if op.action == "end_action":
+        _finish_action()
+        return true
+    owner = int(op.owner)
+    assigned = int(op.assigned)
+    return op.action == "cancel" or _select_assigned()
 
 func apply(action: String, seat: int, value: int, online: Array, args: Dictionary) -> bool:
     if not settled() or not protected:
         return false
+    if seat != controller():
+        return false
+    if action == "end_action" or action == "cancel":
+        if not owner or not _clear_selection():
+            return false
+        if action == "end_action":
+            _finish_action()
+        return true
     if action == "cast":
-        var controller = 1 if machine._current_state == State.NOTHING else owner
-        if seat != controller or args.get("value") != value or not _select_spell(seat, value, args):
+        if args.get("value") != value or not _select_spell(seat, value, args):
             return false
         scroll_input.replaying = true
         var applied := _scroll(action, seat, value)
@@ -297,35 +349,30 @@ func apply(action: String, seat: int, value: int, online: Array, args: Dictionar
     if not _clear_spell(seat):
         return false
     if machine._current_state == State.NOTHING:
-        if seat != 1:
-            return false
+        if owner:
+            return action == "target" and _select_assigned()
         var choices := available()
         if action == "next_turn" and choices.is_empty():
             machine.fire(BattleState.EventId.TURN_ACTIONS_DEPLETED)
             return true
         if action != "delegate" or not choices.has(value):
             return false
-        var tile = machine.context.map_controller.get_unit_tile(choices[value])
-        if tile == null or tile.unit != choices[value]:
-            return false
+        assigned = value
         owner = value if online.has(value) else 1
-        machine.map.set_hovered_tile(tile)
-        machine._on_map_tile_pressed(tile)
-        return machine._current_state == State.PLAYER_SKILL_TARGETING
-    if seat != owner:
+        if _select_assigned():
+            return true
+        _release_control()
         return false
     var state = machine._get_current_state()
     if machine._current_state != State.PLAYER_SKILL_TARGETING:
         return false
-    if action == "cancel":
-        state._cancel_targeting(BattleState.EventId.PLAYER_SKILL_CANCELED)
-        return true
     if action != "move" or value < 0 or value != args.get("value") or not _target(seat, args):
         return false
     if value != hovered or not valid_target(state):
         return false
     var tile = targets[value]
     last_action = "P%d / %s / %s" % [seat, state._skill.data.id, tile.coordinates]
+    resume_targeting = true
     machine._on_map_tile_pressed(tile)
     return true
 
@@ -339,7 +386,6 @@ func _scroll(action: String, seat: int, index: int) -> bool:
     if action == "scroll":
         if phase == State.NOTHING:
             returning_actor = null
-            owner = seat
         elif phase == State.PLAYER_SKILL_TARGETING:
             returning_actor = state._skill.actor
         elif phase != State.SPELL_PREVIEWING or machine.engine.selected_spell == spell:
@@ -353,6 +399,7 @@ func _scroll(action: String, seat: int, index: int) -> bool:
             return false
         last_action = "P%d / %s" % [seat, spell.spell_data.id]
         returning_actor = null
+        resume_targeting = owner != 0
         state.register_spell_casted(spell)
         return true
     machine.hud.action_panel.clear_spell_hover()
@@ -399,7 +446,7 @@ func record() -> Dictionary:
     var scrolls := []
     for spell in inventory.spells:
         scrolls.append(spell.spell_data.id if spell and spell.spell_data else "")
-    var data := {"turn": machine.context.battle.turn_number, "owner": owner,
+    var data := {"turn": machine.context.battle.turn_number, "owner": owner, "assigned": assigned,
         "level": Player.run_state.level_index, "xp": Player.run_state.exp_total,
         "region": Player.run_state.graph_index, "completed": Player.run_state.completed_node_count,
         "upgrades": inventory.equipped_upgrades.map(func(u): return [u.owner.id, u.passive_data.id]),
@@ -420,6 +467,8 @@ func record() -> Dictionary:
     return data
 
 func add_controls(data):
+    if owner and machine._current_state == State.NOTHING:
+        data.can_target = _movable().has(assigned)
     if not data.has("skill"):
         return
     var centers := []

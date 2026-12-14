@@ -38,6 +38,7 @@ const dropAll = measure && process.argv.includes("--drop-previews");
 const endpoint = measure ? process.env.TRIO_PUBLIC_ADDRESS : undefined;
 const campaign = process.argv.includes("--campaign");
 const edge = process.argv.includes("--edge");
+const combo = process.argv.includes("--combo");
 const partition = process.argv.includes("--timeout");
 const desync = process.argv.includes("--desync");
 const lag = process.argv.includes("--lag");
@@ -165,6 +166,7 @@ async function play(index) {
           TRIO_IDLE: idle ? "1" : "0",
           TRIO_RESUME: resume ? "1" : "0",
           TRIO_OUTAGE: outage ? "1" : "0",
+          TRIO_COMBO: combo ? "1" : "0",
           TRIO_EDGE: edge ? "1" : "0",
           TRIO_FAILURE: partition ? "timeout" : desync ? "desync" : "",
         },
@@ -295,8 +297,9 @@ if (measure) {
   console.log("PASS: Session ended on", partition ? "timeout" : "state mismatch");
 } else {
   assert.ok(host.trace.length >= 4);
-  assert.ok(host.trace.every(step => !/ (hover|skill|scroll|unscroll|delegate|cancel) /.test(step)));
-  if (!edge && !campaign) assert.equal(host.trace.filter(step => step.includes(" move ")).length, 3);
+  assert.ok(host.trace.every(step => !/ (hover|skill|scroll|unscroll|delegate|cancel|target|end_action) /.test(step)));
+  if (!edge && !campaign) assert.equal(host.trace.filter(step => step.includes(" move ")).length, combo ? 4 : 3);
+  if (combo) assert.deepEqual(host.trace.map(step => step.split(" ")[2]), ["open", "move", "cast", "move", "cast", "move", "move", "next_turn"]);
   assert.deepEqual(host, mage);
   if (!edge) assert.deepEqual(host, rogue);
   else assert.deepEqual(host.trace.slice(0, rogue.trace.length), rogue.trace);

@@ -113,7 +113,7 @@ func _guest_selection():
 
 func tick(room, owner: int, blocked: bool, submit: Callable):
     var phase = machine._current_state
-    var actor = 1 if phase == State.NOTHING else owner
+    var actor = owner if owner else 1
     enabled = not blocked and actor == room.seat and phase in [
         State.NOTHING, State.PLAYER_SKILL_TARGETING, State.SPELL_PREVIEWING]
     if hud.allow_spell_switching != enabled:

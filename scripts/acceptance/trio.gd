@@ -10,6 +10,7 @@ var campaign := OS.get_environment("TRIO_CAMPAIGN")
 var gsm
 var role := int(OS.get_environment("TRIO_ROLE"))
 var out := OS.get_environment("TRIO_OUT") + "/"
+var combo := OS.get_environment("TRIO_COMBO") == "1"
 var idle_test := OS.get_environment("TRIO_IDLE") == "1"
 var resume_test := OS.get_environment("TRIO_RESUME") == "1"
 var outage := OS.get_environment("TRIO_OUTAGE") == "1"
@@ -431,6 +432,11 @@ func host():
     mod.picker.confirm_button.press()
     await get_tree().create_timer(1.3).timeout
     var d = gsm._states[gsm._current_state]._difficulty_select_scene
+    if combo:
+        for spell in GameData.get_all_spells():
+            if spell.id == "SPELL_HEROIZE":
+                Player.run_state.inventory.add_spell_from_data(spell)
+                break
     d._exit_and_start_run()
     if preview_probe:
         await run_preview()
@@ -506,7 +512,9 @@ func host():
             if mod.battle.owner != 1:
                 return fail("failed takeover")
             printerr("OBS takeover ", mod.state.online)
-        if slot == 1 or (edge and slot == 3):
+        var local_owner = mod.battle.owner == 1
+        var previous_step = mod.room.sequence
+        if local_owner:
             var resume_deadline = Time.get_ticks_msec() + 2500
             while mod.state.paused:
                 if Time.get_ticks_msec() > resume_deadline:
@@ -529,12 +537,14 @@ func host():
                     mod._action("move", index)
                     break
         var action_deadline = Time.get_ticks_msec() + (55000 if resume_test else 18000)
-        while mod.battle.owner != 0:
+        if local_owner:
+            if not await finish_own_action(previous_step):
+                return
+        while mod.room and mod.battle.owner != 0:
             if Time.get_ticks_msec() > action_deadline:
                 return fail("action timeout")
             await get_tree().process_frame
-        var expected = BattleState.StateId.SPELL_CASTING if edge and slot == 2 else BattleState.StateId.PLAYER_SKILL_EXECUTING
-        if m._current_state != expected:
+        if not mod.room or mod.room.sequence <= previous_step:
             return fail("no matching execution")
         printerr("OBS committed ",slot," ",m._current_state," ",mod.battle.last_action)
     await get_tree().create_timer(4.0).timeout
@@ -547,6 +557,8 @@ func host():
     else:
         if not mod.state.available.is_empty():
             return fail("extra action")
+        if not mod.battle.machine.hud.action_panel.next_turn_button.is_visible_in_tree():
+            return fail("missing next turn button after handoff")
         mod.battle.machine.hud.action_panel.next_turn_button.press()
         await get_tree().create_timer(6.0).timeout
         if mod.state.turn < 2 or mod.state.available.is_empty():
@@ -562,6 +574,71 @@ func host():
         return fail("room stayed open")
     printerr("CHECK PASS host")
     get_tree().quit()
+
+func await_execution(previous_step):
+    var deadline = Time.get_ticks_msec() + 25000
+    while mod.room:
+        await get_tree().process_frame
+        if not mod.room or Time.get_ticks_msec() > deadline:
+            break
+        if mod.room.sequence > previous_step and mod.room.active.is_empty() and not mod.room.waiting and not mod.state.paused:
+            if mod.battle.owner == role and mod.panel.shown.has("end_action"):
+                return true
+            fail("action handed back before End action")
+            return false
+    fail("execution did not settle")
+    return false
+
+func finish_own_action(previous_step):
+    if not await await_execution(previous_step):
+        return false
+    if mod.battle.machine.hud.action_panel.next_turn_button.is_visible_in_tree():
+        fail("next turn exposed before End action")
+        return false
+    if combo and role == 2:
+        var slot = mod.state.scrolls.find("SPELL_HEROIZE")
+        if slot < 0 or mod.state.phase != "NOTHING" or mod.state.can_target:
+            fail("expected spent move and Heroize")
+            return false
+        var button = mod.battle.machine.hud.action_panel.player_hud.spell_buttons[slot]
+        click(button.get_global_transform_with_canvas() * (button.size / 2))
+        if not await await_execution(previous_step + 1):
+            return false
+        if mod.state.phase != "PLAYER_SKILL_TARGETING" or mod.state.scrolls[slot] != "":
+            fail("Heroize did not restore targeting")
+            return false
+        var target = mod.battle.machine._get_current_state()._skill.available_tiles[0]
+        var tile = mod.state.tiles[mod.battle.targets.find(target)]
+        click(Vector2(tile[0],tile[1]))
+        if not await await_execution(previous_step + 2):
+            return false
+        if mod.state.get("can_target", false):
+            fail("second move should be spent")
+            return false
+        var rush = mod.state.scrolls.find("SPELL_RUSH")
+        if rush < 0:
+            fail("missing second Scroll")
+            return false
+        var second = mod.battle.machine.hud.action_panel.player_hud.spell_buttons[rush]
+        click(second.get_global_transform_with_canvas() * (second.size / 2))
+        if not await await_execution(previous_step + 3):
+            return false
+        if mod.state.scrolls[rush] != "" or mod.state.get("can_target", false):
+            fail("second Scroll failed or granted an extra Move")
+            return false
+        printerr("OBS 2P Move -> Heroize -> Move -> Rush without redelegation")
+    if combo and role == 1:
+        var before = mod.room.sequence
+        mod._action("next_turn")
+        if mod.room.sequence != before or mod.battle.owner != role:
+            fail("host advanced turn before handoff")
+            return false
+    if edge and role == 2 and mod.state.phase != "PLAYER_SKILL_TARGETING":
+        fail("Scroll spent the actor's Move")
+        return false
+    printerr("OBS End action ", role, "P assigned=", mod.state.assigned)
+    press("end_action")
+    return true
 
 func guest():
     while not FileAccess.file_exists(out+"pin") or (role == 3 and not FileAccess.file_exists(out+"joined")):
@@ -660,14 +737,24 @@ func guest():
         if mod.state.get("owner") != role or acted or mod.state.paused:
             continue
         printerr("OBS my turn ",role," ", mod.state.units)
+        var previous_step = mod.room.sequence
         await get_tree().create_timer(0.65).timeout
+        if combo and role == 2:
+            press("undo")
+            await settle_scroll()
+            if mod.battle.owner != role or not mod.state.get("can_target", false):
+                return fail("cancel lost control")
+            press("target")
+            await settle_scroll()
+            if mod.state.phase != "PLAYER_SKILL_TARGETING":
+                return fail("failed to select again")
         if edge:
             if role == 3:
                 press("leave")
                 acted = true
                 break
             await check_scroll_switching()
-            acted = true
+            acted = await finish_own_action(previous_step)
             continue
         var tiles = mod.state.tiles
         var initial_id = mod.room.serial
@@ -683,7 +770,7 @@ func guest():
             if mod.room.serial != initial_id + 1:
                 return fail("quick click must submit exactly one move")
             printerr("OBS 2P one Move from a quick double click without previews")
-            acted = true
+            acted = await finish_own_action(previous_step)
             continue
         var order = range(tiles.size())
         for index in order:
@@ -707,7 +794,7 @@ func guest():
                 click(Vector2(tiles[index][0],tiles[index][1]))
                 if role == 2:
                     click(Vector2(tiles[index][0],tiles[index][1]))
-                acted = true
+                acted = await finish_own_action(previous_step)
                 break
         if not acted:
             return fail("no target")
