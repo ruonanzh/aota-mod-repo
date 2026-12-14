@@ -51,6 +51,7 @@ node scripts/acceptance/trio.mjs --lag
 node scripts/acceptance/trio.mjs --timeout
 node scripts/acceptance/trio.mjs --desync
 node scripts/acceptance/trio.mjs --campaign --layout
+node scripts/acceptance/trio.mjs --outage
 ```
 
 The first run compares every command digest and the three local game states after the first enemy turn.
@@ -59,6 +60,7 @@ The third adds 40 to 48 milliseconds per direction and drops every 19th datagram
 The fourth cuts traffic to the third seat and checks that the session ends on timeout. The fifth changes health in one guest process and checks that the session ends on a state mismatch.
 The campaign test plays through victory or defeat with three isolated clients. It accelerates animations and uses native Move previews.
 The test compares battle commands, camp updates and the final campaign result. Check the host log for the outcome and battle count.
+The outage test blocks the first 10 seconds of the 3P handshake, then interrupts lobby traffic for 12 seconds. It checks automatic join retry, seat retention and synchronized play through the enemy turn.
 Add `--layout` to measure control bounds, Scroll clearance and marker animation during a run.
 An ordinary run passes when the command reports matching execution digests and final state. An intentional failure passes when it reports that the session ended for the expected reason. Check the printed `Evidence:` directory for `1.engine.log`, `2.engine.log` and `3.engine.log`. The runner also checks that fresh guest profiles created no saves.
 The macOS test allows network sockets for the copied games. The standard headless runner blocks sockets.

@@ -14,6 +14,8 @@ const PORT = 39731
 const PROTOCOL = 6
 const LEAVE = 1234
 const EXECUTION_TIMEOUT = 30000
+const JOIN_TIMEOUT = 30000
+const RETRY_DELAY = 1200
 const RELIABLE = ENetPacketPeer.FLAG_RELIABLE
 var socket: ENetConnection
 var upstream: ENetPacketPeer
@@ -25,6 +27,11 @@ var seen := {}
 var serial := 0
 var waiting := 0
 var deadline := 0
+var retry_at := 0
+var join_host := ""
+var join_port := 0
+var join_id := ""
+var join_ids := {}
 var locked := false
 var sequence := 0
 var active := {}
@@ -43,17 +50,26 @@ func host() -> Error:
     return OK
 
 func join(address: String, port: int, pin: String) -> Error:
+    join_host = address
+    join_port = port
+    code = pin.strip_edges().to_lower()
+    join_id = Crypto.new().generate_random_bytes(16).hex_encode()
+    deadline = Time.get_ticks_msec() + JOIN_TIMEOUT
+    return _connect_guest()
+
+func _connect_guest() -> Error:
+    retry_at = 0
     socket = ENetConnection.new()
     var err := socket.create_host(1, 1)
     if err != OK:
         socket = null
         return err
-    code = pin.strip_edges().to_lower()
-    upstream = socket.connect_to_host(address, port, 1)
+    upstream = socket.connect_to_host(join_host, join_port, 1)
     if upstream == null:
         close()
         return ERR_CANT_CONNECT
-    deadline = Time.get_ticks_msec() + 12000
+    # A lost handshake needs a fresh ENet peer within the overall join budget.
+    upstream.set_timeout(8, 4000, 8000)
     return OK
 
 func send(peer: ENetPacketPeer, data: Dictionary):
@@ -115,13 +131,26 @@ func _release():
 
 func _admit(peer, msg):
     pending.erase(peer)
-    if locked or members.size() >= 2 or msg.get("version") != PROTOCOL or msg.get("code") != code:
+    var attempt = msg.get("attempt", "")
+    if not attempt is String or attempt.length() != 32:
+        attempt = ""
+    var previous = join_ids.get(attempt)
+    if locked or (members.size() >= 2 and not previous) or msg.get("version") != PROTOCOL or msg.get("code") != code:
         send(peer, {"end": "Check room code, version and open seats"})
         peer.peer_disconnect_later()
         return
     var slot := 3 if members.values().has(2) else 2
+    # The seat reply can be lost after admission. A retry owns its original seat.
+    if previous:
+        slot = members[previous]
+        members.erase(previous)
+        seen.erase(previous)
+        previous.peer_disconnect_now()
+    if not attempt.is_empty():
+        join_ids[attempt] = peer
     members[peer] = slot
     seen[peer] = 0
+    print("[astral_trio] admitted ", slot, "P at ", Time.get_ticks_msec())
     send(peer, {"seat": slot, "seq": sequence})
     changed.emit()
 
@@ -150,6 +179,7 @@ func _receive(peer, channel, packet: PackedByteArray):
         ended.emit(str(msg.end))
     elif seat == 0 and (msg.get("seat") == 2 or msg.get("seat") == 3):
         seat = int(msg.seat)
+        print("[astral_trio] joined ", seat, "P at ", Time.get_ticks_msec())
         sequence = int(msg.seq)
         deadline = 0
         changed.emit()
@@ -185,6 +215,10 @@ func poll():
         else:
             failed.emit("Command receipt timed out")
         return
+    if retry_at:
+        if now >= retry_at and _connect_guest() != OK:
+            ended.emit("Connection failed")
+        return
     for peer in pending.keys():
         if now > pending[peer]:
             pending.erase(peer)
@@ -198,22 +232,34 @@ func poll():
             ENetConnection.EVENT_NONE:
                 break
             ENetConnection.EVENT_CONNECT:
-                peer.set_timeout(8, 3000, 10000)
+                # Allow ENet retransmissions through a short tunnel interruption.
+                peer.set_timeout(32, 20000, EXECUTION_TIMEOUT)
                 if seat == 1:
-                    pending[peer] = now + 5000
+                    pending[peer] = now + JOIN_TIMEOUT
                 else:
-                    send(peer, {"version": PROTOCOL, "code": code})
+                    send(peer, {"version": PROTOCOL, "code": code, "attempt": join_id})
             ENetConnection.EVENT_RECEIVE:
                 _receive(peer, event[3], peer.get_packet())
             ENetConnection.EVENT_DISCONNECT:
                 pending.erase(peer)
                 if peer == upstream:
-                    ended.emit("Disconnected")
+                    if seat == 0 and now + RETRY_DELAY < deadline:
+                        socket.destroy()
+                        socket = null
+                        upstream = null
+                        retry_at = now + RETRY_DELAY
+                        printerr("[astral_trio] retrying join at ", now)
+                    else:
+                        ended.emit("Join timed out" if seat == 0 else "Disconnected")
                     return
+                var slot = members.get(peer, 0)
                 if members.erase(peer):
+                    printerr("[astral_trio] left ", slot, "P at ", now, " planned=", event[2] == LEAVE,
+                        " locked=", locked, " step=", sequence)
+                    join_ids.erase(join_ids.find_key(peer))
                     seen.erase(peer)
                     if locked and event[2] != LEAVE:
-                        last_error = "Player connection timed out"
+                        last_error = "Player connection timed out (%dP)" % slot
                         return
                     changed.emit()
             ENetConnection.EVENT_ERROR:

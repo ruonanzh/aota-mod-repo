@@ -156,6 +156,10 @@ func _membership():
     _sync()
 
 func _stop(reason := ""):
+    if room:
+        printerr("[astral_trio] close seat=", room.seat, " phase=", state.get("phase", mode),
+            " step=", room.sequence, " action=", room.active.get("action", "-"),
+            " at=", Time.get_ticks_msec(), " reason=", reason.left(120).replace("\n", " "))
     lobby_portraits.clear()
     dashboard.clear_room()
     if room:

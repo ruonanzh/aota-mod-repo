@@ -9,6 +9,7 @@ var campaign := OS.get_environment("TRIO_CAMPAIGN")
 var gsm
 var role := int(OS.get_environment("TRIO_ROLE"))
 var out := OS.get_environment("TRIO_OUT") + "/"
+var outage := OS.get_environment("TRIO_OUTAGE") == "1"
 var edge := OS.get_environment("TRIO_EDGE") == "1"
 var failure := OS.get_environment("TRIO_FAILURE")
 var address := "127.0.0.1:" + OS.get_environment("TRIO_PORT")
@@ -391,6 +392,12 @@ func host():
     while mod.room.members.size() < 2:
         await get_tree().process_frame
     await get_tree().create_timer(1.1).timeout
+    if outage:
+        var cutoff = Time.get_ticks_msec() + 40000
+        while not FileAccess.file_exists(out + "lobby-restored"):
+            if Time.get_ticks_msec() > cutoff or mod.room.members.size() != 2:
+                return fail("lost 3P during lobby interruption")
+            await get_tree().process_frame
     printerr("OBS joined ", mod.state.online, " ", mod.state.jobs)
     if edge:
         if picker_positions() != positions:
@@ -561,7 +568,15 @@ func guest():
         if not mod.room or not mod.lobby_portraits.is_empty():
             return fail("guest portraits remained selectable after lobby")
     else:
+        if outage and role == 3:
+            write_flag("lobby-cut", "pause 3P traffic")
         press("next")
+        if outage and role == 3:
+            while mod.room and mod.room.waiting:
+                await get_tree().process_frame
+            if not mod.room or mod.room.seat != 3:
+                return fail("guest lost its seat: " + mod.note)
+            write_flag("lobby-restored", "accepted")
         await get_tree().create_timer(0.3).timeout
     printerr("OBS guest ",role," ",mod.state.get("jobs", []))
     if not failure.is_empty():

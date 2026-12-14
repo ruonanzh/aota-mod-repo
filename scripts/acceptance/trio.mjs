@@ -36,6 +36,10 @@ const edge = process.argv.includes("--edge");
 const partition = process.argv.includes("--timeout");
 const desync = process.argv.includes("--desync");
 const lag = process.argv.includes("--lag");
+const outage = process.argv.includes("--outage");
+let initialDropUntil = 0;
+let outageStart = 0;
+let restored = false;
 console.log("Evidence:", out);
 
 let packets = 0;
@@ -46,10 +50,26 @@ async function delayedRoute() {
   let guestPort;
   const loopback = "127.0.0.1";
   route.on("message", (data, sender) => {
+    if (outage) {
+      // Drop the first handshake and let the retry use a new source port.
+      initialDropUntil ||= Date.now() + 10000;
+      if (Date.now() < initialDropUntil) {
+        dropped++;
+        return;
+      }
+    }
     if (sender.port !== 39731) guestPort ??= sender.port;
     if (sender.port !== 39731 && sender.port !== guestPort) return;
     const target = sender.port === 39731 ? guestPort : 39731;
     packets++;
+    if (outage && existsSync(join(out, "lobby-cut"))) {
+      outageStart ||= Date.now();
+      if (Date.now() - outageStart < 12000) {
+        dropped++;
+        return;
+      }
+      restored = true;
+    }
     if ((partition && existsSync(join(out, "cut"))) || (lag && packets % 19 === 0)) {
       dropped++;
       return;
@@ -81,7 +101,7 @@ async function play(index) {
       launch.env.AOTA_LIBRARIES = launch.env.AOTA_LIBRARIES.split(":")
         .filter(path => !path.endsWith("/isolate.dylib")).join(":");
     }
-    if ((index > 1 && lag) || (index === 3 && partition)) route = await delayedRoute();
+    if ((index > 1 && lag) || (index === 3 && (partition || outage))) route = await delayedRoute();
     const log = join(out, index + ".log");
     const engine = join(out, index + ".engine.log");
     const fd = openSync(log, "wx");
@@ -100,6 +120,7 @@ async function play(index) {
           TRIO_CAMPAIGN: campaign ? join(import.meta.dirname, "campaign.gd").replaceAll("\\", "/") : "",
           TRIO_PORT: String(route?.address().port ?? 39731),
           TRIO_OUT: out.replaceAll("\\", "/"),
+          TRIO_OUTAGE: outage ? "1" : "0",
           TRIO_EDGE: edge ? "1" : "0",
           TRIO_FAILURE: partition ? "timeout" : desync ? "desync" : "",
         },
@@ -119,6 +140,7 @@ async function play(index) {
     assert.match(text, /QA Steam offline/);
     assert.match(text, /QA Godot user data isolated/);
     assert.match(text, /CHECK PASS/);
+    if (outage && index === 3) assert.match(text, /retrying join/);
     if (process.argv.includes("--layout")) {
       assert.ok(!text.includes("LAYOUT ISSUE"), "Layout errors in " + log);
       assert.ok(/LAYOUT frames=\d+ positions=\[[012], [012], [012]\] issues=0/.test(text), "Marker motion check failed in " + log);
@@ -227,6 +249,7 @@ if (partition || desync) {
   if (!edge) assert.deepEqual(host, rogue);
   else assert.deepEqual(host.trace.slice(0, rogue.trace.length), rogue.trace);
   if (lag) assert.ok(dropped > 0);
+  if (outage) assert.ok(restored && dropped > 0);
   if (campaign) {
     console.log("Campaign:", host.state.won ? "victory" : "defeat", host.state.completed, "battles won,", host.state.xp, "XP");
   }
