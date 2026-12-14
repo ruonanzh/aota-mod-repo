@@ -384,7 +384,7 @@ test("the contract describes the GDScript examples accepted by validate_mod", t 
   const s = setup(t);
   assert.equal(config.loader, "gdpatch");
   assert.equal(config.entry.manifestFile, config.artifacts.manifest);
-  for (const id of ["gladiator_health", "butcher_health", "arena_warden"]) {
+  for (const id of ["gladiator_health", "butcher_health", "arena_warden", "lighthouse_warden"]) {
     const source = join(root, "reference", id);
     assert.ok(existsSync(join(source, config.artifacts.manifest)));
     assert.ok(existsSync(join(source, config.artifacts.script.replace("<mod_id>", id))));

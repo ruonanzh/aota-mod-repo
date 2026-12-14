@@ -18,7 +18,7 @@ const preview = join(workspace, modDir, ".preview");
 const probe = "lighthouse-warden-check.gd";
 const logs = join(preview, "headless-runs");
 try {
-  cpSync(join(import.meta.dirname, "fixtures/lighthouse_warden"), join(workspace, modDir), { recursive: true });
+  cpSync(join(repo, "reference/lighthouse_warden"), join(workspace, modDir), { recursive: true });
   mkdirSync(preview);
   copyFileSync(join(import.meta.dirname, probe), join(preview, probe));
   copyFileSync(join(repo, "mod-repo.json"), join(workspace, "mod-repo.json"));

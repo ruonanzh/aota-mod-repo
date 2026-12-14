@@ -6,7 +6,7 @@ Run the scripted checks from the AOTA repository root. For the Pi Desktop replay
 
 ### Lighthouse Warden (灯塔守卫)
 
-Run the preserved mod against a copy of the installed game with the [headless runner](../../tools/headless-test/run.mjs). On Windows, close Steam before running the check. Use Node.js 22.19 or later.
+Run the [Lighthouse Warden reference mod](../../reference/lighthouse_warden/README.md) against a copy of the installed game with the [headless runner](../../tools/headless-test/run.mjs). On Windows, close Steam before running the check. Use Node.js 22.19 or later.
 
 ```sh
 node scripts/acceptance/run-lighthouse-warden.mjs --game-dir "/path/to/Steam/steamapps/common/Attack of the Astrals"
