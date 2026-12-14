@@ -2,5 +2,5 @@ id = "astral_trio"
 
 [meta]
 name = "Astral Trio"
-version = "0.6.0"
+version = "0.6.1"
 description = "Cooperative play for three players. Each player runs the battle locally. The host keeps the save."

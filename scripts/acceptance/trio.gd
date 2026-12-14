@@ -9,6 +9,7 @@ var campaign := OS.get_environment("TRIO_CAMPAIGN")
 var gsm
 var role := int(OS.get_environment("TRIO_ROLE"))
 var out := OS.get_environment("TRIO_OUT") + "/"
+var idle_test := OS.get_environment("TRIO_IDLE") == "1"
 var resume_test := OS.get_environment("TRIO_RESUME") == "1"
 var outage := OS.get_environment("TRIO_OUTAGE") == "1"
 var edge := OS.get_environment("TRIO_EDGE") == "1"
@@ -399,6 +400,14 @@ func host():
             if Time.get_ticks_msec() > cutoff or mod.room.join_ids.size() != 2:
                 return fail("lost 3P during lobby interruption")
             await get_tree().process_frame
+    if idle_test:
+        while not mod.room.lobby_ready():
+            await get_tree().process_frame
+        write_flag("idle-cut", "pause idle 3P traffic")
+        await get_tree().create_timer(26.0).timeout
+        if not mod.room or not mod.room.lobby_ready():
+            return fail("idle room lost a seat")
+        printerr("OBS idle 26 seconds, all seats retained")
     printerr("OBS joined ", mod.state.online, " ", mod.state.jobs)
     if edge:
         if picker_positions() != positions:
@@ -446,9 +455,15 @@ func host():
                 await get_tree().create_timer(0.2).timeout
             press("role2")
             await get_tree().create_timer(0.15).timeout
+            var sent_at = Time.get_ticks_msec()
             press("delegate")
             while mod.room:
                 await get_tree().process_frame
+            if failure == "timeout":
+                var elapsed = Time.get_ticks_msec() - sent_at
+                printerr("OBS ACK timeout ms ", elapsed)
+                if elapsed < 20000 or elapsed > 21500:
+                    return fail("unexpected ACK timeout")
             var expected_reason = "timed out" if failure == "timeout" else "State mismatch"
             if gsm._current_state != GameState.StateId.MAIN_MENU or not expected_reason in mod.note:
                 return fail("exit cause " + mod.note)

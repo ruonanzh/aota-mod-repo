@@ -38,6 +38,7 @@ const desync = process.argv.includes("--desync");
 const lag = process.argv.includes("--lag");
 const outage = process.argv.includes("--outage");
 const resume = process.argv.includes("--resume");
+const idle = process.argv.includes("--idle");
 let initialDropUntil = 0;
 let outageStart = 0;
 let restored = false;
@@ -59,14 +60,22 @@ async function delayedRoute() {
         return;
       }
     }
-    if (sender.port !== 39731 && (outage || partition || resume)) guestPort = sender.port;
+    if (sender.port !== 39731 && (outage || partition || resume || idle)) guestPort = sender.port;
     if (sender.port !== 39731) guestPort ??= sender.port;
     if (sender.port !== 39731 && sender.port !== guestPort) return;
     const target = sender.port === 39731 ? guestPort : 39731;
     packets++;
+    if (idle && existsSync(join(out, "idle-cut"))) {
+      outageStart ||= Date.now();
+      if (Date.now() - outageStart < 25000) {
+        dropped++;
+        return;
+      }
+      restored = true;
+    }
     if (resume && sender.port !== 39731 && existsSync(join(out, "interrupted"))) {
       outageStart ||= Date.now();
-      if (Date.now() - outageStart < 18000) {
+      if (Date.now() - outageStart < 12000) {
         dropped++;
         return;
       }
@@ -80,7 +89,7 @@ async function delayedRoute() {
       }
       restored = true;
     }
-    if ((partition && existsSync(join(out, "cut"))) || (lag && packets % 19 === 0)) {
+    if ((partition && sender.port !== 39731 && existsSync(join(out, "cut"))) || (lag && packets % 19 === 0)) {
       dropped++;
       return;
     }
@@ -111,7 +120,7 @@ async function play(index) {
       launch.env.AOTA_LIBRARIES = launch.env.AOTA_LIBRARIES.split(":")
         .filter(path => !path.endsWith("/isolate.dylib")).join(":");
     }
-    if ((index > 1 && lag) || (index === 3 && (partition || outage || resume))) route = await delayedRoute();
+    if ((index > 1 && lag) || (index === 3 && (partition || outage || resume || idle))) route = await delayedRoute();
     const log = join(out, index + ".log");
     const engine = join(out, index + ".engine.log");
     const fd = openSync(log, "wx");
@@ -130,6 +139,7 @@ async function play(index) {
           TRIO_CAMPAIGN: campaign ? join(import.meta.dirname, "campaign.gd").replaceAll("\\", "/") : "",
           TRIO_PORT: String(route?.address().port ?? 39731),
           TRIO_OUT: out.replaceAll("\\", "/"),
+          TRIO_IDLE: idle ? "1" : "0",
           TRIO_RESUME: resume ? "1" : "0",
           TRIO_OUTAGE: outage ? "1" : "0",
           TRIO_EDGE: edge ? "1" : "0",
@@ -260,7 +270,8 @@ if (partition || desync) {
   if (!edge) assert.deepEqual(host, rogue);
   else assert.deepEqual(host.trace.slice(0, rogue.trace.length), rogue.trace);
   if (lag) assert.ok(dropped > 0);
-  if (outage || resume) assert.ok(restored && dropped > 0);
+  if (outage || resume || idle) assert.ok(restored && dropped > 0);
+  if (idle) assert.match(readFileSync(join(out, "3.engine.log"), "utf8"), /resumed 3P at step 0/);
   if (resume) assert.match(readFileSync(join(out, "3.engine.log"), "utf8"), /resumed 3P at step 2/);
   if (campaign) {
     console.log("Campaign:", host.state.won ? "victory" : "defeat", host.state.completed, "battles won,", host.state.xp, "XP");

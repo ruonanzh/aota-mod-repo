@@ -13,10 +13,9 @@ signal ended(reason: String)
 const PORT = 39731
 const PROTOCOL = 7
 const LEAVE = 1234
-const EXECUTION_TIMEOUT = 90000
+const ACK_TIMEOUT = 20000
 const ACK_WARNING = 6000
 const IDLE_PING = 5000
-const JOIN_TIMEOUT = 30000
 const RETRY_DELAY = 1200
 const RELIABLE = ENetPacketPeer.FLAG_RELIABLE
 var socket: ENetConnection
@@ -37,7 +36,6 @@ var join_id := ""
 var join_ids := {}
 var pending_request := {}
 var connected := false
-var resume_deadline := 0
 var last_digest := ""
 var revision := 0
 var pending_snapshots := {}
@@ -65,7 +63,7 @@ func join(address: String, port: int, pin: String) -> Error:
     join_port = port
     code = pin.strip_edges().to_lower()
     join_id = Crypto.new().generate_random_bytes(16).hex_encode()
-    deadline = Time.get_ticks_msec() + JOIN_TIMEOUT
+    deadline = Time.get_ticks_msec() + ACK_TIMEOUT
     return _connect_guest()
 
 func _connect_guest() -> Error:
@@ -98,8 +96,7 @@ func _retry():
     connected = false
     var now = Time.get_ticks_msec()
     retry_at = now + RETRY_DELAY
-    if seat > 1 and not resume_deadline:
-        resume_deadline = now + EXECUTION_TIMEOUT
+    # Transport retries never start or extend a game action deadline.
     printerr("[astral_trio] retrying join at ", now, " seat=", seat, " step=", sequence)
 
 func submit(epoch: int, action: String, value: int):
@@ -112,7 +109,7 @@ func submit(epoch: int, action: String, value: int):
     else:
         waiting = serial
         pending_request = cmd
-        deadline = Time.get_ticks_msec() + EXECUTION_TIMEOUT
+        deadline = Time.get_ticks_msec() + ACK_TIMEOUT
         if connected and send(upstream, cmd) != OK:
             _retry()
 
@@ -137,10 +134,10 @@ func waiting_for_ack(now: int) -> String:
         for slot in join_ids.values():
             if pending_snapshots.has(slot) and now - pending_snapshots[slot] >= ACK_WARNING:
                 return str(slot) + "P"
-            if execution_deadline and now >= execution_deadline - EXECUTION_TIMEOUT + ACK_WARNING and not checks.has(slot):
+            if execution_deadline and now >= execution_deadline - ACK_TIMEOUT + ACK_WARNING and not checks.has(slot):
                 return str(slot) + "P"
-    elif (deadline and waiting and now >= deadline - EXECUTION_TIMEOUT + ACK_WARNING) or (
-        execution_deadline and checks.has(seat) and now >= execution_deadline - EXECUTION_TIMEOUT + ACK_WARNING):
+    elif (deadline and waiting and now >= deadline - ACK_TIMEOUT + ACK_WARNING) or (
+        execution_deadline and checks.has(seat) and now >= execution_deadline - ACK_TIMEOUT + ACK_WARNING):
         return "1P"
     return ""
 
@@ -151,7 +148,7 @@ func begin(op: Dictionary):
     op.seq = sequence
     active = op
     checks.clear()
-    execution_deadline = Time.get_ticks_msec() + EXECUTION_TIMEOUT
+    execution_deadline = Time.get_ticks_msec() + ACK_TIMEOUT
     broadcast({"command": op})
 
 func completed(digest: String):
@@ -232,7 +229,6 @@ func _resume(msg):
         last_error = "Resume history mismatch"
         return
     connected = true
-    resume_deadline = 0
     if waiting:
         send(upstream, pending_request)
     printerr("[astral_trio] resumed ", seat, "P at step ", sequence)
@@ -289,7 +285,7 @@ func _receive(peer, channel, packet: PackedByteArray):
             return
         active = msg.command
         sequence += 1
-        execution_deadline = Time.get_ticks_msec() + EXECUTION_TIMEOUT
+        execution_deadline = Time.get_ticks_msec() + ACK_TIMEOUT
         checks.clear()
         command.emit(active)
     elif msg.get("release") == sequence and checks.has(seat) and not active.is_empty():
@@ -303,13 +299,11 @@ func poll():
     var now := Time.get_ticks_msec()
     if seat == 1:
         for slot in pending_snapshots.keys():
-            if now - pending_snapshots[slot] > EXECUTION_TIMEOUT:
+            if now - pending_snapshots[slot] > ACK_TIMEOUT:
                 if locked:
                     last_error = "Lobby confirmation timed out (%dP)" % slot
                 else:
                     _remove_seat(slot)
-    if resume_deadline and now > resume_deadline:
-        last_error = "Resume acknowledgment timed out"
     if execution_deadline and now > execution_deadline:
         last_error = "Command timed out at step %d" % sequence
     if not last_error.is_empty():
@@ -344,7 +338,7 @@ func poll():
                 peer.ping_interval(IDLE_PING)
                 peer.set_timeout(16, 6000, 12000)
                 if seat == 1:
-                    pending[peer] = now + JOIN_TIMEOUT
+                    pending[peer] = now + ACK_TIMEOUT
                 else:
                     send(peer, {"version": PROTOCOL, "code": code, "attempt": join_id, "resume": seat > 0})
             ENetConnection.EVENT_RECEIVE:
