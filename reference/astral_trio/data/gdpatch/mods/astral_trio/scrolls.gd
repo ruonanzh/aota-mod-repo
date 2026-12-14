@@ -111,7 +111,7 @@ func _guest_selection():
     if index >= 0 and index < hud.spell_buttons.size() and hud.spell_buttons[index].is_enabled:
         machine.hud.action_panel.force_select_spell_index(index)
 
-func tick(room, owner: int, blocked: bool):
+func tick(room, owner: int, blocked: bool, submit: Callable):
     var phase = machine._current_state
     var actor = 1 if phase == State.NOTHING else owner
     enabled = not blocked and actor == room.seat and phase in [
@@ -124,6 +124,8 @@ func tick(room, owner: int, blocked: bool):
         return
     if room.seat > 1:
         _guest_selection()
+    if phase in [State.SPELL_PREVIEWING, State.PLAYER_SKILL_TARGETING] and machine._get_current_state()._is_waiting_on_simulation:
+        return
     var current := selected()
     if current >= 0 or desired >= 0:
         if AstraInput.is_action_just_released(AstraInput.DIGITAL_ACTION_CANCEL, true):
@@ -135,8 +137,7 @@ func tick(room, owner: int, blocked: bool):
             confirm = desired >= 0
     if desired == NONE or room.waiting or not room.active.is_empty():
         return
-    # Coalesce mouse travel. A quick press must wait for the exact slot's
-    # preview to settle, even if selection and release arrived in one frame.
+    # Wait for native simulation only. Preview traffic never owns an ACK.
     if desired >= 0 and desired != current:
         if requested == desired:
             # A rejected preview must never retry against a later inventory.
@@ -147,7 +148,7 @@ func tick(room, owner: int, blocked: bool):
             requested = index
         else:
             desired = NONE
-        room.submit(room.sequence, "scroll", index)
+        submit.call("scroll", index)
         return
     var cast := confirm
     var cancel := desired == CLEAR
@@ -155,6 +156,6 @@ func tick(room, owner: int, blocked: bool):
     if current < 0:
         return
     if cancel:
-        room.submit(room.sequence, "unscroll", current)
+        submit.call("unscroll", current)
     elif cast and machine.engine.selected_spell.spell_instance.can_be_casted():
-        room.submit(room.sequence, "cast", current)
+        submit.call("cast", current)

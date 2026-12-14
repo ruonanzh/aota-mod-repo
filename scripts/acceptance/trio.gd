@@ -185,11 +185,9 @@ func check_lobby_portraits():
         fail("picker test needs a locked own champion")
         return false
     mod._action("portrait", locked)
-    while mod.room and mod.room.waiting:
-        if Time.get_ticks_msec() > deadline:
-            fail("missing acknowledgment for invalid portrait")
-            return false
-        await get_tree().process_frame
+    if mod.room.waiting:
+        fail("portrait used a request receipt")
+        return false
     if not mod.room or picker_selection() != before:
         fail("server accepted a locked champion")
         return false
@@ -297,6 +295,7 @@ func check_scroll_switching():
     var focus = AstraInput._is_game_window_focused
     AstraInput._is_game_window_focused = true
     var initial = mod.battle.record()
+    var initial_id = mod.room.serial
     var spells = mod.battle.machine.hud.action_panel.player_hud
     var target = spells.spell_buttons[2]
     var point = target.get_global_transform_with_canvas() * (target.size / 2)
@@ -319,6 +318,8 @@ func check_scroll_switching():
     AstraInput._is_game_window_focused = focus
     if mod.battle.record() != initial:
         return fail("Scroll cancellation changed battle")
+    if mod.room.serial != initial_id or mod.room.waiting:
+        return fail("Scroll preview used a request receipt")
     click(point)
     click(point)
 
@@ -390,6 +391,7 @@ func host():
         return fail("early start")
     if edge and not await check_control_page_reopen():
         return
+    mod.room.suppress_previews = OS.get_environment("TRIO_NO_PREVIEW") == "1"
     write_flag("pin",mod.room.code)
     while mod.room.members.size() < 2:
         await get_tree().process_frame
@@ -453,10 +455,13 @@ func host():
             else:
                 write_flag("diverge", "change one local stat")
                 await get_tree().create_timer(0.2).timeout
-            press("role2")
-            await get_tree().create_timer(0.15).timeout
+            # Dropping a preview or delegation no longer starts the command timer.
+            mod._action("scroll", 0)
+            await get_tree().process_frame
             var sent_at = Time.get_ticks_msec()
-            press("delegate")
+            mod._action("cast", 0)
+            if mod.room.active.get("action") != "cast":
+                return fail("missing test cast")
             while mod.room:
                 await get_tree().process_frame
             if failure == "timeout":
@@ -511,6 +516,7 @@ func host():
             for t in [state._skill.actor_tile] + state._skill.available_tiles:
                 var index = mod.battle.targets.find(t)
                 mod._action("hover", index)
+                await get_tree().process_frame
                 while mod.room and not mod.room.active.is_empty():
                     await get_tree().process_frame
                 if not mod.room:
@@ -578,6 +584,7 @@ func guest():
         await get_tree().process_frame
     if not mod.room or mod.room.seat != role:
         return fail("seat " + mod.note)
+    mod.room.suppress_previews = OS.get_environment("TRIO_NO_PREVIEW") == "1"
     if role == 2:
         write_flag("joined","ok")
     while not mod.state.has("jobs"):
@@ -595,6 +602,8 @@ func guest():
             write_flag("lobby-cut", "pause 3P traffic")
         press("next")
         if outage and role == 3:
+            # Force a receipt-bearing request so we can observe restoration.
+            mod._action("restart")
             while mod.room and mod.room.waiting:
                 await get_tree().process_frame
             if not mod.room or mod.room.seat != 3:
@@ -654,6 +663,21 @@ func guest():
             acted = true
             continue
         var tiles = mod.state.tiles
+        var initial_id = mod.room.serial
+        if role == 2 and mod.room.suppress_previews:
+            # Press and release in one frame, before a hover simulation can settle.
+            var target = mod.battle.machine._get_current_state()._skill.available_tiles[0]
+            var index = mod.battle.targets.find(target)
+            var point = Vector2(tiles[index][0], tiles[index][1])
+            click(point)
+            click(point)
+            for frame in 6:
+                await get_tree().process_frame
+            if mod.room.serial != initial_id + 1:
+                return fail("quick click must submit exactly one move")
+            printerr("OBS 2P one Move from a quick double click without previews")
+            acted = true
+            continue
         var order = range(tiles.size())
         for index in order:
             if mod.state.get("owner") != role:
@@ -670,15 +694,18 @@ func guest():
                         return fail("missing matching preview")
                     await get_tree().process_frame
                 await get_tree().create_timer(0.1).timeout
+                if mod.panel.shown.has("commit") or mod.room.serial != initial_id:
+                    return fail("move requires a button or preview receipt")
+                printerr("OBS local preview without request ",role,"P")
+                click(Vector2(tiles[index][0],tiles[index][1]))
                 if role == 2:
-                    press("commit")
-                    press("commit")
-                else:
                     click(Vector2(tiles[index][0],tiles[index][1]))
                 acted = true
                 break
         if not acted:
             return fail("no target")
+    while mod.closing_room:
+        await get_tree().process_frame
     printerr("OBS state ", JSON.stringify(final_state))
     printerr("OBS final ",mod.note," acted ",acted," denied ",denied)
     if not (edge and role == 3) and mod.note != "Room closed":

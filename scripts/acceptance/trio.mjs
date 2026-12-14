@@ -135,6 +135,7 @@ async function play(index) {
           ...launch.env,
           AOTA_TEST_PROBE: join(import.meta.dirname, "trio.gd").replaceAll("\\", "/"),
           TRIO_ROLE: String(index),
+          TRIO_NO_PREVIEW: process.argv.includes("--drop-previews") ? "1" : "0",
           TRIO_LAYOUT: process.argv.includes("--layout") ? join(import.meta.dirname, "trio_layout.gd").replaceAll("\\", "/") : "",
           TRIO_CAMPAIGN: campaign ? join(import.meta.dirname, "campaign.gd").replaceAll("\\", "/") : "",
           TRIO_PORT: String(route?.address().port ?? 39731),
@@ -265,7 +266,9 @@ if (partition || desync) {
   if (desync) assert.notDeepEqual(host, rogue);
   console.log("PASS: Session ended on", partition ? "timeout" : "state mismatch");
 } else {
-  assert.ok(host.trace.length >= 8);
+  assert.ok(host.trace.length >= 4);
+  assert.ok(host.trace.every(step => !/ (hover|skill|scroll|unscroll|delegate|cancel) /.test(step)));
+  if (!edge && !campaign) assert.equal(host.trace.filter(step => step.includes(" move ")).length, 3);
   assert.deepEqual(host, mage);
   if (!edge) assert.deepEqual(host, rogue);
   else assert.deepEqual(host.trace.slice(0, rogue.trace.length), rogue.trace);

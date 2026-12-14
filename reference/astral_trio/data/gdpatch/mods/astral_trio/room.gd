@@ -6,12 +6,19 @@ signal changed
 signal request(seat: int, command: Dictionary)
 signal snapshot(data: Dictionary)
 signal command(data: Dictionary)
+signal preview(sender: int, data: Dictionary)
+signal control(data: Dictionary)
+var control_id := 0
+var last_control := {}
+var preview_id := 0
+var received_preview := 0
+var suppress_previews := false
 signal released
 signal failed(reason: String)
 signal ended(reason: String)
 
 const PORT = 39731
-const PROTOCOL = 7
+const PROTOCOL = 8
 const LEAVE = 1234
 const ACK_TIMEOUT = 20000
 const ACK_WARNING = 6000
@@ -49,7 +56,7 @@ var last_error := ""
 
 func host() -> Error:
     socket = ENetConnection.new()
-    var err := socket.create_host_bound("127.0.0.1", PORT, 6, 1)
+    var err := socket.create_host_bound("127.0.0.1", PORT, 6, 2)
     if err != OK:
         socket = null
         return err
@@ -73,7 +80,7 @@ func _connect_guest() -> Error:
     if err != OK:
         socket = null
         return err
-    upstream = socket.connect_to_host(join_host, join_port, 1)
+    upstream = socket.connect_to_host(join_host, join_port, 2)
     if upstream == null:
         socket.destroy()
         socket = null
@@ -99,11 +106,44 @@ func _retry():
     # Transport retries never start or extend a game action deadline.
     printerr("[astral_trio] retrying join at ", now, " seat=", seat, " step=", sequence)
 
-func submit(epoch: int, action: String, value: int):
+# Channel 1 carries disposable, sequenced previews. The server supplies the seat.
+func send_preview(data: Dictionary, sender: int):
+    if suppress_previews or not connected:
+        return
+    if seat == sender:
+        preview_id += 1
+        data.serial = preview_id
+        data.epoch = sequence
+        data.control = control_id
+    data.seat = sender
+    var bytes = JSON.stringify(data).to_utf8_buffer()
+    if seat == 1:
+        for peer in members:
+            if members[peer] != sender:
+                peer.send(1, bytes, 0)
+    else:
+        upstream.send(1, bytes, 0)
+
+func assign(op: Dictionary):
+    control_id += 1
+    received_preview = 0
+    op.control = control_id
+    op.epoch = sequence
+    last_control = op
+    broadcast({"control": op})
+
+func submit(epoch: int, action: String, value: int, args := {}):
     if seat == 0 or waiting != 0:
         return
+    if action in ["cycle", "portrait"]:
+        var choice = {"action": action, "value": value}
+        if seat == 1:
+            request.emit(1, choice)
+        elif connected:
+            send(upstream, {"choice": choice})
+        return
     serial += 1
-    var cmd := {"id": serial, "epoch": epoch, "action": action, "value": value}
+    var cmd := {"id": serial, "epoch": epoch, "control": control_id, "action": action, "value": value, "args": args}
     if seat == 1:
         request.emit(1, cmd)
     else:
@@ -118,7 +158,11 @@ func broadcast(data: Dictionary):
         send(peer, data)
 
 func publish(data: Dictionary):
-    # Only a changed lobby snapshot needs a receipt. Idle rooms send no game pings.
+    # Roster browsing is reliable, but does not delay the next selection.
+    if data.phase == "lobby" and last_snapshot.get("phase") == "lobby" and last_snapshot.online == data.online:
+        last_snapshot = data
+        broadcast({"state": data})
+        return
     revision += 1
     last_snapshot = data
     for slot in join_ids.values():
@@ -145,6 +189,7 @@ func begin(op: Dictionary):
     last_snapshot = {}
     pending_snapshots.clear()
     sequence += 1
+    op.control = control_id
     op.seq = sequence
     active = op
     checks.clear()
@@ -172,6 +217,8 @@ func release_if_ready():
     _release()
 
 func _release():
+    last_control = {}
+    received_preview = 0
     last_digest = checks[seat]
     active = {}
     execution_deadline = 0
@@ -204,7 +251,12 @@ func _admit(peer, msg):
     printerr("[astral_trio] admitted ", slot, "P returning=", returning, " step=", sequence)
     if returning:
         if not last_snapshot.is_empty():
-            send(peer, {"state": last_snapshot, "revision": revision})
+            if pending_snapshots.has(slot):
+                send(peer, {"state": last_snapshot, "revision": revision})
+            else:
+                send(peer, {"state": last_snapshot})
+        if not last_control.is_empty():
+            send(peer, {"control": last_control})
         if not active.is_empty():
             send(peer, {"command": active})
         send(peer, {"state": {"online": [1] + join_ids.values()}})
@@ -234,16 +286,25 @@ func _resume(msg):
     printerr("[astral_trio] resumed ", seat, "P at step ", sequence)
 
 func _receive(peer, channel, packet: PackedByteArray):
-    if channel != 0 or packet.size() > (512 if seat == 1 else 262144):
+    if packet.size() > (1024 if seat == 1 or channel == 1 else 262144):
         return
     var msg = JSON.parse_string(packet.get_string_from_utf8())
     if not msg is Dictionary:
+        return
+    if channel == 1:
+        if not connected or not active.is_empty() or msg.get("epoch") != sequence or msg.get("control") != control_id:
+            return
+        var sender = members.get(peer, 0) if seat == 1 else msg.get("seat", 0)
+        if sender in [1, 2, 3] and typeof(msg.get("serial")) == TYPE_FLOAT and msg.serial > received_preview:
+            preview.emit(int(sender), msg)
         return
     if seat == 1:
         if pending.has(peer):
             _admit(peer, msg)
         elif members.has(peer):
-            if msg.has("failed"):
+            if msg.get("choice") is Dictionary and not locked and msg.choice.get("action") in ["cycle", "portrait"]:
+                request.emit(members[peer], msg.choice)
+            elif msg.has("failed"):
                 last_error = "Execution failed on %dP" % members[peer]
             elif msg.has("snapshot_ack"):
                 if msg.snapshot_ack == revision:
@@ -275,6 +336,12 @@ func _receive(peer, channel, packet: PackedByteArray):
         snapshot.emit(msg.state)
         if msg.has("revision") and socket:
             send(upstream, {"snapshot_ack": msg.revision})
+    elif msg.get("control") is Dictionary and seat > 1:
+        var op = msg.control
+        if op.epoch == sequence and op.control > control_id:
+            control_id = int(op.control)
+            received_preview = 0
+            control.emit(op)
     elif msg.get("command") is Dictionary and seat > 1:
         if msg.command.get("seq") == sequence and not active.is_empty():
             if checks.has(seat):
@@ -284,6 +351,7 @@ func _receive(peer, channel, packet: PackedByteArray):
             last_error = "Command sequence mismatch"
             return
         active = msg.command
+        control_id = int(active.control)
         sequence += 1
         execution_deadline = Time.get_ticks_msec() + ACK_TIMEOUT
         checks.clear()
@@ -377,9 +445,13 @@ func close(reason := ""):
     if socket:
         for peer in members:
             send(peer, {"end": reason if reason else "Room closed"})
-        if upstream and seat > 1:
-            if upstream.get_state() == ENetPacketPeer.STATE_CONNECTED:
-                upstream.peer_disconnect(LEAVE if reason.is_empty() else 0)
+        if upstream and seat > 1 and upstream.get_state() == ENetPacketPeer.STATE_CONNECTED:
+            if reason.is_empty():
+                upstream.peer_disconnect(LEAVE)
+                deadline = Time.get_ticks_msec() + 6000
+                socket.flush()
+                return
+            upstream.peer_disconnect(0)
         socket.flush()
         if seat == 1 and not members.is_empty():
             # Keep servicing the reliable end packet after the game leaves the room.
@@ -397,11 +469,14 @@ func drain() -> bool:
         if event[0] == ENetConnection.EVENT_NONE:
             break
         if event[0] == ENetConnection.EVENT_DISCONNECT:
+            if event[1] == upstream:
+                destroy()
+                return true
             members.erase(event[1])
         elif event[0] == ENetConnection.EVENT_CONNECT:
             send(event[1], {"end": "Room closed"})
             event[1].peer_disconnect_later()
-    if members.is_empty() or Time.get_ticks_msec() >= deadline:
+    if (seat == 1 and members.is_empty()) or Time.get_ticks_msec() >= deadline:
         destroy()
     return not socket
 

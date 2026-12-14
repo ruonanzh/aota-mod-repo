@@ -21,7 +21,7 @@ Use the same game build, gameplay mods and Astral Trio version on all three comp
 2. The first guest controls the Mage. The second controls the Rogue.
 3. After both guests join, the host confirms the team, chooses a leader and selects a difficulty.
 4. The host selects an available seat and confirms above the Scrolls. The host can also assign the seat from the local [control page](http://127.0.0.1:39732/).
-5. The active player moves the pointer over tiles to preview a path. Click the previewed tile or **Move** to commit.
+5. The active player moves the pointer over tiles to preview a path. Click a target tile to commit. The game previews locally while you move the pointer.
 6. Hover over a Scroll in the original bottom-right panel to preview it. Click its icon to cast.
 7. Use `W`, `A`, `S` or `D` to select the top, left, bottom or right slot. Press Space to cast.
 8. Move off the icon, right-click or press `X` to cancel the preview. The current champion keeps control.
@@ -34,6 +34,8 @@ Turn restart is disabled for everyone in multiplayer. Cancel only dismisses a pr
 The animated seat markers identify the Knight in gold, the Mage in blue and the Rogue in pink.
 The markers follow the champions. While targeting, only the acting champion has a marker.
 The right side of the battlefield holds the multiplayer controls above the Scroll prompts.
+
+See the [network protocol](PROTOCOL.md) for message fields, acknowledgments and reconnect behavior.
 
 ## Network acceptance
 
@@ -54,6 +56,7 @@ node scripts/acceptance/trio.mjs --campaign --layout
 node scripts/acceptance/trio.mjs --outage
 node scripts/acceptance/trio.mjs --resume
 node scripts/acceptance/trio.mjs --idle
+node scripts/acceptance/trio.mjs --campaign --layout --drop-previews
 ```
 
 The first run compares every command digest and the three local game states after the first enemy turn.
@@ -65,6 +68,7 @@ The test compares battle commands, camp updates and the final campaign result. C
 The outage test blocks the first 10 seconds of the 3P handshake, then interrupts lobby traffic for 12 seconds. It checks automatic join retry, seat retention and synchronized play through the enemy turn.
 The resume test drops outgoing 3P packets for 12 seconds after delegation. It checks that 3P resumes the same step and that all three traces agree.
 The idle test cuts 3P traffic for 25 seconds while everyone waits, then checks that all seats can still play.
+Use `--drop-previews` to suppress every battle preview packet and verify that committed actions still agree.
 Add `--layout` to measure control bounds, Scroll clearance and marker animation during a run.
 An ordinary run passes when the command reports matching execution digests and final state. An intentional failure passes when it reports that the session ended for the expected reason. Check the printed `Evidence:` directory for `1.engine.log`, `2.engine.log` and `3.engine.log`. The runner also checks that fresh guest profiles created no saves.
 The macOS test allows network sockets for the copied games. The standard headless runner blocks sockets.
@@ -98,7 +102,7 @@ Use a fresh room for each case and get to a battle before interrupting play.
 ## Connection checks
 
 The control page uses loopback TCP port `39732`. It clears the code when the room closes and shows the new code when the host opens another room. Only the game UDP port belongs in Playit.
-ENet delivers ordered UDP commands. Each battle command includes the host seed and the world, reward and battle generator states.
+ENet delivers reliable ordered commands and disposable previews on separate channels. Each battle command includes the host seed and the world, reward and battle generator states.
 The host checks the acting seat, selected slot and casting conditions.
 Each computer executes the command and computes a SHA-256 digest from its own game state.
 The host waits for matching execution acknowledgments before accepting another command.

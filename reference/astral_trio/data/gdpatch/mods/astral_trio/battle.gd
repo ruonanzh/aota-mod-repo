@@ -142,17 +142,160 @@ func settled() -> bool:
             return true
     return false
 
-func apply(action: String, seat: int, value: int, online: Array) -> bool:
+func intent(kind: String, value: int) -> Dictionary:
+    if not is_instance_valid(machine) or not protected:
+        return {}
+    if kind in ["scroll", "cast"]:
+        if scroll_input.selected() != value or value < 0:
+            return {}
+        return {"kind": "scroll", "value": value, "spell": machine.engine.selected_spell.spell_data.id}
+    if kind == "unscroll":
+        return {"kind": kind, "value": value}
+    if machine._current_state != State.PLAYER_SKILL_TARGETING:
+        return {}
+    var state = machine._get_current_state()
+    if kind == "move" and (hovered != value or not valid_target(state)):
+        return {}
+    var skill = state._skill
+    var path := []
+    for tile in skill.get_copy_of_previous_path():
+        path.append(targets.find(tile))
+    return {"kind": kind, "actor": skill.actor.job.id, "skill": skill.actor.get_all_skills().find(skill),
+        "skill_id": skill.data.id, "value": hovered, "path": path}
+
+func preview(kind: String, seat: int, value: int) -> bool:
+    # Some native simulations draw rewards through Player.run_state.
     if not settled() or not protected:
         return false
-    if action in ["scroll", "cast", "unscroll"]:
+    var saved = random_state()
+    var applied = _preview(kind, seat, value)
+    if random_state() != saved:
+        restore_random(saved)
+    return applied
+
+func _preview(kind: String, seat: int, value: int) -> bool:
+    var controller = 1 if machine._current_state == State.NOTHING else owner
+    if seat != controller:
+        return false
+    if kind in ["scroll", "unscroll"]:
+        scroll_input.replaying = true
+        var result = _scroll(kind, seat, value)
+        scroll_input.replaying = false
+        return result
+    if machine._current_state != State.PLAYER_SKILL_TARGETING:
+        return false
+    var state = machine._get_current_state()
+    if kind == "skill":
+        var skills = state._skill.actor.get_all_skills()
+        if value < 0 or value >= skills.size() or not skills[value].can_be_used():
+            return false
+        if state._skill != skills[value]:
+            machine.hud.action_panel.unit_hud.select_skill_at_index(value, true)
+            state._on_skill_selected(skills[value])
+            hovered = targets.find(state._skill.selected_tile)
+        return true
+    if kind != "hover" or value < 0 or value >= targets.size() or state._previous_update_frame == Engine.get_process_frames():
+        return false
+    machine.map.set_hovered_tile(targets[value])
+    hovered = value
+    return true
+
+func _index(value, size: int) -> bool:
+    return (value is int or value is float) and value >= 0 and value < size and int(value) == value
+
+func _clear_spell(seat: int) -> bool:
+    var current = scroll_input.selected()
+    return current < 0 or preview("unscroll", seat, current)
+
+func _select_spell(seat: int, value: int, args: Dictionary) -> bool:
+    var spells = machine.context.battle.inventory.spells
+    if not _index(value, spells.size()) or not spells[value] or spells[value].spell_data.id != args.get("spell"):
+        return false
+    return scroll_input.selected() == value or preview("scroll", seat, value)
+
+func _target(seat: int, args: Dictionary) -> bool:
+    if not _clear_spell(seat) or machine._current_state != State.PLAYER_SKILL_TARGETING:
+        return false
+    var state = machine._get_current_state()
+    var skills = state._skill.actor.get_all_skills()
+    var index = args.get("skill")
+    if not _index(index, skills.size()) or args.get("actor") != state._skill.actor.job.id:
+        return false
+    var skill = skills[int(index)]
+    if args.get("skill_id") != skill.data.id or not skill.can_be_used():
+        return false
+    var value = args.get("value")
+    if value == -1:
+        return preview("skill", seat, int(index))
+    if not _index(value, targets.size()) or not args.get("path") is Array or args.path.size() > targets.size():
+        return false
+    var tile = targets[int(value)]
+    var path: Array[MapTile] = []
+    var previous = state._actor_starting_tile
+    for step in args.path:
+        if not _index(step, targets.size()):
+            return false
+        var next = targets[int(step)]
+        if next in path or machine.context.map_controller.distance_between_tiles(previous, next) != 1:
+            return false
+        if next.move_condition == MapTile.MoveCondition.BLOCKED and not skill.can_path_through_obstacles:
+            return false
+        path.append(next)
+        previous = next
+    if not path.is_empty() and (path[-1] != tile or path.size() > skill.actor.move_range_clamped):
+        return false
+    if state._skill == skill and hovered == value and skill.get_copy_of_previous_path() == path:
+        return true
+    if not preview("skill", seat, int(index)):
+        return false
+    # Rebuild the exact route even when ENet dropped every intermediate hover.
+    var saved = random_state()
+    skill.set_previous_path(path)
+    state._previous_hovered_tile = null
+    state._previous_update_frame = -1
+    state._update_targeting_state(tile)
+    hovered = int(value)
+    if random_state() != saved:
+        restore_random(saved)
+    return skill.selected_tile == tile and skill.get_copy_of_previous_path() == path
+
+func show_preview(seat: int, args: Dictionary) -> bool:
+    if not protected or not settled() or (seat != owner and not (seat == 1 and machine._current_state == State.NOTHING)):
+        return false
+    match args.get("kind"):
+        "scroll":
+            return _index(args.get("value"), 4) and _select_spell(seat, int(args.value), args)
+        "unscroll":
+            return _clear_spell(seat)
+        "hover", "skill":
+            return _target(seat, args)
+    return false
+
+func set_control(op: Dictionary) -> bool:
+    if not is_instance_valid(machine) or not protected:
+        return false
+    if not _clear_spell(owner):
+        return false
+    if machine._current_state == State.PLAYER_SKILL_TARGETING:
+        machine._get_current_state()._cancel_targeting(BattleState.EventId.PLAYER_SKILL_CANCELED)
+    if op.action == "cancel":
+        return machine._current_state == State.NOTHING
+    var seats = op.online.map(func(slot): return int(slot))
+    return apply("delegate", 1, int(op.value), seats, {})
+
+func apply(action: String, seat: int, value: int, online: Array, args: Dictionary) -> bool:
+    if not settled() or not protected:
+        return false
+    if action == "cast":
         var controller = 1 if machine._current_state == State.NOTHING else owner
-        if seat != controller:
+        if seat != controller or args.get("value") != value or not _select_spell(seat, value, args):
             return false
         scroll_input.replaying = true
         var applied := _scroll(action, seat, value)
         scroll_input.replaying = false
         return applied
+    if not _clear_spell(seat):
+        return false
     if machine._current_state == State.NOTHING:
         if seat != 1:
             return false
@@ -177,25 +320,11 @@ func apply(action: String, seat: int, value: int, online: Array) -> bool:
     if action == "cancel":
         state._cancel_targeting(BattleState.EventId.PLAYER_SKILL_CANCELED)
         return true
-    if action == "skill":
-        var skills = state._skill.actor.get_all_skills()
-        if value < 0 or value >= skills.size() or not skills[value].can_be_used():
-            return false
-        machine.hud.action_panel.unit_hud.select_skill_at_index(value, true)
-        state._on_skill_selected(skills[value])
-        hovered = -1
-        return true
-    if value < 0 or value >= targets.size():
+    if action != "move" or value < 0 or value != args.get("value") or not _target(seat, args):
+        return false
+    if value != hovered or not valid_target(state):
         return false
     var tile = targets[value]
-    if action == "hover":
-        if state._previous_update_frame == Engine.get_process_frames():
-            return false
-        machine.map.set_hovered_tile(tile)
-        hovered = value
-        return true
-    if action != "move" or value != hovered or not valid_target(state):
-        return false
     last_action = "P%d / %s / %s" % [seat, state._skill.data.id, tile.coordinates]
     machine._on_map_tile_pressed(tile)
     return true

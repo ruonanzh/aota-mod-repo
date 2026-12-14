@@ -21,7 +21,7 @@ var is_zh := false
 var font: Font
 var queued_tile := -1
 var queued_epoch := -1
-var target_at := 0
+var clicked_tile := -1
 
 func _ready():
     layer = 1024
@@ -92,7 +92,7 @@ func item(key: String, title: String, x: int, y: int, w: int, command := "", val
         button.add_theme_color_override("font_disabled_color", Color("d6c3a3"))
         button.add_theme_color_override("font_outline_color", Color("150b16"))
         button.add_theme_constant_override("outline_size", 2)
-        var primary = key in ["connect", "host", "multi", "start", "delegate", "commit"]
+        var primary = key in ["connect", "host", "multi", "start", "delegate"]
         var normal = style("553019", "f4b34d") if primary else style("251b2a", "946035")
         button.set_meta("normal", normal)
         button.add_theme_stylebox_override("normal", normal)
@@ -136,8 +136,9 @@ func draw_ui(mode: String, seat: int, data: Dictionary, note: String, picker, ma
     pin.visible = address.visible
     var choosing_team = mode == "multi" or (mode == "room" and data.get("phase") == "lobby")
     input_guard.visible = seat > 1 or joining or choosing_team
-    if not data.has("turn"):
+    if not data.has("tiles") or data.paused:
         queued_tile = -1
+        clicked_tile = -1
     match mode:
         "menu":
             item("invite", words("加入游戏", "Join room"), 524, 324, 106, "join")
@@ -176,7 +177,7 @@ func draw_ui(mode: String, seat: int, data: Dictionary, note: String, picker, ma
                     item("summary", words("结算中", "Results"), RAIL, 101, WIDTH)
                 else:
                     item("host_choice", words("等待房主选择", "Waiting for host"), 476, 112, 152)
-            elif data.has("turn") and (not data.paused or data.get("preview_pending", false)):
+            elif data.has("turn") and not data.paused:
                 _battle(seat, data)
     if note != "":
         if data.has("turn") and seat == 1:
@@ -219,7 +220,6 @@ func _battle(seat, data):
         if data.has("spell"):
             return
         item("undo", words("取消", "Cancel"), RAIL, 185, WIDTH, "cancel", 0, true, 21)
-        item("commit", words("确认行动", "Move"), RAIL, 211, WIDTH, "move", int(data.hover), _can_move(data))
         if data.skills > 1:
             var count = int(data.skills)
             var width := floori(float(WIDTH + 3) / count) - 3
@@ -315,18 +315,24 @@ func pointer(event: InputEvent, data: Dictionary):
         if distance < best:
             closest = i
             best = distance
-    if closest < 0:
+    if closest < 0 or clicked_tile >= 0:
         return
     queued_epoch = int(data.epoch)
     queued_tile = closest
-    if clicked and closest == data.hover and _can_move(data):
-        queued_tile = -1
-        action.emit("move", closest)
+    if clicked:
+        clicked_tile = closest
 
 func flush_hover(data, slot):
-    if queued_tile < 0 or Time.get_ticks_msec() < target_at:
+    if queued_tile < 0:
         return
-    if data.get("owner") == slot and data.epoch == queued_epoch and data.hover != queued_tile and not data.paused:
-        target_at = Time.get_ticks_msec() + 45
+    if data.get("owner") != slot or data.epoch != queued_epoch or data.paused:
+        queued_tile = -1
+        clicked_tile = -1
+        return
+    if data.hover != queued_tile:
         action.emit("hover", queued_tile)
+        return
+    if clicked_tile >= 0 and _can_move(data):
+        action.emit("move", clicked_tile)
+    clicked_tile = -1
     queued_tile = -1

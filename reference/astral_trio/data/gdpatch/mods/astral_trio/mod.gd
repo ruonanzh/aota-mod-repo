@@ -11,6 +11,8 @@ const Dashboard = preload("res://gdpatch/mods/astral_trio/dashboard.gd")
 var panel := PanelUI.new()
 var battle := BattleLink.new()
 var room: Room
+var pending_preview := {}
+var preview_at := 0
 var closing_room: Room
 var dashboard := Dashboard.new()
 var open_control_page := Callable(OS, "shell_open")
@@ -100,6 +102,8 @@ func _open():
     room.request.connect(_request)
     room.snapshot.connect(_received)
     room.command.connect(_play)
+    room.preview.connect(_remote_preview)
+    room.control.connect(_control)
     room.failed.connect(_abort)
     room.released.connect(_sync)
     room.changed.connect(_membership)
@@ -178,6 +182,7 @@ func _stop(reason := ""):
         guest = null
         picker = null
     pending_scene = null
+    pending_preview = {}
     start_data.clear()
     camp_digest = ""
     campaign = {}
@@ -213,10 +218,33 @@ func _action(kind: String, value := 0):
             _join()
         "back", "leave":
             _stop()
+        "hover", "skill", "scroll", "unscroll":
+            if room and not room.waiting and room.active.is_empty() and battle.preview(kind, room.seat, value):
+                pending_preview = battle.intent(kind, value)
+                _sync()
         _:
-            if room:
-                if room.active.is_empty():
-                    room.submit(room.sequence, kind, value)
+            if room and room.active.is_empty() and not room.waiting:
+                var args = {}
+                if kind in ["move", "cast"]:
+                    args = battle.intent(kind, value)
+                    if args.is_empty():
+                        return
+                pending_preview = {}
+                room.submit(room.sequence, kind, value, args)
+
+func _remote_preview(sender: int, msg: Dictionary):
+    if not is_instance_valid(battle.machine) or sender == room.seat or room.waiting:
+        return
+    if not battle.show_preview(sender, msg):
+        return
+    room.received_preview = int(msg.serial)
+    if room.seat == 1:
+        room.send_preview(msg, sender)
+
+func _control(op: Dictionary):
+    pending_preview = {}
+    if not battle.set_control(op):
+        _abort("Control update failed")
 
 func _cycle(slot, direction):
     var col = picker.role_columns[slot-1]
@@ -255,14 +283,19 @@ func _request(slot, msg):
             _lock_picker(false)
             picker.on_confirm_button_pressed(picker.confirm_button)
     elif (is_instance_valid(battle.machine) and msg.get("epoch") == room.sequence
-            and room.active.is_empty() and not battle.blocked()):
+            and msg.get("control") == room.control_id and room.active.is_empty() and not battle.blocked()):
         if msg.action == "pick":
             if slot == 1 and battle.available().has(value):
                 battle.candidate = value
-        elif msg.action != "delegate" or value == battle.candidate:
-            var op := {"action": msg.action, "seat": slot, "value": value, "rng": BattleLink.random_state(), "online": online}
+        elif msg.action in ["move", "cast", "next_turn", "delegate", "cancel"] and msg.get("args") is Dictionary:
+            if msg.action == "delegate" and value != battle.candidate:
+                return
+            var op := {"action": msg.action, "seat": slot, "value": value, "rng": BattleLink.random_state(), "online": online, "args": msg.args}
             if _apply(op):
-                room.begin(op)
+                if msg.action in ["delegate", "cancel"]:
+                    room.assign(op)
+                else:
+                    room.begin(op)
     _sync()
 
 func _sync():
@@ -275,9 +308,8 @@ func _sync():
         state.online = online
         state.epoch = room.sequence
         state.candidate = battle.candidate
-        state.paused = battle.blocked() or not room.active.is_empty()
-        state.preview_pending = room.active.get("action") == "hover" and not battle.blocked()
-        if not state.paused or state.preview_pending:
+        state.paused = battle.blocked() or not room.active.is_empty() or room.waiting != 0
+        if not state.paused:
             battle.add_controls(state)
         return
     if guest:
@@ -388,7 +420,7 @@ func _apply(op) -> bool:
         return false
     BattleLink.restore_random(op.rng)
     var seats = op.online.map(func(slot): return int(slot))
-    if not battle.apply(op.action, int(op.seat), int(op.value), seats):
+    if not battle.apply(op.action, int(op.seat), int(op.value), seats, op.args):
         return false
     settle_after = Engine.get_process_frames() + 2
     return true
@@ -408,6 +440,7 @@ func _send_camp(stage: String, current = null):
     room.completed(digest)
 
 func _play(op: Dictionary):
+    pending_preview = {}
     if op.action in ["camp", "finish"]:
         var run = PlayerRunState.new()
         if not run.load_persisted_data_dictionary(op.run):
@@ -452,7 +485,11 @@ func _battle_tick(scene):
         return
     battle.tick()
     if battle.protected:
-        battle.scroll_input.tick(room, battle.owner, battle.blocked())
+        battle.scroll_input.tick(room, battle.owner, battle.blocked(), _action)
+    if not pending_preview.is_empty() and Time.get_ticks_msec() >= preview_at:
+        room.send_preview(pending_preview, room.seat)
+        pending_preview = {}
+        preview_at = Time.get_ticks_msec() + 45
     _sync()
     if room.active.is_empty() and not guest and not battle.outcome.is_empty():
         _send_camp("camp", machine._get_current_state())
@@ -523,7 +560,7 @@ func _process(_delta):
         var menu = current._main_menu_screen
         covered = covered or menu.credits_overlay.visible or menu.abandon_run_overlay.visible
     panel.visible = guest != null or not covered
-    if panel.visible and room and not room.waiting and room.active.is_empty():
+    if panel.visible and room and not room.waiting and room.active.is_empty() and battle.settled():
         panel.flush_hover(state, room.seat)
     var notice = note if now < note_until else ""
     if room:
