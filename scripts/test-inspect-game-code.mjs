@@ -250,17 +250,46 @@ test("the registered inspect tool keeps provenance out of text and distinguishes
   assert.match(success.content[0].text, /8 \| fixture_effect = true/);
   const missing = await read("res://missing.gd");
   assert.equal(missing.details.reason, "PACK_ENTRY_NOT_FOUND");
-  assert.match(missing.content[0].text, /^FAIL: PACK_ENTRY_NOT_FOUND/m);
+  assert.equal(missing.details.ok, true);
+  assert.match(missing.content[0].text, /^WARN: PACK_ENTRY_NOT_FOUND/);
   assert.match(missing.content[0].text, /NEXT: Search for the resource name/);
-  writeFileSync(path, pack([["broken.gdc", "invalid script"], ["demo.gd", "extends Node"]]));
+  const search = (query, offset = 0) => execute({ action: "search", query, offset });
+  const empty = await search("unmatched");
+  assert.equal(empty.details.total, 0);
+  assert.match(empty.content[0].text, /^PASS:/);
+  const first = await search("icons/example");
+  assert.equal(first.details.nextOffset, 45);
+  assert.match(first.content[0].text, /^PASS:/);
+  const last = await search("icons/example", first.details.nextOffset);
+  assert.equal(last.details.nextOffset, null);
+  assert.match(last.content[0].text, /^PASS:/);
+  writeFileSync(path, pack([
+    ["broken.gdc", "invalid script"],
+    ["demo.gd", "extends Node"],
+    ["bad.tres.remap", "invalid"],
+    ["stale.tres.remap", 'path="res://missing.res"'],
+    ["fourth.gdc", "invalid"],
+    ["after/demo.gd", "extends Node"],
+  ]));
   const partial = await execute({ action: "search", query: "demo.gd" });
   assert.equal(partial.content[0].text.split("\n")[0], "PARTIAL: " + basename(path));
   assert.equal(partial.details.partial, true);
   assert.equal(partial.details.provenance.steamBuild, "321");
-  assert.match(partial.content[0].text, /NEXT: Inspect a narrower resource or script/);
+  assert.equal(partial.details.total, 2);
+  assert.match(partial.content[0].text, /res:\/\/demo.gd.*after\/demo.gd.*NOTE: Could not read 4 entries[.].*broken.gdc.*bad.tres.remap.*stale.tres.remap/s);
+  assert.doesNotMatch(partial.content[0].text, /fourth.gdc/);
+  assert.match(partial.content[0].text, /NEXT: Check the listed entries/);
+  const incomplete = await search("unmatched");
+  assert.equal(incomplete.details.total, 0);
+  assert.match(incomplete.content[0].text, /^PARTIAL:/);
   writeFileSync(path, pack([["stale.tres.remap", '[remap]\npath="res://.godot/missing.res"']]));
   const failed = await read("res://stale.tres");
   assert.equal(failed.details.reason, "PACK_READ");
+  assert.match(failed.content[0].text, /^FAIL: .*\nNEXT:/);
+  writeFileSync(path, pack([["demo.gdc", script()]]));
+  assert.match((await search("demo")).content[0].text, /^PASS:/);
+  writeFileSync(join(root, "tools/inspect-game/query.mjs"), 'throw new Error("fixture failure");');
+  await assert.rejects(search("demo"), /^Error: PACK_READER_ERROR: fixture failure$/);
 });
 
 test("reject unknown tokenizer versions and truncated exported resources", () => {

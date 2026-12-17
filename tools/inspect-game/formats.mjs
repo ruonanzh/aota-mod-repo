@@ -2,6 +2,8 @@
 // Format definitions: gdscript_tokenizer_buffer.cpp and core/io/resource_format_binary.cpp.
 import { zstdDecompressSync } from "node:zlib";
 
+export class PackError extends Error {}
+
 export class Reader {
   constructor(buffer) {
     this.buffer = buffer;
@@ -9,7 +11,7 @@ export class Reader {
   }
   bytes(n) {
     if (!Number.isSafeInteger(n) || n < 0 || n > this.buffer.length - this.pos)
-      throw Error("Truncated game data.");
+      throw new PackError("Truncated game data.");
     const value = this.buffer.subarray(this.pos, this.pos + n);
     this.pos += n;
     return value;
@@ -19,7 +21,7 @@ export class Reader {
   }
   u64() {
     const value = Number(this.bytes(8).readBigUInt64LE());
-    if (!Number.isSafeInteger(value)) throw Error("Invalid game data offset.");
+    if (!Number.isSafeInteger(value)) throw new PackError("Invalid game data offset.");
     return value;
   }
   string(length = this.u32()) {
@@ -27,7 +29,7 @@ export class Reader {
   }
   list(length, read) {
     if (length > 100000 || length > this.buffer.length - this.pos)
-      throw Error("Unsupported collection size.");
+      throw new PackError("Unsupported collection size.");
     return Array.from({ length }, read);
   }
 }
@@ -83,23 +85,31 @@ function scriptConstant(r) {
       );
     }
     default:
-      throw Error("Unsupported GDScript constant type " + type);
+      throw new PackError("Unsupported GDScript constant type " + type);
   }
 }
 
 export function scriptLines(bytes) {
   const header = new Reader(bytes);
   if (header.string(4) !== "GDSC" || header.u32() !== 101)
-    throw Error("Unsupported GDScript tokenizer version.");
+    throw new PackError("Unsupported GDScript tokenizer version.");
   const size = header.u32();
   if (size > 16 * 1024 * 1024)
-    throw Error("Script exceeds the inspection limit.");
+    throw new PackError("Script exceeds the inspection limit.");
   const payload = bytes.subarray(12);
-  const r = new Reader(
-    size ? zstdDecompressSync(payload, { maxOutputLength: size }) : payload,
-  );
+  let decoded = payload;
+  if (size) {
+    try {
+      decoded = zstdDecompressSync(payload, { maxOutputLength: size });
+    } catch (error) {
+      if (error.code?.startsWith("ZSTD_error_") || error.code === "ERR_BUFFER_TOO_LARGE")
+        throw new PackError(error.message);
+      throw error;
+    }
+  }
+  const r = new Reader(decoded);
   if (size && r.buffer.length !== size)
-    throw Error("Incomplete GDScript payload.");
+    throw new PackError("Incomplete GDScript payload.");
   const idCount = r.u32(),
     constCount = r.u32(),
     breaks = r.u32(),
@@ -126,7 +136,7 @@ export function scriptLines(bytes) {
         : type === 3
           ? constants[index]
           : symbols[type];
-    if (value === undefined) throw Error("Unknown script token.");
+    if (value === undefined) throw new PackError("Unknown script token.");
     if (line?.number !== number) {
       line = {
         number,
@@ -147,16 +157,16 @@ export function scriptLines(bytes) {
     previous = value;
   }
   if (r.pos !== r.buffer.length)
-    throw Error("Unexpected script data after token stream.");
+    throw new PackError("Unexpected script data after token stream.");
   return lines;
 }
 
 export function resourceFields(bytes) {
   const r = new Reader(bytes);
   if (r.string(4) !== "RSRC" || r.u32() !== 0)
-    throw Error("Unsupported binary resource header.");
+    throw new PackError("Unsupported binary resource header.");
   r.bytes(12);
-  if (r.u32() !== 6) throw Error("Unsupported binary resource version.");
+  if (r.u32() !== 6) throw new PackError("Unsupported binary resource version.");
   const baseType = r.string();
   r.bytes(8);
   const flags = r.u32();
@@ -178,11 +188,11 @@ export function resourceFields(bytes) {
     const index = r.u32();
     if (index >>> 31) return r.string(index & 0x7fffffff);
     if (index >= strings.length)
-      throw Error("Invalid resource property reference.");
+      throw new PackError("Invalid resource property reference.");
     return strings[index];
   };
   function variant(depth = 0) {
-    if (depth > 32) throw Error("Nested resource exceeds reader depth.");
+    if (depth > 32) throw new PackError("Nested resource exceeds reader depth.");
     const type = r.u32();
     switch (type) {
       case 1:
@@ -213,10 +223,10 @@ export function resourceFields(bytes) {
         if (kind === 2 || kind === 3) {
           const index = r.u32(),
             path = kind === 2 ? internals[index]?.name : externals[index];
-          if (path === undefined) throw Error("Invalid resource link.");
+          if (path === undefined) throw new PackError("Invalid resource link.");
           return path;
         }
-        throw Error("Unsupported object reference " + kind);
+        throw new PackError("Unsupported object reference " + kind);
       }
       case 26:
         return r.list(r.u32() & 0x7fffffff, () => [
@@ -271,7 +281,7 @@ export function resourceFields(bytes) {
           r.bytes(length + (type === 31 ? (4 - (length % 4)) % 4 : 0));
           return "<packed array: " + count + " entries>";
         }
-        throw Error("Unsupported resource property type " + type);
+        throw new PackError("Unsupported resource property type " + type);
       }
     }
   }
@@ -289,6 +299,7 @@ export function resourceFields(bytes) {
         lines.push(key + " = " + JSON.stringify(value));
       }
     } catch (error) {
+      if (!(error instanceof PackError)) throw error;
       partial = true;
       lines.push("[remaining properties unread: " + error.message + "]");
     }

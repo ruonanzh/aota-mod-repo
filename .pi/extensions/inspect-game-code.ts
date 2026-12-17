@@ -9,10 +9,13 @@ import {
   readState,
 } from "../lib/game-paths";
 
+class PackError extends Error {}
+
 interface QueryResult {
   partial: boolean;
   total: number;
   note?: string;
+  unread?: { count: number; errors: string[] };
   page: string[];
   next: number | null;
   source: string;
@@ -34,7 +37,9 @@ function runQuery(path: string, workerData: object, signal?: AbortSignal) {
         if (message.result) resolve(message.result);
         else
           reject(
-            Object.assign(new Error(message.error || "The pack reader returned no result."), { code: message.code }),
+            message.error
+              ? Object.assign(new PackError(message.error), { code: message.code })
+              : new Error("The pack reader returned no result."),
           );
       },
     );
@@ -121,20 +126,22 @@ export default function (pi: ExtensionAPI) {
         );
       } catch (error) {
         if (signal?.aborted) throw error;
-        const missingEntry = error instanceof Error && "code" in error && error.code === "PACK_ENTRY_NOT_FOUND";
+        if (!(error instanceof PackError))
+          throw new Error("PACK_READER_ERROR: " + (error instanceof Error ? error.message : String(error)));
+        const missingEntry = "code" in error && error.code === "PACK_ENTRY_NOT_FOUND";
         return {
           content: [
             {
               type: "text",
               text:
-                (missingEntry ? "FAIL: PACK_ENTRY_NOT_FOUND\n" : "FAIL: ") +
-                (error as Error).message +
+                (missingEntry ? "WARN: PACK_ENTRY_NOT_FOUND\n" : "FAIL: ") +
+                error.message +
                 (missingEntry
                   ? "\nNEXT: Search for the resource name. Use the returned path for read."
                   : "\nNEXT: Check the recorded installation and the supported pack or entry format."),
             },
           ],
-          details: { ok: false, reason: missingEntry ? "PACK_ENTRY_NOT_FOUND" : "PACK_READ" },
+          details: { ok: missingEntry, reason: missingEntry ? "PACK_ENTRY_NOT_FOUND" : "PACK_READ" },
         };
       }
       const output = [
@@ -145,7 +152,13 @@ export default function (pi: ExtensionAPI) {
       if (!result.page.length) output.push("No matching results on this page.");
       if (result.next !== null)
         output.push("More results: offset=" + result.next);
-      if (result.partial)
+      if (result.unread)
+        output.push(
+          "NOTE: Could not read " + result.unread.count + " entries.",
+          ...result.unread.errors,
+          "NEXT: Check the listed entries. Search results may be incomplete.",
+        );
+      else if (result.partial)
         output.push(
           "NEXT: Inspect a narrower resource or script. Some records could not be decoded.",
         );

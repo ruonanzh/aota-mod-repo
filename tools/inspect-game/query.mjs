@@ -10,7 +10,12 @@ import {
 import { join, basename, dirname } from "node:path";
 import { createHash } from "node:crypto";
 import { parentPort, workerData } from "node:worker_threads";
-import { Reader, resourceFields, scriptLines } from "./formats.mjs";
+import { PackError, Reader, resourceFields, scriptLines } from "./formats.mjs";
+
+function isPackError(error) {
+  return error instanceof PackError ||
+    ["ENOENT", "EACCES", "EPERM", "EISDIR", "EIO", "ENOTDIR"].includes(error?.code);
+}
 
 const MB = 1024 * 1024;
 function range(fd, offset, length) {
@@ -20,12 +25,12 @@ function range(fd, offset, length) {
     length < 0 ||
     length > 32 * MB
   )
-    throw Error("Pack section exceeds the inspection limit.");
+    throw new PackError("Pack section exceeds the inspection limit.");
   const buf = Buffer.alloc(length);
   let done = 0;
   while (done < length) {
     const n = readSync(fd, buf, done, length - done, offset + done);
-    if (!n) throw Error("Truncated game pack.");
+    if (!n) throw new PackError("Truncated game pack.");
     done += n;
   }
   return buf;
@@ -39,15 +44,15 @@ function indexPack(fd) {
     const footer = new Reader(range(fd, size - 12, 12));
     const length = footer.u64();
     if (footer.string(4) !== "GDPC")
-      throw Error("No external or embedded Godot game pack found.");
+      throw new PackError("No external or embedded Godot game pack found.");
     end -= 12;
     start = end - length;
   }
   const h = new Reader(range(fd, start, 40));
   if (h.string(4) !== "GDPC" || ![3, 4].includes(h.u32()))
-    throw Error("Unsupported game pack format.");
+    throw new PackError("Unsupported game pack format.");
   const engine = [h.u32(), h.u32(), h.u32()].join(".");
-  if (h.u32() & ~2) throw Error("Unsupported game pack flags.");
+  if (h.u32() & ~2) throw new PackError("Unsupported game pack flags.");
   const base = start + h.u64(),
     directory = start + h.u64();
   const index = range(fd, directory, end - directory);
@@ -64,13 +69,13 @@ function indexPack(fd) {
       length = r.u64();
     r.bytes(16);
     const flags = r.u32();
-    if (offset + length > end) throw Error("Pack entry exceeds file bounds.");
+    if (offset + length > end) throw new PackError("Pack entry exceeds file bounds.");
     files.set(path, { offset, length, flags });
   }
   function read(path) {
     const entry = files.get(path);
-    if (!entry) throw Error("Pack has no entry: res://" + path);
-    if (entry.flags) throw Error("Unsupported entry flags for " + path);
+    if (!entry) throw new PackError("Pack has no entry: res://" + path);
+    if (entry.flags) throw new PackError("Unsupported entry flags for " + path);
     return range(fd, entry.offset, entry.length);
   }
   function resolve(path) {
@@ -78,7 +83,7 @@ function indexPack(fd) {
     const match = /^path="res:\/\/(.+)"$/m.exec(
       read(path + ".remap").toString(),
     );
-    if (!match) throw Error("Unrecognized remap: " + path);
+    if (!match) throw new PackError("Unrecognized remap: " + path);
     return match[1];
   }
   return { files, read, resolve, engine, signature };
@@ -113,7 +118,8 @@ function translations(source, query) {
 function search(pack, query) {
   const exactPaths = new Set();
   const paths = new Set();
-  const values = [], code = [], unread = [];
+  const values = [], code = [], errors = [];
+  let failed = 0;
   const needle = query.toLowerCase();
   const pathNeedle = needle.replace(/^res:\/\//, "").replace(/\.gdc$/, ".gd");
   for (const name of pack.files.keys()) {
@@ -125,12 +131,12 @@ function search(pack, query) {
       exactPaths.add("res://" + searchablePath);
     else if (pathNeedle && lowerPath.includes(pathNeedle))
       paths.add("res://" + searchablePath);
-    if (name.endsWith(".tres.remap")) {
-      const bytes = pack.read(pack.resolve(logical));
-      if (bytes.toString("utf8").toLowerCase().includes(needle))
-        values.push("res://" + logical + " [serialized text or reference]");
-    } else if (name.endsWith(".gdc")) {
-      try {
+    try {
+      if (name.endsWith(".tres.remap")) {
+        const bytes = pack.read(pack.resolve(logical));
+        if (bytes.toString("utf8").toLowerCase().includes(needle))
+          values.push("res://" + logical + " [serialized text or reference]");
+      } else if (name.endsWith(".gdc")) {
         const hits = scriptLines(pack.read(name)).filter((line) =>
           line.text.toLowerCase().includes(needle),
         );
@@ -146,17 +152,17 @@ function search(pack, query) {
               hits.length +
               " matching lines)",
           );
-      } catch (e) {
-        unread.push(name + ": " + e.message);
       }
+    } catch (error) {
+      if (!isPackError(error)) throw error;
+      failed++;
+      if (errors.length < 3) errors.push((name + ": " + error.message).slice(0, 500));
     }
   }
   return {
     lines: [...exactPaths, ...paths, ...code, ...values],
-    partial: unread.length > 0,
-    note: unread.length
-      ? "Unread scripts: " + unread.slice(0, 3).join(", ")
-      : "",
+    partial: failed > 0,
+    unread: failed ? { count: failed, errors } : undefined,
   };
 }
 
@@ -175,10 +181,10 @@ function inspect(pack, q) {
     if (path.endsWith(".gd") && pack.files.has(path + "c"))
       entry = path + "c";
     else
-      throw Object.assign(Error("Pack has no entry: res://" + path), { code: "PACK_ENTRY_NOT_FOUND" });
+      throw Object.assign(new PackError("Pack has no entry: res://" + path), { code: "PACK_ENTRY_NOT_FOUND" });
   }
   if (!/\.(gd[c]?|tres|tscn|res|scn)$/.test(entry))
-    throw Error("Choose a GDScript, resource or scene path.");
+    throw new PackError("Choose a GDScript, resource or scene path.");
   const bytes = pack.read(entry);
   const note = "Source: res://" + path + " (pack entry " + entry + ")";
   if (entry.endsWith(".gdc")) {
@@ -247,6 +253,7 @@ export function queryGame(gameDir, platform, q) {
       partial: !!result.partial,
       total: result.lines.length,
       note: result.note,
+      unread: result.unread,
       page,
       next:
         offset + page.length < result.lines.length
@@ -270,6 +277,7 @@ if (parentPort && workerData?.gameDir) {
       ),
     });
   } catch (error) {
-    parentPort.postMessage({ error: error.message, code: error.code });
+    if (!isPackError(error)) throw error;
+    parentPort.postMessage({ error: error.message, code: error.code ?? "PACK_READ" });
   }
 }
