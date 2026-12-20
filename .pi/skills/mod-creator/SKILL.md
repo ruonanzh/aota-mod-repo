@@ -68,7 +68,8 @@ For a pool question, check the job resource instead. For example, Bastion's `spe
 6. Adapt the setup and game actions to the current mod. Replace the example's resources and assertions.
 7. Identify the minimum game state needed to exercise the player's action.
 8. Look up only the missing interfaces and their required inputs.
-9. Once you know how to call an interface, use it. Inspect its implementation only if its behavior remains unclear.
+9. Use existing game functions to perform game actions and obtain valid game state.
+10. Reuse a working interface before implementing equivalent logic. Inspect its implementation only when necessary to resolve unexpected behavior.
 
 | Test | Reference function |
 |---|---|
@@ -78,21 +79,21 @@ For a pool question, check the job resource instead. For example, Bastion's `spe
 | Movement, displacement and damage | `check_combat()` |
 | Scroll targeting, casting, consumption and modifier effects | `check_combat()` |
 
-10. Write the probe under `.preview/` in the mod directory. Exercise the game action the player would use.
-11. Follow the runner's [probe output rules](../../../tools/headless-test/README.md#probe-output).
-12. Run the probe as soon as it can check the expected behavior.
-13. Run the command from the workspace root. By default, the game copy loads only the mod specified by `--mod-dir`.
-14. For dependencies or compatibility tests, pass `--with-mod <mod_id>` once for each additional installed mod.
+11. Write the probe under `.preview/` in the mod directory. Exercise the game action the player would use.
+12. Follow the runner's [probe output rules](../../../tools/headless-test/README.md#probe-output).
+13. Run the probe as soon as it can check the expected behavior.
+14. Run the command from the workspace root. By default, the game copy loads only the mod specified by `--mod-dir`.
+15. For dependencies or compatibility tests, pass `--with-mod <mod_id>` once for each additional installed mod.
 
 ```sh
 node tools/headless-test/run.mjs --mod-dir your_mods/my_mod --probe your_mods/my_mod/.preview/check.gd
 ```
 
-15. For persisted content, use `--cold-probe` to check the same run and its restored effect in a fresh process.
-16. If startup order matters, repeat with `--cold-runs` and compare the event order.
-17. If the probe fails, read the log. Identify the failed assumption before investigating additional game code.
-18. Check [documented discrepancies](../../../docs/traps.md) when the symptom matches. Correct the cause and rerun the probe.
-19. Report observed values and log paths. Identify pending checks, including headless gameplay on unsupported platforms and visible input or layout.
+16. For persisted content, use `--cold-probe` to check the same run and its restored effect in a fresh process.
+17. If startup order matters, repeat with `--cold-runs` and compare the event order.
+18. If the probe fails, read the log. Identify the failed assumption before investigating additional game code.
+19. Check [documented discrepancies](../../../docs/traps.md) when the symptom matches. Correct the cause and rerun the probe.
+20. Report observed values and log paths. Identify pending checks, including headless gameplay on unsupported platforms and visible input or layout.
 
 ## Install when requested
 
