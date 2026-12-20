@@ -46,6 +46,99 @@ const freshProfile = new Set([
   "ERROR: Failed to load a player profile. Resetting.",
 ]);
 
+const parseErrorPrefix = "SCRIPT ERROR: Parse Error: ";
+const reasonLimit = 500;
+
+function checkParseErrors(streams, { roots = [], logs = [] }) {
+  const errors = new Map();
+  const files = new Set();
+  const sources = new Set();
+  let incomplete = false;
+  for (const [source, lines] of streams.entries()) {
+    for (const [i, line] of lines.entries()) {
+      if (!line.startsWith(parseErrorPrefix)) continue;
+      const reason = line.slice(parseErrorPrefix.length);
+      if (!reason) continue;
+      sources.add(source);
+      const location = /^\s*at: GDScript::reload \((.+\.gd):(\d+)\)\s*$/.exec(
+        lines[i + 1] ?? "",
+      );
+      const file = location?.[1].replaceAll("\\", "/");
+      const number = location?.[2];
+      if (file) files.add(file);
+      else incomplete = true;
+      errors.set(JSON.stringify([file, number, reason]), {
+        file,
+        number,
+        reason,
+      });
+    }
+  }
+  const count = errors.size;
+  if (!count) return;
+
+  const prefixes = roots.map((root) => root.replaceAll("\\", "/") + "/");
+  const names = new Map();
+  for (const file of files) {
+    const prefix = prefixes.find((root) => file.startsWith(root));
+    const name =
+      files.size === 1 && !file.startsWith("res://")
+        ? file.split("/").at(-1)
+        : prefix
+          ? file.slice(prefix.length)
+          : file;
+    names.set(file, name);
+  }
+  // Distinct source and staged paths can have the same relative name.
+  if (new Set(names.values()).size !== files.size) names.clear();
+
+  const fileCount = incomplete
+    ? ""
+    : " in " + files.size + (files.size === 1 ? " file" : " files");
+  const title =
+    "GDScript parsing failed with " +
+    count +
+    (count === 1 ? " error" : " errors") +
+    fileCount +
+    ".";
+  const rows = [];
+  for (const { file, number, reason } of errors.values()) {
+    if (rows.length === 30) break;
+    const label = file
+      ? (names.get(file) ?? file) + ":" + number
+      : "Unknown location";
+    // Each Unicode code point occupies at most two UTF-16 code units.
+    const chars = Array.from(reason.slice(0, 2 * (reasonLimit + 1)));
+    const message =
+      chars.length > reasonLimit
+        ? chars.slice(0, reasonLimit).join("") + " [message clipped]"
+        : reason;
+    rows.push(label + ": " + message);
+  }
+  const next =
+    "NEXT: Fix the reported script errors and rerun the headless test.";
+  const paths = [...sources].map((index) => logs[index]).filter(Boolean);
+  for (;;) {
+    const summary = [title, "", ...rows, ""];
+    if (rows.length < count) {
+      summary.push(
+        "NOTE: Showing " +
+          rows.length +
+          " of " +
+          count +
+          " errors. See the full log for the remaining errors.",
+        ...paths.map((path) => "Log: " + path),
+      );
+    }
+    summary.push(next);
+    const result = summary.join("\n");
+    if (Buffer.byteLength("FAIL: " + result + "\n") <= 16 * 1024)
+      throw Error(result);
+    if (rows.length) rows.pop();
+    else paths.pop();
+  }
+}
+
 function checkDiagnostics(lines, phase) {
   const failure = lines.find((line) =>
     /^(CHECK FAIL|SCRIPT ERROR:|NATIVE_FAIL)/.test(line),
@@ -83,15 +176,15 @@ export function checkResult(
   savedId,
   platform = "mac",
   secondaryText = "",
+  context = {},
 ) {
   if (outcome.error) throw outcome.error;
-  const lines = text.replace(/\x1b\[[0-9;]*m/g, "").split(/\r?\n/);
-  checkDiagnostics(lines, phase);
-  if (secondaryText)
-    checkDiagnostics(
-      secondaryText.replace(/\x1b\[[0-9;]*m/g, "").split(/\r?\n/),
-      phase,
-    );
+  const streams = [text, secondaryText].map((value) =>
+    value.replace(/\x1b\[[0-9;]*m/g, "").split(/\r?\n/),
+  );
+  checkParseErrors(streams, context);
+  for (const stream of streams) checkDiagnostics(stream, phase);
+  const [lines] = streams;
   if (outcome.signal || outcome.status !== 0)
     throw Error("Game exited with " + (outcome.signal || outcome.status));
   for (const marker of [
@@ -269,6 +362,7 @@ function run() {
       console.log("Log: " + canonical);
       const text = readFileSync(canonical, "utf8");
       const secondaryText = canonical !== log ? readFileSync(log, "utf8") : "";
+      if (secondaryText.includes(parseErrorPrefix)) console.log("Log: " + log);
       for (const line of text
         .split(/\r?\n/)
         .filter((line) => /^(OBS |CHECK (RUN|PASS|FAIL))/.test(line)))
@@ -281,6 +375,7 @@ function run() {
         savedId,
         platform,
         secondaryText,
+        { roots: [mod, join(mods, id)], logs: [canonical, log] },
       );
       if (!existsSync(snapshot)) throw Error("Missing GDPatch startup log.");
       const count = /Mods loaded! count=(\d+)/.exec(

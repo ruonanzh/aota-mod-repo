@@ -346,3 +346,127 @@ test("Windows checks engine markers and diagnostics from both output streams", (
   assert.throws(() => verify("ERROR: Missing resource"), /Missing resource/);
   assert.throws(() => verify(teardown + "\nCHECK PASS"), /leaked at exit/);
 });
+
+const next =
+  "NEXT: Fix the reported script errors and rerun the headless test.";
+function parseError(reason, location) {
+  return (
+    "SCRIPT ERROR: Parse Error: " +
+    reason +
+    (location ? "\r\n          at: GDScript::reload (" + location + ")" : "")
+  );
+}
+
+function failure(text, secondary = "", outcome = ok) {
+  let message;
+  assert.throws(
+    () =>
+      checkResult(
+        text,
+        outcome,
+        "initial",
+        false,
+        undefined,
+        "windows",
+        secondary,
+        {
+          roots: ["C:/My Mod", "C:/game/mods/demo"],
+          logs: ["engine.log", "console.log"],
+        },
+      ),
+    (error) => {
+      message = error.message;
+      return true;
+    },
+  );
+  return message;
+}
+
+test("parse errors precede probe failures and merge both streams in order", () => {
+  const first = parseError("Expected ':'", "C:\\My Mod\\check.gd:58");
+  const main = "CHECK FAIL probe did not load\n\x1b[31m" + first + "\x1b[0m";
+  const second = parseError("Unknown variable", "C:/My Mod/check.gd:58");
+  assert.equal(
+    failure(main, [first, second, second].join("\n")),
+    "GDScript parsing failed with 2 errors in 1 file.\n\ncheck.gd:58: Expected ':'\ncheck.gd:58: Unknown variable\n\n" +
+      next,
+  );
+  assert.equal(
+    failure("CHECK FAIL probe did not load", first),
+    "GDScript parsing failed with 1 error in 1 file.\n\ncheck.gd:58: Expected ':'\n\n" +
+      next,
+  );
+  assert.equal(failure(main, "", { error: Error("ETIMEDOUT") }), "ETIMEDOUT");
+  assert.equal(
+    failure("SCRIPT ERROR: Invalid call"),
+    "SCRIPT ERROR: Invalid call",
+  );
+});
+
+test("parse errors distinguish same basenames and retain resource paths", () => {
+  const paths = ["C:/My Mod/a/x.gd", "C:/game/mods/demo/b/x.gd", "res://x.gd"];
+  assert.equal(
+    failure(paths.map((p) => parseError("Bad token", p + ":7")).join("\n")),
+    "GDScript parsing failed with 3 errors in 3 files.\n\na/x.gd:7: Bad token\nb/x.gd:7: Bad token\nres://x.gd:7: Bad token\n\n" +
+      next,
+  );
+  assert.equal(
+    failure(parseError("oops") + "\n" + parseError("bad", "res://a.gd:4")),
+    "GDScript parsing failed with 2 errors.\n\nUnknown location: oops\nres://a.gd:4: bad\n\n" +
+      next,
+  );
+});
+
+test("parse summaries bound distinct rows and preserve log references", () => {
+  const rows = Array.from({ length: 46 }, (_, i) =>
+    parseError("bad", "/x.gd:" + i),
+  );
+  const result = failure(rows.slice(0, 30).join("\n"), rows.join("\n"));
+  assert.equal(result.split("x.gd:").length - 1, 30);
+  assert.ok(
+    result.endsWith(
+      "NOTE: Showing 30 of 46 errors. See the full log for the remaining errors.\nLog: engine.log\nLog: console.log\n" +
+        next,
+    ),
+  );
+  assert.doesNotMatch(failure(rows.slice(0, 30).join("\n")), /NOTE:/);
+});
+
+test("parse summaries clip by Unicode character and budget UTF-8 including the CLI prefix", () => {
+  const long = "😀".repeat(500);
+  const result = failure(
+    Array.from({ length: 20 }, (_, i) =>
+      parseError(long + "x", "/x.gd:" + i),
+    ).join("\n"),
+  );
+  assert.ok(result.includes(long + " [message clipped]"));
+  assert.ok(Buffer.byteLength("FAIL: " + result + "\n") <= 16384);
+  assert.match(result, /NOTE: Showing [1-9] of 20 errors/);
+  assert.ok(result.endsWith("Log: engine.log\n" + next));
+});
+
+test("nine errors in a single probe show every reason with its original line", () => {
+  const numbers = [58, 60, 61, 62, 67, 69, 70, 80, 81];
+  const errors = numbers.map((n) =>
+    parseError("Missing token " + n, "/tmp/test/check.gd:" + n),
+  );
+  const rows = numbers.map((n) => "check.gd:" + n + ": Missing token " + n);
+  assert.equal(
+    failure(errors.join("\n")),
+    [
+      "GDScript parsing failed with 9 errors in 1 file.",
+      "",
+      ...rows,
+      "",
+      next,
+    ].join("\n"),
+  );
+});
+
+test("matching relative names keep both absolute paths", () => {
+  const files = ["C:/My Mod/x.gd", "C:/game/mods/demo/x.gd"];
+  const result = failure(
+    files.map((file) => parseError("bad", file + ":7")).join("\n"),
+  );
+  for (const file of files) assert.ok(result.includes(file + ":7: bad"));
+});
