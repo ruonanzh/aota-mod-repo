@@ -35,7 +35,7 @@ An installer session without a writable bound mod directory summarizes in text i
 
 ## Page rules
 
-1. **One file.** Embed styles and images. The page must work without network access.
+1. **Local page assets.** Embed styles in the HTML. Place the HTML and its PNG files together in the mod's `.preview/` directory. Use the exact file name in `img src`, including the extension and letter case. The page must work without network access.
 2. **One language.** Use the player's language for generated page content.
 3. **Game results.** Describe gameplay, not edited files or tool calls.
 4. **Real controls.** Use named checkboxes, radio buttons, selects, inputs, and textareas for choices.
@@ -47,10 +47,10 @@ An installer session without a writable bound mod directory summarizes in text i
 
 Show unresolved design choices before implementation. Include the existing champion or base job, role, HP, and the proposed gameplay changes when relevant.
 
-When the player supplies champion art, include it as an inline preview:
+When the player supplies champion art, put its preview PNG next to the HTML in `.preview/`. Use its file name in the image source.
 
 ```html
-<img src="data:image/png;base64,..." alt="Proposed champion art">
+<img src="champion-preview.png" alt="Proposed champion art">
 ```
 
 If there is no artwork, show the design values in text. Collect replacement images through chat.

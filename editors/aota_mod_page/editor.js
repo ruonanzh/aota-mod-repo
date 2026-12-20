@@ -8,6 +8,12 @@
 const FEEDBACK_ID = "pi-page-feedback";
 const SCRIPT_RE = new RegExp(`<script[^>]*id="${FEEDBACK_ID}"[^>]*>[\\s\\S]*?</script>\\s*`, "i");
 const BLOCK_RE = new RegExp(`<script[^>]*id="${FEEDBACK_ID}"[^>]*>([\\s\\S]*?)</script>`, "i");
+const SIBLING_PNG = /^[^/\\:\x00-\x1f?#]+\.png$/i;
+const IMAGE_ERROR_TEXT = {
+  "zh-CN": (name) => `无法加载图片「${name}」。`,
+  "zh-TW": (name) => `無法載入圖片「${name}」。`,
+  "en-US": (name) => `Could not load image “${name}”.`,
+};
 
 const state = document.getElementById("state");
 const count = document.getElementById("count");
@@ -28,7 +34,8 @@ let writable = false;
 let comments = [];
 let baseline = {};
 let pending = null;
-let pendingReload = null;
+let pendingPageRead = null;
+let imageErrorText = IMAGE_ERROR_TEXT["zh-CN"];
 let savedSinceLoad = false;
 let selectedId = null;
 let lastRange = null;
@@ -60,9 +67,10 @@ function say(text) {
 }
 
 /** Reload from disk. Discard unsent comments by convention. */
-function reloadFromDisk(reason) {
-  pendingReload = reason;
-  post({ type: "editor:readFile", requestId: `r${++seq}` });
+function reloadFromDisk(reason = null) {
+  const requestId = `r${++seq}`;
+  pendingPageRead = { requestId, reason };
+  post({ type: "editor:readFile", requestId });
 }
 
 reloadButton.addEventListener("click", () => reloadFromDisk("manual"));
@@ -96,6 +104,28 @@ function withBlock(content, nextComments, controls) {
 
 /* ---------- Render the page ---------- */
 
+async function loadPreviewImage(image, reads) {
+  const src = image.getAttribute("src").trim();
+  if (!src || /^data:/i.test(src)) return;
+  image.removeAttribute("src");
+
+  const name = src.replace(/^\.\//, "");
+  const showError = () => {
+    const message = document.createElement("span");
+    message.setAttribute("role", "status");
+    message.textContent = imageErrorText(name);
+    image.replaceWith(message);
+  };
+  if (!SIBLING_PNG.test(name)) return showError();
+
+  if (!reads.has(name)) reads.set(name, request("editor:readFile", { path: name }));
+  const result = await reads.get(name);
+  if (!image.isConnected) return;
+  if (result.encoding !== "base64" || result.mime !== "image/png" || !result.data) return showError();
+  image.addEventListener("error", showError, { once: true });
+  image.src = `data:image/png;base64,${result.data}`;
+}
+
 function renderPage(content) {
   const doc = new DOMParser().parseFromString(content, "text/html");
   doc.querySelector(`#${FEEDBACK_ID}`)?.remove();
@@ -103,7 +133,9 @@ function renderPage(content) {
 
   page.replaceChildren();
   doc.head.querySelectorAll("style").forEach((element) => page.append(element.cloneNode(true)));
-  Array.from(doc.body.childNodes).forEach((node) => page.append(node.cloneNode(true)));
+  const reads = new Map();
+  for (const image of doc.body.querySelectorAll("img[src]")) void loadPreviewImage(image, reads);
+  page.append(...doc.body.childNodes);
 }
 
 /* ---------- Form controls ---------- */
@@ -460,6 +492,9 @@ saveButton.addEventListener("click", async () => {
 /** Apply the host theme and font stack. */
 function setTheme(data) {
   if (data.theme) document.body.dataset.theme = data.theme;
+  if (typeof data.language === "string" && Object.hasOwn(IMAGE_ERROR_TEXT, data.language)) {
+    imageErrorText = IMAGE_ERROR_TEXT[data.language];
+  }
   if (typeof data.fontFamily === "string" && data.fontFamily) {
     document.documentElement.style.setProperty("--app-font", data.fontFamily);
   }
@@ -472,16 +507,24 @@ window.addEventListener("message", (event) => {
     pagePath = typeof data.file?.path === "string" ? data.file.path : "";
     setTheme(data);
     if (!writable) saveButton.title = "这个文件在 mod 之外，不能写入。";
-    post({ type: "editor:readFile", requestId: `r${++seq}` });
+    reloadFromDisk();
     return;
   }
   if (data.type === "editor:theme") {
     setTheme(data);
     return;
   }
-  if (data.type === "editor:fileContent") {
-    const reload = pendingReload;
-    pendingReload = null;
+  if (data.type === "editor:fileContent" || data.type === "editor:error") {
+    if (!pendingPageRead || data.requestId !== pendingPageRead.requestId) {
+      settle(data.requestId, data);
+      return;
+    }
+    const reload = pendingPageRead.reason;
+    pendingPageRead = null;
+    if (data.type === "editor:error") {
+      say(`无法载入页面（${data.code ?? "READ_FAILED"}）。`);
+      return;
+    }
     const incoming = data.revision ?? null;
     // Ignore an unchanged notification caused by our own save.
     if (reload === "changed" && incoming !== null && incoming === revision) return;
@@ -508,7 +551,7 @@ window.addEventListener("message", (event) => {
     reloadFromDisk("changed");
     return;
   }
-  if (data.type === "editor:saved" || data.type === "editor:sent" || data.type === "editor:error") {
+  if (data.type === "editor:saved" || data.type === "editor:sent") {
     settle(data.requestId, data);
   }
 });
