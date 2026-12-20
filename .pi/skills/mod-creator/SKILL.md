@@ -20,7 +20,9 @@ Use existing game art to implement and test gameplay by default. Create new art 
 1. Use the recorded installation. If its path is missing, follow `setup-workspace`.
 2. For a localized or ambiguous term, use `inspect_game_code` to find its English `msgid` and catalog context. For a mod-created name, read its reference or bound source.
 3. Read a known resource path directly. Otherwise, search its English name. For a missing field, follow the resource's script and base class.
-4. If ownership or behavior remains unclear, search the relevant field or function and read its caller. Record the pack fingerprint and relevant paths.
+4. Use search with path and query to find code in a known script. Omit path to search the entire game pack. Use context to inspect surrounding lines.
+5. Use read with path, offset and limit to inspect a range of script lines. Use the source line number as offset. For resources and scenes, use read with query to filter fields.
+6. If ownership or behavior remains unclear, inspect the caller and the relevant conditions. Record the pack fingerprint and relevant paths.
 
 For example, which champion receives Guard’s effect when the player casts the Scroll? Use the calls below with `inspect_game_code`.
 
@@ -29,8 +31,11 @@ For example, which champion receives Guard’s effect when the player casts the 
 | What English name matches the displayed Chinese text? | `{"action":"translate","locale":"zh","query":"守护"}` |
 | Where does the game define Guard? | `{"action":"search","query":"guard"}` |
 | Which script implements the Scroll? | `{"action":"read","path":"res://content/champions/bastion/spells/guard/guard.tres"}` |
-| How does Guard choose eligible champions? | `{"action":"read","path":"res://content/champions/bastion/spells/guard/Spell_Guard.gd","query":"func _set_spell_impacts"}` |
-| How many eligible champions receive the effect? | `{"action":"read","path":"res://content/champions/bastion/spells/guard/Spell_Guard.gd","query":"func _execute_spell_logic"}` |
+| How does Guard choose eligible champions? | `{"action":"search","path":"res://content/champions/bastion/spells/guard/Spell_Guard.gd","query":"func _set_spell_impacts","context":6}` |
+| How many eligible champions receive the effect? | `{"action":"search","path":"res://content/champions/bastion/spells/guard/Spell_Guard.gd","query":"func _execute_spell_logic","context":3}` |
+| How can you inspect more code around a matching line? | `{"action":"read","path":"res://content/champions/bastion/spells/guard/Spell_Guard.gd","offset":20,"limit":15}` |
+
+Use the line number returned by search. Start a few lines earlier when you need the preceding condition.
 
 For a pool question, check the job resource instead. For example, Bastion's `spell_pool` includes Guard.
 

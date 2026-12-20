@@ -65,7 +65,7 @@ function sparseScript() {
   ]);
 }
 
-test("search groups context by file and read applies line before offset", t => {
+test("search groups context by file and read pages by source number", t => {
   const run = fixture(t, "mac");
   writeFileSync(run.path, pack([["true.gdc", sparseScript()]]));
   const search = context => run({ action: "search", query: "true", context });
@@ -75,7 +75,50 @@ test("search groups context by file and read applies line before offset", t => {
   assert.equal(search(1).page[0].split("\n").length, 5);
   assert.equal(search(10).page[0].split("\n").length, 11);
   assert.deepEqual(search(0).page, ["res://true.gd:7 true [path, script: 4 matching lines]"]);
-  assert.equal(run({ action: "read", path: "true.gd", line: 7, offset: 1 }).page[0], "9 | true");
+  const read = { action: "read", path: "true.gd", offset: 7, limit: 1 };
+  assert.deepEqual(run(read).page, ["7 |   true"]);
+  assert.equal(run(read).next, 9);
+  const scoped = { action: "search", path: "true.gd", query: "TRUE", context: 1 };
+  const hits = run(scoped);
+  assert.equal(hits.total, 4);
+  assert.equal(hits.page.join("\n"), "  6 | =\n> 7 |   true\n> 9 | true\n> 11 | true\n> 13 | true\n  15 | =");
+  const middle = run({ ...scoped, path: "true.gdc", context: 0, offset: 2, limit: 2 });
+  assert.equal(middle.page.join("\n"), "> 9 | true\n> 11 | true");
+  assert.equal(middle.next, 4);
+});
+
+test("script search pages by hits under byte limits and read filters fields before paging", t => {
+  const run = fixture(t, "windows", true);
+  const row = "a".repeat(18000);
+  writeFileSync(run.path, pack([
+    ["demo.gd", row + "\n" + row],
+    ["a.tscn", "abc\nno\nabc2\nabc3"],
+    ["localization/zh.po", 'msgid "abc1"\nmsgstr "a"\n\nmsgid "abc2"\nmsgstr "b"'],
+  ]));
+  const q = { action: "search", path: "demo.gd", query: "a", context: 0 };
+  assert.equal(run(q).next, 2);
+  assert.deepEqual(run({ ...q, offset: 2 }).page, ["> 2 | " + row]);
+  assert.equal(run({ ...q, query: "demo" }).total, 0);
+  assert.deepEqual(run({ action: "read", path: "a.tscn", query: "abc", offset: 2, limit: 1 }).page, ["abc2"]);
+  assert.match(run({ action: "translate", query: "abc", offset: 2, limit: 1 }).page[0], /abc2/);
+});
+
+test("dense script matches advance under the byte budget with no duplicate hit markers", t => {
+  const run = fixture(t, "windows", true);
+  const lines = Array(90).fill("match " + "界".repeat(300));
+  writeFileSync(run.path, pack([["dense.gd", lines.join("\n")]]));
+  const hits = [];
+  let offset = 1;
+  while (offset !== null) {
+    const result = run({ action: "search", query: "match", path: "dense.gd", offset, limit: 90 });
+    assert.ok(Buffer.byteLength(result.page.join("\n")) <= 32768);
+    const marked = result.page.filter(line => line.startsWith("> "));
+    assert.ok(marked.length > 0 && marked.length < lines.length);
+    hits.push(...marked.map(line => Number(line.split(" ")[1])));
+    assert.equal(result.next, hits.length === lines.length ? null : offset + marked.length);
+    offset = result.next;
+  }
+  assert.deepEqual(hits, lines.map((_, i) => i + 1));
 });
 
 test("context pagination keeps complete files in compact search order", t => {
@@ -84,8 +127,8 @@ test("context pagination keeps complete files in compact search order", t => {
   writeFileSync(run.path, pack(names.map(name => [name + ".gdc", sparseScript()])));
   const search = (context, offset) => run({ action: "search", query: "true", context, offset });
   for (const context of [0, 3]) {
-    const first = search(context, 0);
-    assert.equal(first.next, 45);
+    const first = search(context, 1);
+    assert.equal(first.next, 46);
     const second = search(context, first.next);
     assert.equal(second.next, null);
     const pages = [...first.page, ...second.page];
@@ -230,7 +273,7 @@ for (const [platform, embedded] of [
       assert.ok(r.page.includes("hp = 16"));
       assert.ok(r.page.includes('logic = "res://demo.gd"'));
       assert.deepEqual(
-        run({ action: "read", path: "res://demo.gd", query: "fixture_effect" })
+        run({ action: "read", path: "res://demo.gd" })
           .page,
         ["8 | fixture_effect = true"],
       );
@@ -239,8 +282,8 @@ for (const [platform, embedded] of [
         /(?:demo|standalone).gd:8/,
       );
       const plain = { action: "read", path: "alternate/demo.gd" };
-      assert.deepEqual(run(plain).page, ["extends Node"]);
-      assert.deepEqual(run({ ...plain, line: 1 }).page, ["1 | extends Node"]);
+      assert.deepEqual(run(plain).page, ["1 | extends Node"]);
+      assert.equal(run({ action: "search", query: "icons/example", limit: 100 }).page.length, 48);
       const results = run({ action: "search", query: "demo.gd" });
       assert.equal(results.page[0], "res://demo.gd [path]");
       assert(results.page.includes("res://alternate/demo.gd [path]"));
@@ -256,7 +299,7 @@ for (const [platform, embedded] of [
       assert.deepEqual(run({ action: "read", path: "res://standalone.gd" }).page, ["8 | fixture_effect = true"]);
       assert.equal(run({ action: "search", query: "unmatched" }).total, 0);
       const first = run({ action: "search", query: "icons/example" });
-      assert.equal(first.next, 45);
+      assert.equal(first.next, 46);
       assert.equal(
         run({ action: "search", query: "icons/example", offset: first.next }).page
           .length,
@@ -277,12 +320,12 @@ test("read preserves long UTF-8 rows and never repeats an oversized page", t => 
   writeFileSync(run.path, pack([["long.tscn", [row, row, full, full + "a"].join("\n")]]));
   const read = offset => run({ action: "read", path: "res://long.tscn", offset });
   for (const [offset, expected] of [row, row, full].entries()) {
-    const result = read(offset);
+    const result = read(offset + 1);
     assert.deepEqual(result.page, [expected]);
-    assert.equal(result.next, offset + 1);
+    assert.equal(result.next, offset + 2);
   }
-  assert.throws(() => read(3), /inspection limit/);
-  assert.equal(read(4).next, null);
+  assert.throws(() => read(4), /inspection limit/);
+  assert.equal(read(5).next, null);
 });
 
 test("the registered inspect tool keeps provenance out of text and distinguishes query failures", async t => {
@@ -314,14 +357,15 @@ test("the registered inspect tool keeps provenance out of text and distinguishes
     [{ action: "export" }, "INVALID_ACTION"],
     [{ ...valid, offest: 45 }, "UNKNOWN_PARAMETER"],
     [{ ...valid, typeID: 1 }, "UNKNOWN_PARAMETER"],
-    [{ ...valid, path: "demo" }, "INVALID_PARAMETER"],
+    [{ ...valid, path: "demo.tres" }, "INVALID_PATH"],
+    [{ ...valid, path: " " }, "INVALID_PATH"],
     [{ ...valid, locale: "zh" }, "INVALID_PARAMETER"],
     [{ action: "translate", query: "test", locale: "" }, "INVALID_LOCALE"],
     [{ action: "translate", query: "test", path: "x" }, "INVALID_PARAMETER"],
     [{ action: "read", path: " " }, "INVALID_PATH"],
     [{ action: "read", path: "res://demo.gd", query: " " }, "INVALID_QUERY"],
     [{ ...valid, query: " " }, "INVALID_QUERY"],
-    ...[-1, 1.9, 1e20, "45", null].map(offset => [{ ...valid, offset }, "INVALID_OFFSET"]),
+    ...[0, -1, 1.9, 1e20, "45", null].map(offset => [{ ...valid, offset }, "INVALID_OFFSET"]),
   ]) {
     const expected = new RegExp("^" + code + ":");
     assert.throws(() => tool.prepareArguments(params), { message: expected });
@@ -330,19 +374,21 @@ test("the registered inspect tool keeps provenance out of text and distinguishes
   const scriptRead = { action: "read", path: "demo.gd" };
   for (const [params, code] of [
     ...[-1, 11, 1.5, "1", null].map(context => [{ ...valid, context }, "INVALID_CONTEXT"]),
-    ...[0, -1, 1.5, 1e20, "1", null].map(line => [{ ...scriptRead, line }, "INVALID_LINE"]),
-    [{ ...scriptRead, query: "x", line: 1 }, "INVALID_PARAMETER"],
-    [{ ...valid, line: 1 }, "INVALID_PARAMETER"],
+    ...[0, -1, 1.5, 1e20, "1", null].map(limit => [{ ...scriptRead, limit }, "INVALID_LIMIT"]),
+    [{ ...scriptRead, query: "x" }, "INVALID_PARAMETER"],
+    [{ ...valid, line: 1 }, "UNKNOWN_PARAMETER"],
     [{ ...scriptRead, context: 0 }, "INVALID_PARAMETER"],
-    [{ ...scriptRead, path: "demo.tres", line: 1 }, "INVALID_LINE"],
+    [{ ...scriptRead, path: "demo.tres", line: 1 }, "UNKNOWN_PARAMETER"],
   ]) {
     assert.throws(() => tool.prepareArguments(params), { message: new RegExp("^" + code + ":") });
   }
   const output = async params => (await execute(params)).content[0].text;
   assert.match(await output({ ...valid, query: "fixture_effect" }), /demo.gd:8 \[script: 1 matching line\]\n> 8 \| fixture_effect/);
-  assert.match(await output({ ...scriptRead, line: 7 }), /^PASS:.*NOTE: Source line 7 is unavailable. Reading from line 8.*8 \| fixture_effect/s);
-  assert.equal(await output({ ...scriptRead, line: 9 }), "WARN: Source line 9 exceeds the last available line 8.\nNEXT: Use line=8 or an earlier source line.");
-  assert.match(await output({ ...scriptRead, offset: 1 }), /^PASS:.*NOTE: offset=1 is past the 1 available results.\nNOTE: Use line for source line numbers. Use offset only for pagination./s);
+  assert.match(await output({ ...scriptRead, offset: 7 }), /^PASS:.*NOTE: Source line 7 is unavailable. Reading from line 8.*8 \| fixture_effect/s);
+  assert.equal(await output({ ...scriptRead, offset: 9 }), "WARN: Source line 9 exceeds the last available line 8.\nNEXT: Use offset=8 or an earlier source line.");
+  assert.equal(await output({ ...valid, path: "demo.gd", query: "fixture" }),
+    "PASS: " + basename(path) + "\nSource: res://demo.gd\nMatching lines: 1\n> 8 | fixture_effect = true");
+  assert.match(await output({ ...valid, path: "demo.gd" }), /Matching lines: 0\nNo matching results on this page\./);
   assert.match(await output({ ...valid, offset: 4 }), /NOTE: offset=4 is past the 3 available results.$/);
   assert.match(await output({ ...valid, query: "unmatched", offset: 4 }), /No matching results on this page.$/);
   const success = await read("res://demo.gd");
@@ -356,13 +402,13 @@ test("the registered inspect tool keeps provenance out of text and distinguishes
   assert.equal(missing.details.ok, true);
   assert.match(missing.content[0].text, /^WARN: PACK_ENTRY_NOT_FOUND/);
   assert.match(missing.content[0].text, /NEXT: Search for the resource name/);
-  const search = (query, offset = 0) => execute({ action: "search", query, offset });
+  const search = (query, offset = 1) => execute({ action: "search", query, offset });
   const empty = await search("unmatched");
   assert.equal(empty.details.total, 0);
   assert.match(empty.content[0].text, /Matching files: 0/);
   assert.match(empty.content[0].text, /^PASS:/);
   const first = await search("icons/example");
-  assert.equal(first.details.nextOffset, 45);
+  assert.equal(first.details.nextOffset, 46);
   assert.match(first.content[0].text, /^PASS:/);
   const last = await search("icons/example", first.details.nextOffset);
   assert.equal(last.details.nextOffset, null);

@@ -191,7 +191,7 @@ function inspect(pack, q) {
       note: "Source: res://" + path,
     };
   }
-  if (q.action === "search") return search(pack, q.query, q.context);
+  if (q.action === "search" && !q.path) return search(pack, q.query, q.context);
   const path = q.path.replace(/^res:\/\//, "");
   let entry = pack.resolve(path);
   if (entry === path && !pack.files.has(path) && !pack.files.has(path + ".remap")) {
@@ -205,24 +205,28 @@ function inspect(pack, q) {
   const bytes = pack.read(entry);
   const note = "Source: res://" + path + " (pack entry " + entry + ")";
   const compiled = entry.endsWith(".gdc");
-  if (compiled || (entry.endsWith(".gd") && q.line !== undefined)) {
+  if (compiled || entry.endsWith(".gd")) {
     let lines = compiled ? scriptLines(bytes) :
       bytes.toString().split(/\r?\n/).map((text, i) => ({ number: i + 1, text }));
+    if (q.action === "search") {
+      const needle = q.query.toLowerCase();
+      const hits = [];
+      lines.forEach((row, index) => {
+        if (row.text.toLowerCase().includes(needle)) hits.push(index);
+      });
+      return { lines: hits, rows: lines, note: "Source: res://" + path };
+    }
+    const offset = q.offset ?? 1;
     let lineNote = "";
-    if (q.line !== undefined && lines.length) {
-      const index = lines.findIndex(l => l.number >= q.line);
+    if (lines.length) {
+      const index = lines.findIndex(l => l.number >= offset);
       if (index < 0) return { lines: [], lastLine: lines.at(-1).number };
       lines = lines.slice(index);
-      if (lines[0].number !== q.line)
-        lineNote = "\nNOTE: Source line " + q.line + " is unavailable. Reading from line " + lines[0].number + ".";
-    }
-    if (q.query) {
-      const index = lines.findIndex((l) =>
-        l.text.toLowerCase().includes(q.query.toLowerCase()),
-      );
-      lines = index < 0 ? [] : lines.slice(index);
+      if (lines[0].number !== offset)
+        lineNote = "\nNOTE: Source line " + offset + " is unavailable. Reading from line " + lines[0].number + ".";
     }
     return {
+      sourceRows: lines,
       lines: lines.map((l) => l.number + " | " + l.text),
       note: note + (compiled ? ". Reconstructed tokens; comments and original spacing are unavailable." : "") + lineNote,
     };
@@ -235,6 +239,57 @@ function inspect(pack, q) {
       l.toLowerCase().includes(q.query.toLowerCase()),
     );
   return { ...result, note };
+}
+
+// Each hit adds only context rows not already included by a previous hit.
+// Reserve both prefix bytes before deciding which hits fit on this page.
+function scriptPage({ rows, lines }, start, limit, context = 3) {
+  const selected = new Set(), indices = [];
+  let bytes = 0, end = 0;
+  for (const hit of lines.slice(start, start + limit)) {
+    const from = Math.max(end, hit - context);
+    const to = Math.min(rows.length, hit + context + 1);
+    for (let i = from; i < to; i++) {
+      bytes += Buffer.byteLength(rows[i].number + " | " + rows[i].text) + 2;
+      if (indices.length || i > from) bytes++;
+    }
+    if (bytes > 32 * 1024) {
+      if (!selected.size) throw new PackError("Pack section exceeds the inspection limit.");
+      break;
+    }
+    for (let i = from; i < to; i++) indices.push(i);
+    selected.add(hit);
+    end = to;
+  }
+  const page = indices.map(i =>
+    (selected.has(i) ? "> " : "  ") + rows[i].number + " | " + rows[i].text,
+  );
+  return { page, count: selected.size };
+}
+
+function paginate(result, q) {
+  const start = result.sourceRows ? 0 : (q.offset ?? 1) - 1;
+  const limit = q.limit ?? 45;
+  if (result.rows) {
+    const { page, count } = scriptPage(result, start, limit, q.context);
+    return { page, next: start + count < result.lines.length ? start + count + 1 : null };
+  }
+  const page = [];
+  let byteCount = 0;
+  for (const line of result.lines.slice(start, start + limit)) {
+    const bytes = Buffer.byteLength(line) + (page.length ? 1 : 0);
+    if (byteCount + bytes > 32 * 1024) {
+      if (!page.length) throw new PackError("Pack section exceeds the inspection limit.");
+      break;
+    }
+    byteCount += bytes;
+    page.push(line);
+  }
+  const end = start + page.length;
+  return {
+    page,
+    next: end < result.lines.length ? result.sourceRows?.[end].number ?? end + 1 : null,
+  };
 }
 
 export function queryGame(gameDir, platform, q) {
@@ -262,31 +317,13 @@ export function queryGame(gameDir, platform, q) {
           build;
     }
     const result = inspect(pack, q);
-    const offset = q.offset || 0,
-      limit = 45;
-    const page = [];
-    let byteCount = 0;
-    for (const line of result.lines.slice(offset, offset + limit)) {
-      const bytes = Buffer.byteLength(line) + (page.length ? 1 : 0);
-      if (byteCount + bytes > 32 * 1024) {
-        // An empty page cannot advance the offset.
-        if (!page.length) throw new PackError("Pack section exceeds the inspection limit.");
-        break;
-      }
-      byteCount += bytes;
-      page.push(line);
-    }
     return {
       partial: !!result.partial,
       total: result.lines.length,
       note: result.note,
       lastLine: result.lastLine,
       unread: result.unread,
-      page,
-      next:
-        offset + page.length < result.lines.length
-          ? offset + page.length
-          : null,
+      ...paginate(result, q),
       source: basename(target),
       provenance: { steamBuild: build, godotVersion: pack.engine, packIndex: pack.signature },
     };
