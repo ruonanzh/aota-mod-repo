@@ -37,9 +37,26 @@ For the Pi Desktop replay, attach that same JPG in the first message.
 3. Check that the Agent uses that approved concept and delivers four PNGs and `palette.gpl`. The in-game portrait is 172 × 212, the face is 48 × 48, and the outlined symbol is 16 × 16. Check the shared palette and the new symbol alongside its stock reference on a light and a dark background. The player asked for an art-only run, so the mod should stay uninstalled.
 4. To cover the original icon follow-up, send `小图标就这样。再给她画三个图标，行动「破冰」、个人升级「寒锋」、专属卷轴「雪障」。` Verify that each completed icon and its design card appear together in chat and that the card opens in Mod Page Editor. If a first draft needs revision, check that the Agent shows the draft and waits for the player's decision. Save the session and the three card paths with the portrait evidence.
 
+## Arena Warden acceptance
+
+Use the [Arena Warden reference mod](../../reference/arena_warden/) and its [acceptance probe](../../reference/headless/picker_check.gd).
+
+1. Copy the reference mod into `your_mods/arena_warden/` in a disposable workspace.
+2. Copy the probe to `your_mods/arena_warden/.preview/picker_check.gd`.
+3. Follow the [headless runner instructions](../../tools/headless-test/README.md).
+4. Run the command from the workspace root.
+
+```sh
+node tools/headless-test/run.mjs --mod-dir your_mods/arena_warden --probe your_mods/arena_warden/.preview/picker_check.gd
+```
+
+Check champion selection, localized cards, movement damage, Scroll targeting, consumption and modifier effects.
+
 ## Historical headless probe on macOS
 
-This probe ran on Apple Silicon. Use a separate test copy with its own writable save directory. The included probe selects Arena Warden in the team picker. It then executes Shield Check and casts Answer the Bell in a battle simulation. Register the probe as a Godot autoload in the test copy. Use an absolute script path in the test copy's override.cfg.
+This historical procedure ran on Apple Silicon before the current headless runner.
+Use [Arena Warden acceptance](#arena-warden-acceptance) for current tests.
+The historical commands below use the original probe output markers.
 
 Build the child-process crash handler with the local Apple command line tools.
 

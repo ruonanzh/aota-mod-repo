@@ -1,3 +1,6 @@
+# Arena Warden acceptance probe.
+# This complete example requires the Arena Warden reference mod.
+# Adapt the relevant setup, game actions and assertions for other mods.
 extends Node
 
 func _ready() -> void:
@@ -31,10 +34,10 @@ func check_roster() -> void:
         print("CHECK FAIL selection or health mismatch")
         get_tree().quit(1)
         return
-    printerr("CHECK PASS picker ARENA_WARDEN_JOB 16/16")
+    printerr("OBS picker ARENA_WARDEN_JOB 16/16")
     if not check_localization(job):
         return fail_check("localized names or card descriptions")
-    printerr("CHECK PASS Warden cards en zh zh_TW en")
+    printerr("OBS Warden cards en zh zh_TW en")
     await check_combat(job)
 
 func check_localization(job: GameChampionJob) -> bool:
@@ -127,7 +130,7 @@ func check_combat(job: GameChampionJob) -> void:
         return fail_check("Move did not reach the selected tile")
     if enemy_hp - enemy.current_health != enemy_damage or ally_hp - ally.current_health != ally_damage:
         return fail_check("unexpected damage after displacement")
-    printerr("CHECK PASS Shield Check enemy damage %s ally damage %s" % [enemy_damage, ally_damage])
+    printerr("OBS Shield Check enemy damage %s ally damage %s" % [enemy_damage, ally_damage])
 
     inventory.add_spell(drawn)
     ctx.factory.create_spell_instance(drawn)
@@ -142,8 +145,9 @@ func check_combat(job: GameChampionJob) -> void:
     drawn.spell_instance.reset_targeting_state()
     if drawn.spell_instance.assisted_units != [actor]:
         return fail_check("Scroll eligibility after first cast")
-    printerr("CHECK PASS Answer the Bell grants Revenge, consumes Scroll and updates eligible targets")
-    get_tree().quit()
+    printerr("OBS Answer the Bell grants Revenge, consumes Scroll and updates eligible targets")
+    printerr("CHECK PASS")
+    get_tree().quit(0)
 
 func fail_check(reason: String) -> void:
     printerr("CHECK FAIL ", reason)

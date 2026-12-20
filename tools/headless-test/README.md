@@ -48,6 +48,26 @@ func check_health() -> void:
 ```
 
 For a gameplay change, also exercise the relevant picker, battle, reward, or inventory action. Test an unaffected case.
+
+For a complete team picker and battle example, see the [Arena Warden probe](../../reference/headless/picker_check.gd).
+It uses the [Arena Warden reference mod](../../reference/arena_warden/).
+For another mod, adapt the relevant functions and assertions in its own `.preview/` directory.
+
+## Probe output
+
+1. Print observations with `printerr("OBS ", value)`.
+2. If a check fails, print `printerr("CHECK FAIL ", reason)` and exit with `get_tree().quit(1)`.
+3. After all checks pass, print `printerr("CHECK PASS")` on a separate line.
+4. Keep that line free of additional text. Exit with `get_tree().quit(0)`.
+
+Example output:
+
+```text
+OBS Gladiator HP=18
+OBS Butcher HP=9
+CHECK PASS
+```
+
 A missing completion marker, game error, timeout, crash, or failed assertion fails the run.
 The runner retains recognized offline, fresh-profile, and engine teardown diagnostics in the log.
 
