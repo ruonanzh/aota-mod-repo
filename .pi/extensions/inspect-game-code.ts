@@ -13,15 +13,15 @@ class PackError extends Error {}
 
 const allowed = {
   translate: ["action", "query", "locale", "offset"],
-  search: ["action", "query", "offset"],
-  read: ["action", "path", "query", "offset"],
+  search: ["action", "query", "offset", "context"],
+  read: ["action", "path", "query", "offset", "line"],
 };
 const known = new Set(Object.values(allowed).flat());
 
 // Check raw arguments before pi can coerce a fractional offset to an integer.
 function prepareArguments(input: unknown) {
   const args = (input ?? {}) as Record<string, unknown>;
-  const { action, query, path, locale, offset } = args;
+  const { action, query, path, locale, offset, context, line } = args;
   if (action !== "translate" && action !== "search" && action !== "read")
     throw new Error("INVALID_ACTION: Use translate, search or read.");
   for (const key of Object.keys(args)) {
@@ -30,6 +30,10 @@ function prepareArguments(input: unknown) {
     if (!allowed[action].includes(key))
       throw new Error(`INVALID_PARAMETER: "${key}" is not supported for action=${action}.`);
   }
+  if (context !== undefined && (typeof context !== "number" || !Number.isInteger(context) || context < 0 || context > 10))
+    throw new Error("INVALID_CONTEXT: context must be an integer from 0 to 10.");
+  if (line !== undefined && (typeof line !== "number" || !Number.isSafeInteger(line) || line < 1))
+    throw new Error("INVALID_LINE: line must be a positive safe integer.");
   if (offset !== undefined && (typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0))
     throw new Error("INVALID_OFFSET: offset must be a non-negative safe integer.");
   if (locale !== undefined && (typeof locale !== "string" || !/^[a-z]{2}(?:_[a-z]{2})?$/i.test(locale)))
@@ -37,6 +41,10 @@ function prepareArguments(input: unknown) {
   if (action === "read") {
     if (typeof path !== "string" || !path.trim())
       throw new Error("INVALID_PATH: Supply a non-empty resource path for read.");
+    if (line !== undefined && query !== undefined)
+      throw new Error("INVALID_PARAMETER: Use either line or query for read.");
+    if (line !== undefined && !/\.gdc?$/.test(path.trim()))
+      throw new Error("INVALID_LINE: line is supported only for GDScript files.");
     if (query !== undefined && (typeof query !== "string" || !query.trim()))
       throw new Error("INVALID_QUERY: Supply non-empty query text or omit query for read.");
   } else if (typeof query !== "string" || !query.trim()) {
@@ -48,6 +56,8 @@ function prepareArguments(input: unknown) {
     path?: string;
     locale?: string;
     offset?: number;
+    context?: number;
+    line?: number;
   };
 }
 
@@ -55,6 +65,7 @@ interface QueryResult {
   partial: boolean;
   total: number;
   note?: string;
+  lastLine?: number;
   unread?: { count: number; errors: string[] };
   page: string[];
   next: number | null;
@@ -96,7 +107,7 @@ export default function (pi: ExtensionAPI) {
     name: "inspect_game_code",
     label: "Inspect Game Code",
     description:
-      "Inspect the installed AOTA game pack. Use translate to find English text. Use search to find resource paths, resource references and script identifiers. Search accepts resource paths with or without res:// and lists exact path matches first. Each matching file appears once, with its match sources. Use read with an exact res:// path to inspect resource fields, scene properties or numbered lines reconstructed from compiled GDScript. Use the pagination values returned by the tool to continue reading.",
+      "Inspect the installed AOTA game pack. Use translate to find English text. Use search to find resource paths, resource references and script identifiers. Search accepts paths with or without res:// and lists exact path matches first. Each matching file appears once, with its match sources. Script matches include surrounding code controlled by context. Use read with an exact res:// path to inspect resource fields, scene properties or numbered code reconstructed from compiled GDScript. Use line to start at a source line number. Use offset only for pagination.",
     parameters: Type.Object({
       action: Type.Union([
         Type.Literal("translate"),
@@ -106,7 +117,7 @@ export default function (pi: ExtensionAPI) {
       query: Type.Optional(
         Type.String({
           description:
-            "Required for translate and search. Supply non-empty literal text. For path search, res:// is optional. For read, optionally start at a matching script line or filter resource fields.",
+            "Required for translate and search. Supply non-empty literal text. For path search, res:// is optional. For read, start at the first matching script line or filter resource fields. Omit line when using query.",
         }),
       ),
       locale: Type.Optional(
@@ -121,12 +132,28 @@ export default function (pi: ExtensionAPI) {
             "Required only for read. Use an exact, case-sensitive res:// path from search or a resource reference.",
         }),
       ),
+      context: Type.Optional(
+        Type.Integer({
+          minimum: 0,
+          maximum: 10,
+          description:
+            "Only for search. Show this many reconstructed code lines before and after the first script match in each file. Default: 3. Range: 0 to 10. Use 0 for compact search results. Path and resource matches are unaffected.",
+        }),
+      ),
+      line: Type.Optional(
+        Type.Integer({
+          minimum: 1,
+          maximum: Number.MAX_SAFE_INTEGER,
+          description:
+            "Only for read on a GDScript file. Start at this one-based source line number. If the requested line is absent from the compiled script, start at the next available line. To inspect code before a search match, supply an earlier line number. Omit query when using line.",
+        }),
+      ),
       offset: Type.Optional(
         Type.Integer({
           minimum: 0,
           maximum: Number.MAX_SAFE_INTEGER,
           description:
-            "Zero-based result index. Use the offset returned by the previous page. Keep the other query parameters unchanged.",
+            "Only for pagination. Skip this many results after applying query or line. For search, count matching files. For read, count returned rows. Copy the offset from More results and keep all other parameters unchanged. Use line for source line numbers.",
         }),
       ),
     }, { additionalProperties: false }),
@@ -187,7 +214,19 @@ export default function (pi: ExtensionAPI) {
         result.note,
         ...result.page,
       ];
-      if (!result.page.length) output.push("No matching results on this page.");
+      if (result.lastLine !== undefined) {
+        output.length = 0;
+        output.push(
+          "WARN: Source line " + query.line + " exceeds the last available line " + result.lastLine + ".",
+          "NEXT: Use line=" + result.lastLine + " or an earlier source line.",
+        );
+      } else if (!result.total) {
+        output.push("No matching results on this page.");
+      } else if (!result.page.length) {
+        output.push("NOTE: offset=" + query.offset + " is past the " + result.total + " available results.");
+        if (query.action === "read" && query.path && /\.gdc?$/.test(query.path))
+          output.push("NOTE: Use line for source line numbers. Use offset only for pagination.");
+      }
       if (result.next !== null)
         output.push("More results: offset=" + result.next);
       if (result.unread)

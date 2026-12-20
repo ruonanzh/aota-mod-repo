@@ -53,6 +53,50 @@ function script() {
   ]);
 }
 
+function sparseScript() {
+  const numbers = [1, 2, 4, 6, 7, 9, 11, 13, 15];
+  return Buffer.concat([
+    Buffer.from("GDSC"), u32(101), u32(0),
+    u32(0), u32(1), u32(1), u32(numbers.length),
+    u32(1), u32(1),
+    u32(4), u32(7), u32(4), u32(3),
+    ...numbers.flatMap(n => n >= 7 && n < 15
+      ? [u32(131), u32(n)] : [Buffer.from([28]), u32(n)]),
+  ]);
+}
+
+test("search groups context by file and read applies line before offset", t => {
+  const run = fixture(t, "mac");
+  writeFileSync(run.path, pack([["true.gdc", sparseScript()]]));
+  const search = context => run({ action: "search", query: "true", context });
+  assert.deepEqual(search().page, [
+    "res://true.gd:7 [path, script: 4 matching lines]\n  2 | =\n  4 | =\n  6 | =\n> 7 |   true\n  9 | true\n  11 | true\n  13 | true\nNOTE: Showing the first of 4 matching lines.",
+  ]);
+  assert.equal(search(1).page[0].split("\n").length, 5);
+  assert.equal(search(10).page[0].split("\n").length, 11);
+  assert.deepEqual(search(0).page, ["res://true.gd:7 true [path, script: 4 matching lines]"]);
+  assert.equal(run({ action: "read", path: "true.gd", line: 7, offset: 1 }).page[0], "9 | true");
+});
+
+test("context pagination keeps complete files in compact search order", t => {
+  const run = fixture(t, "windows", true);
+  const names = Array.from({ length: 49 }, (_, i) => "script" + i);
+  writeFileSync(run.path, pack(names.map(name => [name + ".gdc", sparseScript()])));
+  const search = (context, offset) => run({ action: "search", query: "true", context, offset });
+  for (const context of [0, 3]) {
+    const first = search(context, 0);
+    assert.equal(first.next, 45);
+    const second = search(context, first.next);
+    assert.equal(second.next, null);
+    const pages = [...first.page, ...second.page];
+    assert.deepEqual(pages.map(block => block.split(":7")[0]), names.map(name => "res://" + name + ".gd"));
+    for (const block of pages) {
+      assert.equal(block.split("\n").length, context ? 9 : 1);
+      if (context) assert.match(block, /> 7 \|   true.*NOTE: Showing the first of 4 matching lines\.$/s);
+    }
+  }
+});
+
 function pack(entries) {
   const directory = [u32(entries.length)];
   const content = [];
@@ -194,6 +238,9 @@ for (const [platform, embedded] of [
         run({ action: "search", query: "fixture_effect" }).page[0],
         /(?:demo|standalone).gd:8/,
       );
+      const plain = { action: "read", path: "alternate/demo.gd" };
+      assert.deepEqual(run(plain).page, ["extends Node"]);
+      assert.deepEqual(run({ ...plain, line: 1 }).page, ["1 | extends Node"]);
       const results = run({ action: "search", query: "demo.gd" });
       assert.equal(results.page[0], "res://demo.gd [path]");
       assert(results.page.includes("res://alternate/demo.gd [path]"));
@@ -203,7 +250,7 @@ for (const [platform, embedded] of [
       const merged = run({ action: "search", query: "demo" });
       assert.equal(merged.total, 3);
       assert(merged.page.includes("res://demo.tres [path, serialized text or reference]"));
-      const both = run({ action: "search", query: "e" });
+      const both = run({ action: "search", query: "e", context: 0 });
       assert(both.page.includes("res://demo.gd:8 fixture_effect = true [path, script: 1 matching lines]"));
       assert.equal(run({ action: "search", query: "res://standalone.gd" }).page[0], "res://standalone.gd [path]");
       assert.deepEqual(run({ action: "read", path: "res://standalone.gd" }).page, ["8 | fixture_effect = true"]);
@@ -280,6 +327,24 @@ test("the registered inspect tool keeps provenance out of text and distinguishes
     assert.throws(() => tool.prepareArguments(params), { message: expected });
     await assert.rejects(execute(params), { message: expected });
   }
+  const scriptRead = { action: "read", path: "demo.gd" };
+  for (const [params, code] of [
+    ...[-1, 11, 1.5, "1", null].map(context => [{ ...valid, context }, "INVALID_CONTEXT"]),
+    ...[0, -1, 1.5, 1e20, "1", null].map(line => [{ ...scriptRead, line }, "INVALID_LINE"]),
+    [{ ...scriptRead, query: "x", line: 1 }, "INVALID_PARAMETER"],
+    [{ ...valid, line: 1 }, "INVALID_PARAMETER"],
+    [{ ...scriptRead, context: 0 }, "INVALID_PARAMETER"],
+    [{ ...scriptRead, path: "demo.tres", line: 1 }, "INVALID_LINE"],
+  ]) {
+    assert.throws(() => tool.prepareArguments(params), { message: new RegExp("^" + code + ":") });
+  }
+  const output = async params => (await execute(params)).content[0].text;
+  assert.match(await output({ ...valid, query: "fixture_effect" }), /demo.gd:8 \[script: 1 matching line\]\n> 8 \| fixture_effect/);
+  assert.match(await output({ ...scriptRead, line: 7 }), /^PASS:.*NOTE: Source line 7 is unavailable. Reading from line 8.*8 \| fixture_effect/s);
+  assert.equal(await output({ ...scriptRead, line: 9 }), "WARN: Source line 9 exceeds the last available line 8.\nNEXT: Use line=8 or an earlier source line.");
+  assert.match(await output({ ...scriptRead, offset: 1 }), /^PASS:.*NOTE: offset=1 is past the 1 available results.\nNOTE: Use line for source line numbers. Use offset only for pagination./s);
+  assert.match(await output({ ...valid, offset: 4 }), /NOTE: offset=4 is past the 3 available results.$/);
+  assert.match(await output({ ...valid, query: "unmatched", offset: 4 }), /No matching results on this page.$/);
   const success = await read("res://demo.gd");
   assert.equal(success.content[0].text.split("\n")[0], "PASS: " + basename(path));
   assert.equal(success.details.provenance.steamBuild, "321");

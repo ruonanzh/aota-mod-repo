@@ -115,7 +115,7 @@ function translations(source, query) {
     .map((row) => row.text);
 }
 
-function search(pack, query) {
+function search(pack, query, context = 3) {
   const exactPaths = new Set();
   const paths = new Set();
   const values = new Set(), code = new Map(), errors = [];
@@ -138,10 +138,17 @@ function search(pack, query) {
         if (bytes.toString("utf8").toLowerCase().includes(needle))
           values.add(path);
       } else if (name.endsWith(".gdc")) {
-        const hits = scriptLines(pack.read(name)).filter((line) =>
+        const rows = scriptLines(pack.read(name));
+        const hits = rows.filter((line) =>
           line.text.toLowerCase().includes(needle),
         );
-        if (hits.length) code.set(path, { first: hits[0], count: hits.length });
+        if (hits.length) {
+          const index = rows.indexOf(hits[0]);
+          code.set(path, {
+            first: hits[0], count: hits.length,
+            rows: rows.slice(Math.max(0, index - context), index + context + 1),
+          });
+        }
       }
     } catch (error) {
       if (!isPackError(error)) throw error;
@@ -156,6 +163,15 @@ function search(pack, query) {
     if (exactPaths.has(path) || paths.has(path)) sources.push("path");
     if (values.has(path)) sources.push("serialized text or reference");
     const script = code.get(path);
+    if (script && context) {
+      const { first, count, rows } = script;
+      sources.push("script: " + count + (count === 1 ? " matching line" : " matching lines"));
+      const block = [path + ":" + first.number + " [" + sources.join(", ") + "]"];
+      for (const row of rows)
+        block.push((row === first ? "> " : "  ") + row.number + " | " + row.text);
+      if (count > 1) block.push("NOTE: Showing the first of " + count + " matching lines.");
+      return block.join("\n");
+    }
     if (script) sources.push("script: " + script.count + " matching lines");
     const location = script ? ":" + script.first.number + " " + script.first.text.trim() : "";
     return path + location + " [" + sources.join(", ") + "]";
@@ -175,7 +191,7 @@ function inspect(pack, q) {
       note: "Source: res://" + path,
     };
   }
-  if (q.action === "search") return search(pack, q.query);
+  if (q.action === "search") return search(pack, q.query, q.context);
   const path = q.path.replace(/^res:\/\//, "");
   let entry = pack.resolve(path);
   if (entry === path && !pack.files.has(path) && !pack.files.has(path + ".remap")) {
@@ -188,8 +204,18 @@ function inspect(pack, q) {
     throw new PackError("Choose a GDScript, resource or scene path.");
   const bytes = pack.read(entry);
   const note = "Source: res://" + path + " (pack entry " + entry + ")";
-  if (entry.endsWith(".gdc")) {
-    let lines = scriptLines(bytes);
+  const compiled = entry.endsWith(".gdc");
+  if (compiled || (entry.endsWith(".gd") && q.line !== undefined)) {
+    let lines = compiled ? scriptLines(bytes) :
+      bytes.toString().split(/\r?\n/).map((text, i) => ({ number: i + 1, text }));
+    let lineNote = "";
+    if (q.line !== undefined && lines.length) {
+      const index = lines.findIndex(l => l.number >= q.line);
+      if (index < 0) return { lines: [], lastLine: lines.at(-1).number };
+      lines = lines.slice(index);
+      if (lines[0].number !== q.line)
+        lineNote = "\nNOTE: Source line " + q.line + " is unavailable. Reading from line " + lines[0].number + ".";
+    }
     if (q.query) {
       const index = lines.findIndex((l) =>
         l.text.toLowerCase().includes(q.query.toLowerCase()),
@@ -198,9 +224,7 @@ function inspect(pack, q) {
     }
     return {
       lines: lines.map((l) => l.number + " | " + l.text),
-      note:
-        note +
-        ". Reconstructed tokens; comments and original spacing are unavailable.",
+      note: note + (compiled ? ". Reconstructed tokens; comments and original spacing are unavailable." : "") + lineNote,
     };
   }
   let result = /\.(res|scn)$/.test(entry)
@@ -256,6 +280,7 @@ export function queryGame(gameDir, platform, q) {
       partial: !!result.partial,
       total: result.lines.length,
       note: result.note,
+      lastLine: result.lastLine,
       unread: result.unread,
       page,
       next:
