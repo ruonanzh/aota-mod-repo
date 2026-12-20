@@ -118,7 +118,7 @@ function translations(source, query) {
 function search(pack, query) {
   const exactPaths = new Set();
   const paths = new Set();
-  const values = [], code = [], errors = [];
+  const values = new Set(), code = new Map(), errors = [];
   let failed = 0;
   const needle = query.toLowerCase();
   const pathNeedle = needle.replace(/^res:\/\//, "").replace(/\.gdc$/, ".gd");
@@ -127,31 +127,21 @@ function search(pack, query) {
     const logical = name.replace(/\.(remap|import)$/, "");
     const searchablePath = logical.replace(/\.gdc$/, ".gd");
     const lowerPath = searchablePath.toLowerCase();
+    const path = "res://" + searchablePath;
     if (lowerPath === pathNeedle)
-      exactPaths.add("res://" + searchablePath);
+      exactPaths.add(path);
     else if (pathNeedle && lowerPath.includes(pathNeedle))
-      paths.add("res://" + searchablePath);
+      paths.add(path);
     try {
       if (name.endsWith(".tres.remap")) {
         const bytes = pack.read(pack.resolve(logical));
         if (bytes.toString("utf8").toLowerCase().includes(needle))
-          values.push("res://" + logical + " [serialized text or reference]");
+          values.add(path);
       } else if (name.endsWith(".gdc")) {
         const hits = scriptLines(pack.read(name)).filter((line) =>
           line.text.toLowerCase().includes(needle),
         );
-        if (hits.length)
-          code.push(
-            "res://" +
-              name.slice(0, -1) +
-              ":" +
-              hits[0].number +
-              " " +
-              hits[0].text.trim() +
-              " (" +
-              hits.length +
-              " matching lines)",
-          );
+        if (hits.length) code.set(path, { first: hits[0], count: hits.length });
       }
     } catch (error) {
       if (!isPackError(error)) throw error;
@@ -159,8 +149,19 @@ function search(pack, query) {
       if (errors.length < 3) errors.push((name + ": " + error.message).slice(0, 500));
     }
   }
+  // Merge sources before pagination, preserving exact paths first.
+  const files = new Set([...exactPaths, ...paths, ...code.keys(), ...values]);
+  const lines = Array.from(files, (path) => {
+    const sources = [];
+    if (exactPaths.has(path) || paths.has(path)) sources.push("path");
+    if (values.has(path)) sources.push("serialized text or reference");
+    const script = code.get(path);
+    if (script) sources.push("script: " + script.count + " matching lines");
+    const location = script ? ":" + script.first.number + " " + script.first.text.trim() : "";
+    return path + location + " [" + sources.join(", ") + "]";
+  });
   return {
-    lines: [...exactPaths, ...paths, ...code, ...values],
+    lines,
     partial: failed > 0,
     unread: failed ? { count: failed, errors } : undefined,
   };
@@ -242,12 +243,14 @@ export function queryGame(gameDir, platform, q) {
     const page = [];
     let byteCount = 0;
     for (const line of result.lines.slice(offset, offset + limit)) {
-      const excerpt =
-        line.length > 2500 ? line.slice(0, 2480) + " [line clipped]" : line;
-      const bytes = Buffer.byteLength(excerpt) + 1;
-      if (byteCount + bytes > 32 * 1024) break;
+      const bytes = Buffer.byteLength(line) + (page.length ? 1 : 0);
+      if (byteCount + bytes > 32 * 1024) {
+        // An empty page cannot advance the offset.
+        if (!page.length) throw new PackError("Pack section exceeds the inspection limit.");
+        break;
+      }
       byteCount += bytes;
-      page.push(excerpt);
+      page.push(line);
     }
     return {
       partial: !!result.partial,

@@ -11,6 +11,46 @@ import {
 
 class PackError extends Error {}
 
+const allowed = {
+  translate: ["action", "query", "locale", "offset"],
+  search: ["action", "query", "offset"],
+  read: ["action", "path", "query", "offset"],
+};
+const known = new Set(Object.values(allowed).flat());
+
+// Check raw arguments before pi can coerce a fractional offset to an integer.
+function prepareArguments(input: unknown) {
+  const args = (input ?? {}) as Record<string, unknown>;
+  const { action, query, path, locale, offset } = args;
+  if (action !== "translate" && action !== "search" && action !== "read")
+    throw new Error("INVALID_ACTION: Use translate, search or read.");
+  for (const key of Object.keys(args)) {
+    if (!known.has(key))
+      throw new Error(`UNKNOWN_PARAMETER: Unknown parameter "${key}". Allowed parameters: ${allowed[action].join(", ")}.`);
+    if (!allowed[action].includes(key))
+      throw new Error(`INVALID_PARAMETER: "${key}" is not supported for action=${action}.`);
+  }
+  if (offset !== undefined && (typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0))
+    throw new Error("INVALID_OFFSET: offset must be a non-negative safe integer.");
+  if (locale !== undefined && (typeof locale !== "string" || !/^[a-z]{2}(?:_[a-z]{2})?$/i.test(locale)))
+    throw new Error("INVALID_LOCALE: Use a game locale such as zh or zh_TW, or omit locale.");
+  if (action === "read") {
+    if (typeof path !== "string" || !path.trim())
+      throw new Error("INVALID_PATH: Supply a non-empty resource path for read.");
+    if (query !== undefined && (typeof query !== "string" || !query.trim()))
+      throw new Error("INVALID_QUERY: Supply non-empty query text or omit query for read.");
+  } else if (typeof query !== "string" || !query.trim()) {
+    throw new Error("INVALID_QUERY: Supply a non-empty query for translate or search.");
+  }
+  return args as {
+    action: keyof typeof allowed;
+    query?: string;
+    path?: string;
+    locale?: string;
+    offset?: number;
+  };
+}
+
 interface QueryResult {
   partial: boolean;
   total: number;
@@ -56,7 +96,7 @@ export default function (pi: ExtensionAPI) {
     name: "inspect_game_code",
     label: "Inspect Game Code",
     description:
-      "Inspect the installed AOTA game pack. Find English text or search resource paths and script identifiers. Search accepts resource paths with or without res:// and lists exact path matches first. Use the read action with an exact res:// path to inspect resource fields, scene properties, or numbered lines reconstructed from compiled GDScript.",
+      "Inspect the installed AOTA game pack. Use translate to find English text. Use search to find resource paths, resource references and script identifiers. Search accepts resource paths with or without res:// and lists exact path matches first. Each matching file appears once, with its match sources. Use read with an exact res:// path to inspect resource fields, scene properties or numbered lines reconstructed from compiled GDScript. Use the pagination values returned by the tool to continue reading.",
     parameters: Type.Object({
       action: Type.Union([
         Type.Literal("translate"),
@@ -66,41 +106,38 @@ export default function (pi: ExtensionAPI) {
       query: Type.Optional(
         Type.String({
           description:
-            "Literal text for translate or search. For path search, res:// is optional. For read, start at a matching script line or filter resource fields.",
+            "Required for translate and search. Supply non-empty literal text. For path search, res:// is optional. For read, optionally start at a matching script line or filter resource fields.",
         }),
       ),
       locale: Type.Optional(
         Type.String({
           description:
-            "Game catalog for translate, such as zh or zh_TW. Default: zh.",
+            "Only for translate. Use a game locale such as zh or zh_TW. Default: zh. Omit this parameter to use the default.",
         }),
       ),
       path: Type.Optional(
         Type.String({
           description:
-            "For read, an exact res:// path from search or a resource reference.",
+            "Required only for read. Use an exact, case-sensitive res:// path from search or a resource reference.",
         }),
       ),
       offset: Type.Optional(
         Type.Integer({
           minimum: 0,
+          maximum: Number.MAX_SAFE_INTEGER,
           description:
-            "Skip this many results. Use the next offset from the previous page.",
+            "Zero-based result index. Use the offset returned by the previous page. Keep the other query parameters unchanged.",
         }),
       ),
-    }),
-    async execute(_id, params, signal, _onUpdate, ctx) {
+    }, { additionalProperties: false }),
+    prepareArguments,
+    async execute(_id, input, signal, _onUpdate, ctx) {
+      const params = prepareArguments(input);
       const query = {
         ...params,
         query: params.query?.trim(),
         path: params.path?.trim(),
       };
-      if (query.action === "read" ? !query.path : !query.query)
-        throw new Error(
-          "INVALID_QUERY: Supply path for read or query for translate and search.",
-        );
-      if (query.locale && !/^[a-z]{2}(?:_[a-z]{2})?$/i.test(query.locale))
-        throw new Error("INVALID_LOCALE: Use a game locale such as zh_TW.");
       const platform = platformKey();
       const verdict = checkGameDir(
         readState(ctx.cwd).gameDir,
@@ -146,6 +183,7 @@ export default function (pi: ExtensionAPI) {
       }
       const output = [
         result.partial ? "PARTIAL: " + result.source : "PASS: " + result.source,
+        query.action === "search" ? "Matching files: " + result.total : undefined,
         result.note,
         ...result.page,
       ];

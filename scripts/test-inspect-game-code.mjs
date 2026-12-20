@@ -195,12 +195,17 @@ for (const [platform, embedded] of [
         /(?:demo|standalone).gd:8/,
       );
       const results = run({ action: "search", query: "demo.gd" });
-      assert.equal(results.page[0], "res://demo.gd");
-      assert(results.page.includes("res://alternate/demo.gd"));
-      assert.equal(results.page.filter(path => path === "res://demo.gd").length, 1);
+      assert.equal(results.page[0], "res://demo.gd [path]");
+      assert(results.page.includes("res://alternate/demo.gd [path]"));
+      assert.equal(results.page.filter(path => path.startsWith("res://demo.gd ")).length, 1);
       const prefixed = run({ action: "search", query: "res://demo.gd" });
-      assert.deepEqual(prefixed.page.filter(line => !line.includes(" [")), results.page.filter(line => !line.includes(" [")));
-      assert.equal(run({ action: "search", query: "res://standalone.gd" }).page[0], "res://standalone.gd");
+      assert.deepEqual(prefixed.page, results.page);
+      const merged = run({ action: "search", query: "demo" });
+      assert.equal(merged.total, 3);
+      assert(merged.page.includes("res://demo.tres [path, serialized text or reference]"));
+      const both = run({ action: "search", query: "e" });
+      assert(both.page.includes("res://demo.gd:8 fixture_effect = true [path, script: 1 matching lines]"));
+      assert.equal(run({ action: "search", query: "res://standalone.gd" }).page[0], "res://standalone.gd [path]");
       assert.deepEqual(run({ action: "read", path: "res://standalone.gd" }).page, ["8 | fixture_effect = true"]);
       assert.equal(run({ action: "search", query: "unmatched" }).total, 0);
       const first = run({ action: "search", query: "icons/example" });
@@ -217,6 +222,21 @@ for (const [platform, embedded] of [
     },
   );
 }
+
+test("read preserves long UTF-8 rows and never repeats an oversized page", t => {
+  const run = fixture(t, "mac");
+  const row = "界".repeat(10000);
+  const full = "a".repeat(32768);
+  writeFileSync(run.path, pack([["long.tscn", [row, row, full, full + "a"].join("\n")]]));
+  const read = offset => run({ action: "read", path: "res://long.tscn", offset });
+  for (const [offset, expected] of [row, row, full].entries()) {
+    const result = read(offset);
+    assert.deepEqual(result.page, [expected]);
+    assert.equal(result.next, offset + 1);
+  }
+  assert.throws(() => read(3), /inspection limit/);
+  assert.equal(read(4).next, null);
+});
 
 test("the registered inspect tool keeps provenance out of text and distinguishes query failures", async t => {
   const platform = process.platform === "darwin" ? "mac" : process.platform === "win32" ? "windows" : "linux";
@@ -242,6 +262,24 @@ test("the registered inspect tool keeps provenance out of text and distinguishes
   }
   const execute = params => tool.execute("inspect", params, undefined, undefined, { cwd: root });
   const read = path => execute({ action: "read", path });
+  const valid = { action: "search", query: "demo" };
+  for (const [params, code] of [
+    [{ action: "export" }, "INVALID_ACTION"],
+    [{ ...valid, offest: 45 }, "UNKNOWN_PARAMETER"],
+    [{ ...valid, typeID: 1 }, "UNKNOWN_PARAMETER"],
+    [{ ...valid, path: "demo" }, "INVALID_PARAMETER"],
+    [{ ...valid, locale: "zh" }, "INVALID_PARAMETER"],
+    [{ action: "translate", query: "test", locale: "" }, "INVALID_LOCALE"],
+    [{ action: "translate", query: "test", path: "x" }, "INVALID_PARAMETER"],
+    [{ action: "read", path: " " }, "INVALID_PATH"],
+    [{ action: "read", path: "res://demo.gd", query: " " }, "INVALID_QUERY"],
+    [{ ...valid, query: " " }, "INVALID_QUERY"],
+    ...[-1, 1.9, 1e20, "45", null].map(offset => [{ ...valid, offset }, "INVALID_OFFSET"]),
+  ]) {
+    const expected = new RegExp("^" + code + ":");
+    assert.throws(() => tool.prepareArguments(params), { message: expected });
+    await assert.rejects(execute(params), { message: expected });
+  }
   const success = await read("res://demo.gd");
   assert.equal(success.content[0].text.split("\n")[0], "PASS: " + basename(path));
   assert.equal(success.details.provenance.steamBuild, "321");
@@ -256,6 +294,7 @@ test("the registered inspect tool keeps provenance out of text and distinguishes
   const search = (query, offset = 0) => execute({ action: "search", query, offset });
   const empty = await search("unmatched");
   assert.equal(empty.details.total, 0);
+  assert.match(empty.content[0].text, /Matching files: 0/);
   assert.match(empty.content[0].text, /^PASS:/);
   const first = await search("icons/example");
   assert.equal(first.details.nextOffset, 45);
@@ -276,6 +315,7 @@ test("the registered inspect tool keeps provenance out of text and distinguishes
   assert.equal(partial.details.partial, true);
   assert.equal(partial.details.provenance.steamBuild, "321");
   assert.equal(partial.details.total, 2);
+  assert.match(partial.content[0].text, /Matching files: 2/);
   assert.match(partial.content[0].text, /res:\/\/demo.gd.*after\/demo.gd.*NOTE: Could not read 4 entries[.].*broken.gdc.*bad.tres.remap.*stale.tres.remap/s);
   assert.doesNotMatch(partial.content[0].text, /fourth.gdc/);
   assert.match(partial.content[0].text, /NEXT: Check the listed entries/);
