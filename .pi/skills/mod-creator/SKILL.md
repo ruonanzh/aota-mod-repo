@@ -11,18 +11,28 @@ Use existing game art to implement and test gameplay by default. Create new art 
 
 1. Read [the documentation index](../../../docs/INDEX.md) and open the entry matching the request. Prefer game code, original resources, and current behavior when they differ from the guide.
 2. For a research-only question, use the lookup steps below. Answer in the player's language and stop. For a reported failure, distinguish the documented case from the player's run. State which cause remains unconfirmed and what evidence would distinguish it.
-3. For a mod request, identify the target, the change, and the result the player can observe. Use the closest reference. Before confirmation, use `inspect_game_code` to resolve facts that affect the proposal.
-4. As soon as those facts are established, present the proposal. If needed, bind a directory with `create_mod_folder` before the first write. Use the Page rules in `mod-page` to write the proposal under `.preview/`. Skip the maintainer directory `scripts/` during mod sessions.
-5. Show the page to the player and end the turn. The proposal page is the only file to write before confirmation. After the player confirms the proposal, implement the change. Then write and run the headless probe.
+3. Identify the target, the requested change, and the behavior the player wants to preserve.
+4. Use the closest reference. Use `inspect_game_code` to check the current behavior and the proposed change.
+5. When you can explain the change and its effects, present the proposal. Defer implementation and test setup research.
+6. If needed, bind a directory with `create_mod_folder` before the first write.
+7. Follow `mod-page` to write the proposal under `.preview/`. Skip the maintainer directory `scripts/` during mod sessions.
+8. Show the page to the player and end the turn. Write only the proposal page before confirmation.
+9. After confirmation, implement and validate the change. Then prepare and run the headless test.
 
 ## Look up an open question
 
 1. Use the recorded installation. If its path is missing, follow `setup-workspace`.
 2. For a localized or ambiguous term, use `inspect_game_code` to find its English `msgid` and catalog context. For a mod-created name, read its reference or bound source.
-3. Read a known resource path directly. Otherwise, search its English name. For a missing field, follow the resource's script and base class.
-4. Use search with path and query to find code in a known script. Omit path to search the entire game pack. Use context to inspect surrounding lines.
-5. Use read with path, offset and limit to inspect a range of script lines. Use the source line number as offset. For resources and scenes, use read with query to filter fields.
-6. If ownership or behavior remains unclear, inspect the caller and the relevant conditions. Record the pack fingerprint and relevant paths.
+3. Before each lookup, identify the missing fact. Reuse facts established earlier in the session.
+4. If you know the resource path, read it directly. Otherwise, search its English name.
+5. For a short script, read it directly. For a specific function, search the known script with `path` and `query`.
+6. Use `context` to include the relevant conditions and effects. Search the entire pack only when the location is unknown.
+7. To read a script range, use `path`, `offset` and `limit`. Use the source line number as `offset`.
+8. To filter resource or scene fields, use `read` with `query`.
+9. If a required field is missing, check the resource's script and base class.
+10. If behavior remains unclear, inspect the relevant caller or implementation.
+11. Stop when the evidence answers the current question. Continue only if an unresolved fact could change your next decision.
+12. Record the pack fingerprint and relevant paths.
 
 For example, which champion receives Guard’s effect when the player casts the Scroll? Use the calls below with `inspect_game_code`.
 
@@ -42,22 +52,35 @@ For a pool question, check the job resource instead. For example, Bastion's `spe
 ## Implement the confirmed proposal
 
 1. Adapt the closest example. `reference/gladiator_health/` changes one field. `reference/arena_warden/` adds resources, registers them, and supplies localized text.
-2. Implement in the bound mod directory. Copy shared arrays or nested resources before changing them for one owner. For persisted changes, trace the save and load paths. Preserve existing save IDs when extending a mod.
-3. Run `validate_mod` on the mod directory. Fix reported issues and repeat until it passes.
+2. Reuse existing game behavior whenever it already satisfies part of the request.
+3. Identify the smallest change that satisfies the confirmed proposal. Inspect additional code only when it affects that change.
+4. Implement in the bound mod directory. Copy shared arrays or nested resources before changing them for one owner.
+5. For persisted changes, trace the save and load paths. Preserve existing save IDs when extending a mod.
+6. Run `validate_mod` on the mod directory. Fix reported issues and repeat until it passes.
 
 ## Test the mod headlessly
 
-1. After validation, follow the [runner instructions](../../../tools/headless-test/README.md) on Apple Silicon macOS or Windows. Use Node.js 22.19 or later. On Windows, exit Steam first. Write the probe under `.preview/` in the mod directory.
-2. Exercise the game action the player would use. Check loading, the changed behavior, and an unaffected case.
-3. Run the command from the workspace root. By default, the game copy loads only the mod specified by `--mod-dir`. For dependencies or compatibility tests, pass `--with-mod <mod_id>` once for each additional installed mod you want to load.
+1. After validation, follow the [runner instructions](../../../tools/headless-test/README.md) on Apple Silicon macOS or Windows.
+2. Use Node.js 22.19 or later. On Windows, exit Steam first.
+3. Define the expected results for loading, the changed behavior, relevant boundaries, and an unaffected case.
+4. Reuse existing examples, game entry points, and interfaces confirmed during implementation.
+5. Identify the minimum game state needed to exercise the player's action.
+6. Look up only the missing interfaces and their required inputs.
+7. Once you know how to call an interface, use it. Inspect its implementation only if its behavior remains unclear.
+8. Write the probe under `.preview/` in the mod directory. Exercise the game action the player would use.
+9. Run the probe as soon as it can check the expected behavior.
+10. Run the command from the workspace root. By default, the game copy loads only the mod specified by `--mod-dir`.
+11. For dependencies or compatibility tests, pass `--with-mod <mod_id>` once for each additional installed mod.
 
 ```sh
 node tools/headless-test/run.mjs --mod-dir your_mods/my_mod --probe your_mods/my_mod/.preview/check.gd
 ```
 
-4. For persisted content, use `--cold-probe` to check the same run and its restored effect in a fresh process. If startup order matters, repeat with `--cold-runs` and compare the event order.
-5. If the probe fails, read its log, correct the cause, and rerun it. Check [documented discrepancies](../../../docs/traps.md) when the symptom matches.
-6. Report observed values and log paths. Identify checks that remain pending, including headless gameplay on unsupported platforms and visible input or layout.
+12. For persisted content, use `--cold-probe` to check the same run and its restored effect in a fresh process.
+13. If startup order matters, repeat with `--cold-runs` and compare the event order.
+14. If the probe fails, read the log. Identify the failed assumption before investigating additional game code.
+15. Check [documented discrepancies](../../../docs/traps.md) when the symptom matches. Correct the cause and rerun the probe.
+16. Report observed values and log paths. Identify pending checks, including headless gameplay on unsupported platforms and visible input or layout.
 
 ## Install when requested
 
