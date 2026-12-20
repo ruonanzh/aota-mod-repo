@@ -70,12 +70,8 @@ function prepareArguments(input: unknown) {
 interface QueryResult {
   partial: boolean;
   total: number;
-  note?: string;
-  lastLine?: number;
-  unread?: { count: number; errors: string[] };
-  page: string[];
+  text: string;
   next: number | null;
-  source: string;
   provenance: { steamBuild: string; godotVersion: string; packIndex: string };
 }
 
@@ -151,7 +147,7 @@ export default function (pi: ExtensionAPI) {
           minimum: 1,
           maximum: Number.MAX_SAFE_INTEGER,
           description:
-            "Maximum number of results to return. For read, count script lines or resource fields. For a single-script search, count matching lines. For a whole-pack search, count matching files. For translate, count translation entries. Default: 45. Output is limited to 32 KiB per page.",
+            "Maximum number of results to return. For read, count script lines or resource fields. For a single-script search, count matching lines. For a whole-pack search, count matching files. For translate, count translation entries. Default: 45. Each page includes up to 32 KiB of UTF-8 text, including headers and continuation hints.",
         }),
       ),
       offset: Type.Optional(
@@ -159,7 +155,7 @@ export default function (pi: ExtensionAPI) {
           minimum: 1,
           maximum: Number.MAX_SAFE_INTEGER,
           description:
-            "One-based starting position. For script reads, use the source line number. For resource reads, use the field row number after filtering. For search and translate, use the result number. Default: 1. To continue, copy the offset returned by the previous page.",
+            "One-based starting position. For script reads, use the source line number. For resource reads, use the field row number after filtering. For search and translate, use the result number. Default: 1. Continue only when the result shows \"More results\". Use the exact offset shown.",
         }),
       ),
     }, { additionalProperties: false }),
@@ -198,6 +194,11 @@ export default function (pi: ExtensionAPI) {
         if (signal?.aborted) throw error;
         if (!(error instanceof PackError))
           throw new Error("PACK_READER_ERROR: " + (error instanceof Error ? error.message : String(error)));
+        if ("code" in error && error.code === "RECORD_TOO_LARGE")
+          return {
+            content: [{ type: "text", text: "FAIL: RECORD_TOO_LARGE: " + error.message }],
+            details: { ok: false, reason: error.code },
+          };
         const missingEntry = "code" in error && error.code === "PACK_ENTRY_NOT_FOUND";
         return {
           content: [
@@ -214,39 +215,8 @@ export default function (pi: ExtensionAPI) {
           details: { ok: missingEntry, reason: missingEntry ? "PACK_ENTRY_NOT_FOUND" : "PACK_READ" },
         };
       }
-      const output = [
-        result.partial ? "PARTIAL: " + result.source : "PASS: " + result.source,
-        result.note,
-        query.action === "search"
-          ? (query.path ? "Matching lines: " : "Matching files: ") + result.total
-          : undefined,
-        ...result.page,
-      ];
-      if (result.lastLine !== undefined) {
-        output.length = 0;
-        output.push(
-          "WARN: Source line " + query.offset + " exceeds the last available line " + result.lastLine + ".",
-          "NEXT: Use offset=" + result.lastLine + " or an earlier source line.",
-        );
-      } else if (!result.total) {
-        output.push("No matching results on this page.");
-      } else if (!result.page.length) {
-        output.push("NOTE: offset=" + query.offset + " is past the " + result.total + " available results.");
-      }
-      if (result.next !== null)
-        output.push("More results: offset=" + result.next);
-      if (result.unread)
-        output.push(
-          "NOTE: Could not read " + result.unread.count + " entries.",
-          ...result.unread.errors,
-          "NEXT: Check the listed entries. Search results may be incomplete.",
-        );
-      else if (result.partial)
-        output.push(
-          "NEXT: Inspect a narrower resource or script. Some records could not be decoded.",
-        );
       return {
-        content: [{ type: "text", text: output.filter(Boolean).join("\n") }],
+        content: [{ type: "text", text: result.text }],
         details: {
           ok: true,
           partial: result.partial,

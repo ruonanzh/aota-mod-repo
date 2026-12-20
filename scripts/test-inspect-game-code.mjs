@@ -316,15 +316,15 @@ for (const [platform, embedded] of [
 test("read preserves long UTF-8 rows and never repeats an oversized page", t => {
   const run = fixture(t, "mac");
   const row = "界".repeat(10000);
-  const full = "a".repeat(32768);
-  writeFileSync(run.path, pack([["long.tscn", [row, row, full, full + "a"].join("\n")]]));
+  const full = "a".repeat(32500);
+  writeFileSync(run.path, pack([["long.tscn", [row, row, full, "a".repeat(32768)].join("\n")]]));
   const read = offset => run({ action: "read", path: "res://long.tscn", offset });
   for (const [offset, expected] of [row, row, full].entries()) {
     const result = read(offset + 1);
     assert.deepEqual(result.page, [expected]);
     assert.equal(result.next, offset + 2);
   }
-  assert.throws(() => read(4), /inspection limit/);
+  assert.throws(() => read(4), /Resource field 4 exceeds the 32 KiB page budget/);
   assert.equal(read(5).next, null);
 });
 
@@ -439,6 +439,39 @@ test("the registered inspect tool keeps provenance out of text and distinguishes
   assert.match(failed.content[0].text, /^FAIL: .*\nNEXT:/);
   writeFileSync(path, pack([["demo.gdc", script()]]));
   assert.match((await search("demo")).content[0].text, /^PASS:/);
+  const rows = Array.from({ length: 1301 }, (_, i) => i % 7 ? "界" + i : "");
+  const huge = "界".repeat(11000);
+  writeFileSync(path, pack([
+    ["rows.tscn", rows.join("\r\n")],
+    ["wide.gd", "match\n" + huge + "\nend"],
+    ["localization/zh.po", 'msgid "match"\nmsgstr "' + huge + '"'],
+    ["bad.gdc", "invalid"],
+    ...Array.from({ length: 700 }, (_, i) => ["demo" + i + "界".repeat(30) + ".gd", "x"]),
+  ]));
+  const combined = [];
+  for (let offset = 1; offset !== null;) {
+    const response = await execute({ action: "read", path: "rows.tscn", limit: 600, offset });
+    const lines = response.content[0].text.split("\n").slice(2);
+    offset = response.details.nextOffset;
+    if (offset) assert.equal(lines.pop(), "More results: offset=" + offset);
+    assert.equal(lines.length, Math.min(600, rows.length - combined.length));
+    combined.push(...lines);
+  }
+  assert.deepEqual(combined, rows);
+  const partialPage = await execute({ ...valid, limit: 500 });
+  const text = partialPage.content[0].text;
+  assert.ok(Buffer.byteLength(text) <= 32768);
+  const count = text.split("\n").filter(line => line.startsWith("res://")).length;
+  assert.equal(partialPage.details.nextOffset, count + 1);
+  assert.ok(text.includes("More results: offset=" + (count + 1)));
+  assert.match(text, /PARTIAL:.*NEXT: Check the listed entries/s);
+  assert.match(await output({ action: "read", path: "wide.gd", offset: 2 }), /RECORD_TOO_LARGE: Source line 2 .*\nNEXT: Use offset=3/);
+  const wideSearch = { action: "search", path: "wide.gd", query: "match" };
+  assert.match(await output(wideSearch), /Search result 1 .*\nNEXT: Retry with context=0\./);
+  assert.match(await output({ ...wideSearch, context: 0 }), /> 1 \| match/);
+  const translation = await output({ action: "translate", query: "match" });
+  assert.match(translation, /RECORD_TOO_LARGE: Translation entry 1/);
+  assert.doesNotMatch(translation, /offset=|More results/);
   writeFileSync(join(root, "tools/inspect-game/query.mjs"), 'throw new Error("fixture failure");');
   await assert.rejects(search("demo"), /^Error: PACK_READER_ERROR: fixture failure$/);
 });

@@ -241,9 +241,49 @@ function inspect(pack, q) {
   return { ...result, note };
 }
 
+const PAGE_BYTES = 32 * 1024;
+const continuation = next => "More results: offset=" + next;
+
+function pageText(result, q, source) {
+  if (result.lastLine !== undefined) {
+    return {
+      header: ["WARN: Source line " + q.offset + " exceeds the last available line " + result.lastLine + ".",
+        "NEXT: Use offset=" + result.lastLine + " or an earlier source line."],
+      footer: [],
+    };
+  }
+  const header = [(result.partial ? "PARTIAL: " : "PASS: ") + source];
+  if (result.note) header.push(result.note);
+  if (q.action === "search")
+    header.push((q.path ? "Matching lines: " : "Matching files: ") + result.lines.length);
+  const footer = [];
+  if (result.unread)
+    footer.push("NOTE: Could not read " + result.unread.count + " entries.",
+      ...result.unread.errors, "NEXT: Check the listed entries. Search results may be incomplete.");
+  else if (result.partial)
+    footer.push("NEXT: Inspect a narrower resource or script. Some records could not be decoded.");
+  return { header, footer };
+}
+
+function oversized(result, q, start) {
+  const search = q.action === "search";
+  const label = search ? "Search result" : result.sourceRows ? "Source line" :
+    q.action === "translate" ? "Translation entry" : "Resource field";
+  const number = result.sourceRows?.[start].number ?? start + 1;
+  const next = result.sourceRows?.[start + 1]?.number ?? start + 2;
+  const retry = search && (q.context ?? 3) > 0;
+  let hint = retry ? "Retry with context=0." : "This is the last record.";
+  if (start + 1 < result.lines.length) {
+    const skip = "offset=" + next + " to skip this " + label.split(" ").at(-1) + ".";
+    hint = (retry ? "Retry with context=0 or use " : "Use ") + skip;
+  }
+  return Object.assign(new PackError(label + " " + number + " exceeds the 32 KiB page budget.\nNEXT: " + hint),
+    { code: "RECORD_TOO_LARGE" });
+}
+
 // Each hit adds only context rows not already included by a previous hit.
 // Reserve both prefix bytes before deciding which hits fit on this page.
-function scriptPage({ rows, lines }, start, limit, context = 3) {
+function scriptPage({ rows, lines }, start, limit, context = 3, fits) {
   const selected = new Set(), indices = [];
   let bytes = 0, end = 0;
   for (const hit of lines.slice(start, start + limit)) {
@@ -253,10 +293,7 @@ function scriptPage({ rows, lines }, start, limit, context = 3) {
       bytes += Buffer.byteLength(rows[i].number + " | " + rows[i].text) + 2;
       if (indices.length || i > from) bytes++;
     }
-    if (bytes > 32 * 1024) {
-      if (!selected.size) throw new PackError("Pack section exceeds the inspection limit.");
-      break;
-    }
+    if (!fits(bytes, selected.size + 1)) break;
     for (let i = from; i < to; i++) indices.push(i);
     selected.add(hit);
     end = to;
@@ -267,29 +304,33 @@ function scriptPage({ rows, lines }, start, limit, context = 3) {
   return { page, count: selected.size };
 }
 
-function paginate(result, q) {
+function paginate(result, q, budget) {
   const start = result.sourceRows ? 0 : (q.offset ?? 1) - 1;
   const limit = q.limit ?? 45;
+  function nextOffset(count) {
+    const end = start + count;
+    return end < result.lines.length ? result.sourceRows?.[end].number ?? end + 1 : null;
+  }
+  function fits(bytes, count) {
+    const next = nextOffset(count);
+    const hintBytes = next === null ? 0 : Buffer.byteLength(continuation(next)) + 1;
+    if (bytes + hintBytes <= budget) return true;
+    if (count === 1) throw oversized(result, q, start);
+    return false;
+  }
   if (result.rows) {
-    const { page, count } = scriptPage(result, start, limit, q.context);
-    return { page, next: start + count < result.lines.length ? start + count + 1 : null };
+    const { page, count } = scriptPage(result, start, limit, q.context, fits);
+    return { page, next: nextOffset(count) };
   }
   const page = [];
   let byteCount = 0;
   for (const line of result.lines.slice(start, start + limit)) {
     const bytes = Buffer.byteLength(line) + (page.length ? 1 : 0);
-    if (byteCount + bytes > 32 * 1024) {
-      if (!page.length) throw new PackError("Pack section exceeds the inspection limit.");
-      break;
-    }
+    if (!fits(byteCount + bytes, page.length + 1)) break;
     byteCount += bytes;
     page.push(line);
   }
-  const end = start + page.length;
-  return {
-    page,
-    next: end < result.lines.length ? result.sourceRows?.[end].number ?? end + 1 : null,
-  };
+  return { page, next: nextOffset(page.length) };
 }
 
 export function queryGame(gameDir, platform, q) {
@@ -317,14 +358,25 @@ export function queryGame(gameDir, platform, q) {
           build;
     }
     const result = inspect(pack, q);
+    const source = basename(target);
+    const { header, footer } = pageText(result, q, source);
+    const overhead = [...header, ...footer].reduce((sum, line) => sum + Buffer.byteLength(line) + 1, 0);
+    const { page, next } = paginate(result, q, PAGE_BYTES - overhead);
+    const output = [...header, ...page];
+    if (!page.length && result.lastLine === undefined)
+      output.push(result.lines.length
+        ? "NOTE: offset=" + q.offset + " is past the " + result.lines.length + " available results."
+        : "No matching results on this page.");
+    if (next !== null) output.push(continuation(next));
+    const text = [...output, ...footer].join("\n");
+    if (Buffer.byteLength(text) > PAGE_BYTES) throw new PackError("Pack section exceeds the inspection limit.");
     return {
       partial: !!result.partial,
       total: result.lines.length,
       note: result.note,
       lastLine: result.lastLine,
       unread: result.unread,
-      ...paginate(result, q),
-      source: basename(target),
+      page, next, source, text,
       provenance: { steamBuild: build, godotVersion: pack.engine, packIndex: pack.signature },
     };
   } finally {
