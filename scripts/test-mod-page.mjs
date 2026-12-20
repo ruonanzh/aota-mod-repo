@@ -59,7 +59,7 @@ assert.equal(feedbackApi.readBlock(saved).controls.note, note);
 assert.equal(feedbackApi.readBlock(saved).comments[0].note, note);
 assert.equal(feedbackApi.withBlock(saved, [], {}).trim(), "<body></body>");
 
-function pageHarness() {
+function pageHarness(filePath = "/workspace/your_mods/demo/.preview/review.modpage.html") {
   const sent = [];
   const listeners = new Map();
   const nodes = new Map();
@@ -125,7 +125,7 @@ function pageHarness() {
     type: "editor:fileContent", requestId: request.requestId, data, revision, ...options,
   });
   const click = (id) => listeners.get(`${id}:click`)();
-  message({ type: "editor:init", writable: true, language: "en-US", file: { path: "your_mods/demo/.preview/review.modpage.html" } });
+  message({ type: "editor:init", writable: true, language: "en-US", file: { path: filePath } });
   return { api, sent, node, message, reply, click, images: () => images, control: () => control };
 }
 
@@ -137,7 +137,7 @@ test("same-directory PNGs are read once and saved feedback retains the original 
   const body = '<body><img src="preview.png"><img src="./preview.png"><img src="data:image/png;base64,AAAA"></body>';
   const initial = f.api.withBlock(body, [], { choice: "saved choice" });
   f.reply(f.sent[0], initial);
-  assert.deepEqual(f.sent.slice(1).map((request) => request.path), ["preview.png"]);
+  assert.deepEqual(f.sent.slice(1).map((request) => request.path), [".preview/preview.png"]);
   assert.equal(f.control().value, "saved choice");
   f.control().value = "draft choice";
   f.api.addComment("comment", "", "draft remark");
@@ -175,7 +175,7 @@ test("refresh reads new image bytes and discards displaced body and image respon
   f.reply(f.sent.at(-1), body);
   const newImage = f.images()[0];
   const newImageRequest = f.sent.at(-1);
-  assert.equal(newImageRequest.path, "preview.png");
+  assert.equal(newImageRequest.path, ".preview/preview.png");
   assert.notEqual(newImageRequest.requestId, oldImageRequest.requestId);
   f.reply(oldPageRequest, '<body><img src="old.png"></body>', "old-html");
   f.reply(newImageRequest, "Ag==", "new-png", imageReply);
@@ -186,12 +186,37 @@ test("refresh reads new image bytes and discards displaced body and image respon
   assert.equal(newImage.src, "data:image/png;base64,Ag==");
 });
 
-test("only sibling PNG filenames reach the host and failures identify the image", async () => {
+test("PNG paths start at the page directory and reach the host relative to the mod root", async () => {
   const f = pageHarness();
-  const blocked = ["../outside.png", "subdir/preview.png", "/outside.png", "C:\\outside.png", "https://example.com/preview.png", "preview.jpg"];
+  const files = ["placeholder.png", "assets/detail.png", "../preview.png", "../Textures/Items/watch.png",
+    "../Textures/Items/../Paper/潮汐%20怀表.PNG", "../.preview/assets/../placeholder.png"];
+  f.reply(f.sent[0], `<body>${files.map((file) => `<img src="${file}">`).join("")}</body>`);
+  assert.deepEqual(f.sent.slice(1).map((request) => request.path), [
+    ".preview/placeholder.png", ".preview/assets/detail.png", "preview.png", "Textures/Items/watch.png", "Textures/Paper/潮汐 怀表.PNG",
+  ]);
+  for (const request of f.sent.slice(1)) f.reply(request, "AQ==", "png", imageReply);
+  await flush();
+  assert.equal(f.images().length, files.length);
+  assert.ok(f.images().every((image) => image.src === "data:image/png;base64,AQ=="));
+  assert.equal(manifest.readScope, "mod");
+});
+
+test("a nested page resolves from its actual directory on Windows", () => {
+  const f = pageHarness("C:\\Workspace\\your_mods\\demo\\.preview\\detail\\report.modpage.html");
+  f.reply(f.sent[0], '<body><img src="local.png"><img src="../../art/portrait.png"></body>');
+  assert.deepEqual(f.sent.slice(1).map((request) => request.path), [
+    ".preview/detail/local.png", "art/portrait.png",
+  ]);
+});
+
+test("paths outside the mod and non-PNG references stay out of the host and errors name the image", async () => {
+  const f = pageHarness();
+  const blocked = ["../../other/preview.png", "../assets/../../outside.png", "/outside.png", "//server/file.png",
+    "C:\\outside.png", "https://example.com/preview.png", "preview.jpg", "../%2e%2e/outside.png", "path%2Fimage.png",
+    "path%5Cimage.png", "broken%.png", "foo.png/.", "foo.png/subdir/.."];
   const files = [...blocked, "missing.png", "broken.png"];
   f.reply(f.sent[0], `<body>${files.map((file) => `<img src="${file}">`).join("")}</body>`);
-  assert.deepEqual(f.sent.slice(1).map((request) => request.path), ["missing.png", "broken.png"]);
+  assert.deepEqual(f.sent.slice(1).map((request) => request.path), [".preview/missing.png", ".preview/broken.png"]);
   const images = f.images();
   for (const [i, path] of blocked.entries()) assert.ok(images[i].failure.includes(path));
   f.message({ type: "editor:error", requestId: f.sent[1].requestId, code: "READ_FAILED" });
@@ -200,5 +225,4 @@ test("only sibling PNG filenames reach the host and failures identify the image"
   assert.match(images.at(-2).failure, /Could not load image.*missing\.png/);
   images.at(-1).error();
   assert.match(images.at(-1).failure, /Could not load image.*broken\.png/);
-  assert.equal(manifest.readScope, "siblings");
 });

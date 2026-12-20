@@ -8,7 +8,6 @@
 const FEEDBACK_ID = "pi-page-feedback";
 const SCRIPT_RE = new RegExp(`<script[^>]*id="${FEEDBACK_ID}"[^>]*>[\\s\\S]*?</script>\\s*`, "i");
 const BLOCK_RE = new RegExp(`<script[^>]*id="${FEEDBACK_ID}"[^>]*>([\\s\\S]*?)</script>`, "i");
-const SIBLING_PNG = /^[^/\\:\x00-\x1f?#]+\.png$/i;
 const IMAGE_ERROR_TEXT = {
   "zh-CN": (name) => `无法加载图片「${name}」。`,
   "zh-TW": (name) => `無法載入圖片「${name}」。`,
@@ -104,22 +103,46 @@ function withBlock(content, nextComments, controls) {
 
 /* ---------- Render the page ---------- */
 
+// HTML paths start beside the open page. The bridge reads from the mod root.
+function modPngPath(openedPath, src) {
+  const pageInMod = openedPath.replaceAll("\\", "/").match(/(?:^|\/)your_mods\/[^/]+\/(.+)$/)?.[1];
+  if (!pageInMod || src.endsWith("/.") || src.endsWith("/..")) return null;
+  const parts = pageInMod.split("/").slice(0, -1);
+  for (const segment of src.split("/")) {
+    if (segment === ".") continue;
+    if (segment === "..") {
+      if (!parts.length) return null;
+      parts.pop();
+      continue;
+    }
+    let name;
+    try {
+      name = decodeURIComponent(segment);
+    } catch {
+      return null;
+    }
+    if (!name || /[/\\:\x00-\x1f?#]|[. ]$/.test(name)) return null;
+    parts.push(name);
+  }
+  return /\.png$/i.test(parts.at(-1) ?? "") ? parts.join("/") : null;
+}
+
 async function loadPreviewImage(image, reads) {
   const src = image.getAttribute("src").trim();
   if (!src || /^data:/i.test(src)) return;
   image.removeAttribute("src");
 
-  const name = src.replace(/^\.\//, "");
+  const path = modPngPath(pagePath, src);
   const showError = () => {
     const message = document.createElement("span");
     message.setAttribute("role", "status");
-    message.textContent = imageErrorText(name);
+    message.textContent = imageErrorText(src);
     image.replaceWith(message);
   };
-  if (!SIBLING_PNG.test(name)) return showError();
+  if (!path) return showError();
 
-  if (!reads.has(name)) reads.set(name, request("editor:readFile", { path: name }));
-  const result = await reads.get(name);
+  if (!reads.has(path)) reads.set(path, request("editor:readFile", { path }));
+  const result = await reads.get(path);
   if (!image.isConnected) return;
   if (result.encoding !== "base64" || result.mime !== "image/png" || !result.data) return showError();
   image.addEventListener("error", showError, { once: true });

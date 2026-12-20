@@ -5,6 +5,6 @@
   "match": ["your_mods/*/**.modpage.html"],
   "entry": "index.html",
   "mode": "edit",
-  "readScope": "siblings",
+  "readScope": "mod",
   "description": "Show a generated mod page, collect player comments and choices, and save them."
 }
