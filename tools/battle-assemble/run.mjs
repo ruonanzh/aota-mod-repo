@@ -1,9 +1,8 @@
-import { createHash } from "node:crypto";
 import { realpathSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import {
-  ART_REPOSITORY, MAX_METADATA_BYTES, MAX_REFERENCE_BYTES, jobPath, modFile, pathParts, portablePath,
+  ART_REPOSITORY, MAX_METADATA_BYTES, jobPath, modFile, pathParts, portablePath,
   publish, readChecked, readRequired, reserveJob,
 } from "../../.pi/lib/art-tool-files.ts";
 import { battleTemplateFormat, loadBattleCatalog } from "../../.pi/lib/battle-art.ts";
@@ -63,11 +62,9 @@ function readClip(mod, preview, clip) {
     [firstFrame] = receipt.references;
   }
 
-  const firstPath = modFile(workspace, mod, firstFrame, ".png");
   if (!Array.isArray(receipt.palette)) throw new Error(`Missing palette for ${clip}.`);
   return {
-    clip, dir, video, receipt, artifact, firstPath,
-    palette: normalizePalette(receipt.palette).sort(),
+    clip, dir, video, receipt, firstFrame,
     bytes: readRequired(workspace, artifact),
   };
 }
@@ -98,24 +95,15 @@ async function run() {
   const preview = join(mod, ".preview");
   const output = jobPath(workspace, mod, "champion-battle-", values.out);
   const inputs = clipNames.map((clip) => readClip(mod, preview, clip));
-  const firstPath = inputs[0].firstPath;
-  const firstFrameSha256 = createHash("sha256").update(readRequired(workspace, firstPath, MAX_REFERENCE_BYTES)).digest("hex");
-  const palette = inputs[0].palette;
-  for (const input of inputs) {
-    if (input.firstPath !== firstPath) throw new Error(`${input.clip} uses a different approved first frame.`);
-    const recordedHash = input.receipt.firstFrameSha256;
-    if ((input.video || recordedHash !== undefined) && recordedHash !== firstFrameSha256) {
-      throw new Error(`${input.clip}: the approved first frame has changed.`);
-    }
-    if (!isDeepStrictEqual(input.palette, palette)) throw new Error(`${input.clip} uses a different palette.`);
-  }
+  const firstFrames = new Set(inputs.map(input => input.firstFrame));
+  const palette = normalizePalette(inputs.flatMap(input => input.receipt.palette)).sort();
 
   const release = inputs.find(({ clip }) => clip === "release_forward");
   const releaseRegisterFrame = releaseFrame(release);
   const template = values.template;
   const catalog = await loadBattleCatalog(ART_REPOSITORY, battleTemplateFormat(template));
   const result = exportChampionBattle({
-    catalog, templateId: template, releaseRegisterFrame, palette,
+    catalog, templateId: template, releaseRegisterFrame,
     videos: Object.fromEntries(inputs.filter(({ video }) => video).map(({ clip, bytes, receipt }) => [clip, { atlas: bytes, fps: receipt.fps }])),
     singles: Object.fromEntries(inputs.filter(({ video }) => !video).map(({ clip, bytes }) => [clip, bytes])),
   });
@@ -129,7 +117,7 @@ async function run() {
     }
     publish(workspace, join(output, "result.json"), json({
       kind: "champion-battle-assembly", version: 1, template,
-      firstFrame: portablePath(workspace, firstPath), firstFrameSha256, palette, releaseRegisterFrame,
+      firstFrame: firstFrames.size === 1 ? inputs[0].firstFrame : undefined, palette, releaseRegisterFrame,
       sources: Object.fromEntries(inputs.map(({ clip, dir }) => [clip, portablePath(workspace, dir)])),
     }));
   } catch (error) {

@@ -46,7 +46,7 @@ const template = catalog.templates[templateId];
 const manifest = readJson(job, "battle-animations.json");
 if (manifest.template !== templateId || manifest.atlas !== "battle-atlas.png") throw new Error("Battle assembly manifest does not match the job.");
 const pages = new Map();
-let palette;
+const palette = new Set();
 let identity;
 for (const path of result.sources) {
   const source = modFile(workspace, mod, path, ".png");
@@ -58,9 +58,7 @@ for (const path of result.sources) {
   if (metadata.kind !== "battle-page" || metadata.template !== templateId || pages.has(metadata.page)) {
     throw new Error("Invalid or duplicate processed battle page metadata.");
   }
-  const colors = normalizePalette(metadata.palette).sort();
-  if (palette && !isDeepStrictEqual(colors, palette)) throw new Error("Processed battle pages must share a palette.");
-  palette ??= colors;
+  for (const color of normalizePalette(metadata.palette)) palette.add(color);
   const page = await loadBattlePage(ART_REPOSITORY, templateId, metadata.page, catalog);
   const reference = format === "4x4" ? markBattleReleaseFrame(page, manifest.release_register_frame) : page.png;
   const art = readBattleDesignCardInputs(workspace, mod, source, metadata.source);
@@ -84,7 +82,7 @@ const card = renderBattleDesignCard({
   name: values.name.trim(), lang: values.lang, suggestions: values.suggestion,
   originalName: values.lang === "zh" ? template.name_zh : templateId.replace(/_4x4$/, "").replace(/^./, (character) => character.toUpperCase()),
   template, atlas: exported.atlas, originalSheet: readBattleOriginalSheet(ART_REPOSITORY, templateId),
-  manifest, palette, identity, pages: manifest.pages.map((page) => pages.get(page)), clipPreviews: exported.clipPreviews,
+  manifest, palette: [...palette].sort(), identity, pages: manifest.pages.map((page) => pages.get(page)), clipPreviews: exported.clipPreviews,
   originalPreviews: readBattleOriginalPreviews(ART_REPOSITORY, templateId, clips),
 });
 const output = join(job, BATTLE_DESIGN_CARD);

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
@@ -365,7 +364,7 @@ test("single battle frame: preserve the approved input and exact prompt in a one
     const receipt = JSON.parse(readFileSync(join(cwd, result.details.receipt), "utf8"));
     assert.equal(receipt.clip, input.clip);
     assert.deepEqual(receipt.references, [firstFrame]);
-    assert.equal(receipt.firstFrameSha256, createHash("sha256").update(approved).digest("hex"));
+    assert.equal(receipt.firstFrameSha256, undefined);
     assert.equal(receipt.prompt, prompt);
     assert.equal((await call()).details.code, "OUTPUT_EXISTS");
     assert.equal(calls.length, 1);
@@ -401,7 +400,7 @@ test("single battle frame: processes past full-resolution sources and keeps art 
   const receipt = JSON.parse(readFileSync(join(cwd, result.details.receipt), "utf8"));
   assert.equal(receipt.clip, "dash_forward");
   assert.equal(receipt.source, source);
-  assert.equal(receipt.firstFrameSha256, createHash("sha256").update(approved).digest("hex"));
+  assert.equal(receipt.firstFrame, firstFrame);
   const preview = decodePng(readFileSync(join(cwd, result.details.preview)));
   assert.deepEqual([preview.width, preview.height], [648, 272]);
   const alphaAt = (x, y) => preview.rgba[(y * preview.width + x) * 4 + 3];

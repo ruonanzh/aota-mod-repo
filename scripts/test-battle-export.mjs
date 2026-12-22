@@ -327,7 +327,7 @@ test("the assembly command requires seven matching local receipts and an explici
     assert.equal(manifest.clips[name].frames.length, 8);
   }
   assert.deepEqual(manifest.sprite_offset, [2, -16]);
-  assert.equal(JSON.parse(readFileSync(join(output, "result.json"))).firstFrameSha256, firstFrameSha256);
+  assert.equal(JSON.parse(readFileSync(join(output, "result.json"))).firstFrame, firstFrame);
   assert.match(run("guard", "--release-register-frame", "2").stderr, /output exists/i);
   writeFileSync(join(sources.release_forward, "release-register.json"), JSON.stringify({
     kind: "battle-video-release-register", version: 1, clip: "release_forward", releaseRegisterFrame: 7,
@@ -339,14 +339,28 @@ test("the assembly command requires seven matching local receipts and an explici
   const damage = JSON.parse(readFileSync(damageReceipt));
   writeFileSync(damageReceipt, JSON.stringify({ ...damage, clip: "dead_forward" }));
   assert.match(run("wrong").stderr, /damage_forward.*receipt/i);
-  writeFileSync(damageReceipt, JSON.stringify({ ...damage, palette: ["#abcdef"] }));
-  assert.match(run("wrong").stderr, /damage_forward.*palette/i);
   writeFileSync(damageReceipt, JSON.stringify({ ...damage, firstFrameSha256: "b".repeat(64) }));
-  assert.match(run("stale").stderr, /damage_forward.*first frame.*changed/i);
-  const changed = Buffer.from(approved);
-  changed[changed.length - 1] ^= 1;
-  writeFileSync(join(workspace, firstFrame), changed);
-  assert.match(run("changed").stderr, /idle_forward.*first frame.*changed/i);
+  const stale = run("stale");
+  assert.equal(stale.status, 0, stale.stderr);
+  // A revised hit can use its own starting pose and colors. Older clips still carry hashes.
+  const revised = `${preview}/revised.png`;
+  writeFileSync(join(workspace, revised), approved);
+  writeFileSync(damageReceipt, JSON.stringify({ ...damage, firstFrame: revised, palette: ["#abcdef"], firstFrameSha256: undefined }));
+  const hitPath = join(sources.damage_forward, "asset.png");
+  const hit = decodePng(readFileSync(hitPath));
+  hit.rgba.set([171, 205, 239, 255], (2 * 80 + 38) * 4);
+  writeFileSync(hitPath, encodePng(hit));
+  rmSync(join(workspace, firstFrame));
+  const mixed = run("mixed");
+  assert.equal(mixed.status, 0, mixed.stderr);
+  const mixedDir = join(workspace, mixed.stdout.trim());
+  const mixedReceipt = JSON.parse(readFileSync(join(mixedDir, "result.json")));
+  assert.equal(mixedReceipt.firstFrame, undefined);
+  assert.ok(mixedReceipt.palette.includes("#abcdef"));
+  const atlas = decodePng(readFileSync(join(mixedDir, "battle-atlas.png")));
+  const hitSlot = manifest.clips.damage_forward.frames[0].slot;
+  assert.deepEqual(cropPixels(atlas, manifest.slots[hitSlot].region).rgba, hit.rgba);
+  assert.deepEqual(JSON.parse(readFileSync(join(mixedDir, "battle-animations.json"))), { ...manifest, release_register_frame: 7 });
 });
 
 test("the battle card command embeds seven clips and matched originals in one editable page", async (t) => {
@@ -370,7 +384,7 @@ test("the battle card command embeds seven clips and matched originals in one ed
     sources.push(`${pageJob}/page.png`);
     writeFileSync(join(pageDirectory, "page.png"), bytes);
     writeFileSync(join(pageDirectory, "result.json"), JSON.stringify({
-      kind: "battle-page", template: templateId, page, palette: ["#123abc"], source: `${pageJob}/raw.png`,
+      kind: "battle-page", template: templateId, page, palette: [page ? "#abcdef" : "#123abc"], source: `${pageJob}/raw.png`,
     }));
     if (page === 0) {
       writeFileSync(join(pageDirectory, "identity.png"), identity);
@@ -406,6 +420,8 @@ test("the battle card command embeds seven clips and matched originals in one ed
   assert.match(html, /<title>Guard &lt;name&gt; &amp; &quot;test&quot;<\/title>/);
   assert.match(html, /Frame 1 \(index 0\)/);
   assert.match(html, /Original frame 2 \(index 1\)/);
+  assert.match(html, /#ABCDEF/);
+  assert.match(html, /#123ABC/);
   const stockAtlas = decodePng(readFileSync(new URL("../reference/art-samples/champion-spritesheet/gladiator.png", import.meta.url)));
   const newAtlas = decodePng(output.atlas);
   const template = modernCatalog.templates[templateId];

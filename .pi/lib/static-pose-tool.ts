@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { realpathSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
 import { loadArkConfig } from "./ark-config-loader.ts";
@@ -143,7 +142,6 @@ interface PoseRequest {
   palette: readonly string[];
   references: ReadonlyArray<{ path: string; bytes: Buffer }>;
   clip?: SingleBattleClip;
-  firstFrameSha256?: string;
 }
 
 async function generatePose(
@@ -151,7 +149,7 @@ async function generatePose(
   dialog: ConsentDialog, dependencies: Dependencies,
 ): Promise<Outcome<{ raw: string; image: PngImage; receipt: string }>> {
   if (signal?.aborted) return fail("CANCELLED");
-  const { workspace, job, prompt, palette, references, clip, firstFrameSha256 } = input;
+  const { workspace, job, prompt, palette, references, clip } = input;
   let config: Readonly<ArkConfig>;
   try {
     config = dependencies.getConfig ? dependencies.getConfig(pi) : await loadArkConfig(pi);
@@ -171,7 +169,7 @@ async function generatePose(
     const endpoint = config.baseUrl + "/images/generations";
     const generation = arkImageParameters(config, prompt, BATTLE_SOURCE_SIZE, "opaque");
     writeReceipt(workspace, receipt, { ...generation, endpoint, region: config.region, billing: config.billing,
-      clip, references: references.map(reference => reference.path), palette, firstFrameSha256 });
+      clip, references: references.map(reference => reference.path), palette });
     submitted = true;
 
     const response = await requestArkImage(
@@ -234,7 +232,6 @@ export async function runSingleBattleFrameTool(
   const firstPath = modFile(workspace, mod, params.firstFrame, ".png");
   const firstFrame = portablePath(workspace, firstPath);
   const referenceBytes = readRequired(workspace, firstPath, MAX_REFERENCE_BYTES);
-  const firstFrameSha256 = createHash("sha256").update(referenceBytes).digest("hex");
   let startingImage: PngImage;
   try {
     if (!hasBattleSourceSize(readPngSize(referenceBytes))) throw new Error("BATTLE_FRAME_SIZE_MISMATCH");
@@ -262,7 +259,7 @@ export async function runSingleBattleFrameTool(
   if (action === "generate") {
     const prompt = requireArtPrompt(params.prompt);
     const references = [{ path: firstFrame, bytes: referenceBytes }];
-    const generated = await generatePose(pi, ctx, { workspace, job, prompt, palette, references, clip, firstFrameSha256 }, signal, dialog, {});
+    const generated = await generatePose(pi, ctx, { workspace, job, prompt, palette, references, clip }, signal, dialog, {});
     if (!generated.ok) return { ...base, ...generated };
     ({ raw, image, receipt } = generated);
   } else {
@@ -278,7 +275,7 @@ export async function runSingleBattleFrameTool(
     const png = await downscalePose(image, palette, signal);
     if (action === "process") {
       if (!reserveJob(workspace, job)) return { ...base, ...fail("OUTPUT_EXISTS", raw) };
-      writeReceipt(workspace, receipt, { ...base, firstFrame, firstFrameSha256, source: raw, palette });
+      writeReceipt(workspace, receipt, { ...base, firstFrame, source: raw, palette });
     }
     const files = writePose(workspace, job, png, comparison, raw, receipt);
     return { ...base, ok: true, ...files, firstFrame };

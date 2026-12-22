@@ -52,7 +52,7 @@ const registerFile = "release-register.json";
 
 type Workspace = { workspace: string; mod: string };
 type Job = Workspace & { job: string; clip: BattleVideoClip };
-type FrameRecipe = { firstFrame: string; firstFrameSha256: string; palette: readonly string[] };
+type FrameRecipe = { firstFrame: string; palette: readonly string[] };
 type VideoRequest = FrameRecipe & {
   kind: "ark-battle-video-request"; version: 1; clip: BattleVideoClip; endpoint: string;
   region: ArkConfig["region"]; billing: ArkConfig["billing"];
@@ -143,7 +143,7 @@ function initialFrame(workspace: Workspace, path: string | undefined, paletteInp
   if (!palette) throw new Error("PALETTE_REQUIRED");
   validateChromaKey(BATTLE_CHROMA_KEY, palette);
   if (!hasBattleSourceSize(readPngSize(bytes))) throw new Error("INVALID_BATTLE_VIDEO_FIRST_FRAME");
-  return { bytes, image: decodePng(bytes), recipe: { firstFrame: portablePath(root, input), firstFrameSha256: sha256(bytes), palette } };
+  return { bytes, image: decodePng(bytes), recipe: { firstFrame: portablePath(root, input), palette } };
 }
 
 function restoreRecipe(job: Job, name: string, kind: string): FrameRecipe | undefined {
@@ -151,7 +151,7 @@ function restoreRecipe(job: Job, name: string, kind: string): FrameRecipe | unde
   if (value === undefined) return undefined;
   const saved = value as Partial<VideoRequest> | null;
   if (!saved || saved.kind !== kind || saved.version !== 1 || saved.clip !== job.clip ||
-    typeof saved.firstFrame !== "string" || typeof saved.firstFrameSha256 !== "string" ||
+    typeof saved.firstFrame !== "string" ||
     !Array.isArray(saved.palette) || !saved.palette.every(color => typeof color === "string")) {
     throw new Error("INVALID_VIDEO_RECEIPT");
   }
@@ -165,18 +165,15 @@ async function processApprovedFrame(image: PngImage, palette: readonly string[],
   return approved;
 }
 
-function restoreApprovedFrame(job: Job, recipe: FrameRecipe) {
+function restoreApprovedFrame(job: Job) {
   const bytes = readRequired(job.workspace, taskPath(job, firstFrameFile), MAX_REFERENCE_BYTES);
-  if (sha256(bytes) !== recipe.firstFrameSha256) throw new Error("INVALID_VIDEO_RECEIPT");
+  if (!hasBattleSourceSize(readPngSize(bytes))) throw new Error("INVALID_VIDEO_RECEIPT");
   return decodePng(bytes);
 }
 
-function verifyRecipeOptions(job: Job, recipe: FrameRecipe, params: BattleVideoParams): void {
-  if (!params.firstFrame && !params.palette) return;
-  const updated = params.firstFrame ? initialFrame(job, params.firstFrame, params.palette ?? recipe.palette).recipe : undefined;
-  const palette = updated?.palette ?? getPalette(job.workspace, job.mod, params.palette);
-  if ((updated && updated.firstFrameSha256 !== recipe.firstFrameSha256) ||
-    (palette && JSON.stringify(palette) !== JSON.stringify(recipe.palette))) throw new Error("OUTPUT_CONFLICT");
+function checkJobPalette(job: Job, recipe: FrameRecipe, params: BattleVideoParams): void {
+  const palette = getPalette(job.workspace, job.mod, params.palette);
+  if (palette && JSON.stringify(palette) !== JSON.stringify(recipe.palette)) throw new Error("OUTPUT_CONFLICT");
 }
 
 function checkAtlas(image: PngImage, palette: readonly string[]): AtlasCheck {
@@ -246,7 +243,7 @@ async function processVideo(
   writeBytes(job, "tail-check.png", encodePng(closing));
   const result: BattleVideoProcessReceipt = {
     kind: "battle-video", version: 1, clip: job.clip, ...checks,
-    firstFrame: recipe.firstFrame, firstFrameSha256: recipe.firstFrameSha256, palette: recipe.palette,
+    firstFrame: recipe.firstFrame, palette: recipe.palette,
     atlas: taskRelative(job, "atlas.png"), preview: taskRelative(job, "preview.apng"), gif: taskRelative(job, "preview.gif"), frames: paths,
     raw: taskRelative(job, rawFile), sourceSha256: sha256(raw),
     sampledFrames, tailFrame, fps, playbackSeconds,
@@ -437,7 +434,7 @@ export async function runBattleVideoTool(
         kind: "ark-battle-video-request", version: 1, clip, ...approvedRecipe, endpoint, region: config.region,
         billing: config.billing, ...generation, content: [
           text, ...roles.map(role => ({ type: "image_url", role, path: approvedRecipe.firstFrame,
-            snapshot: taskRelative(job, firstFrameFile), size: BATTLE_SOURCE_SIZE, sha256: approvedRecipe.firstFrameSha256 })),
+            snapshot: taskRelative(job, firstFrameFile), size: BATTLE_SOURCE_SIZE })),
         ],
       });
       // The request receipt prevents resubmission even if the POST result is lost.
@@ -456,7 +453,7 @@ export async function runBattleVideoTool(
       if (original && sha256(readRequired(workspace, original, MAX_DOWNLOAD_BYTES)) !== sha256(raw)) throw new Error("OUTPUT_CONFLICT");
       const result = completedProcess(job, raw);
       if (result) {
-        verifyRecipeOptions(job, result, params);
+        checkJobPalette(job, result, params);
         return { ...result, ...base, ...trace, ...selectedRegister(job, params.releaseRegisterFrame),
           ok: true, path: result.atlas, receipt: taskRelative(job, processFile) };
       }
@@ -490,8 +487,8 @@ export async function runBattleVideoTool(
     trace.raw = taskRelative(job, rawFile);
     recipe ??= request ?? localInput;
     if (!recipe) throw new Error("INVALID_VIDEO_RECEIPT");
-    if (!input) verifyRecipeOptions(job, recipe, params);
-    const originalImage = input?.image ?? restoreApprovedFrame(job, recipe);
+    if (!input) checkJobPalette(job, recipe, params);
+    const originalImage = input?.image ?? restoreApprovedFrame(job);
     const result = await processVideo(job, recipe, raw,
       approved ?? await processApprovedFrame(originalImage, recipe.palette, signal),
       decoder ?? await findDecoder(signal), signal);

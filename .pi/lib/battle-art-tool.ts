@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import {
@@ -112,7 +111,7 @@ export type BattleArtResult = References | PageResult | AssemblyResult | CheckRe
 type TemplateRevision = { template: string; build: string; packIndex: string };
 type PageRecipe = TemplateRevision & { page: number; palette: string[]; chromaKey: string; releaseRegisterFrame?: number };
 type BattleReceipt = PageRecipe & GenerationReceipt & { type: "battle" };
-type PageMetadata = PageRecipe & { version: 1; kind: "battle-page"; sha256: string; source?: string };
+type PageMetadata = PageRecipe & { version: 1; kind: "battle-page"; source?: string };
 type AssemblyMetadata = TemplateRevision & { version: 1; kind: "battle-assembly"; clips?: string[]; sources: string[]; releaseRegisterFrame?: number };
 type BattleMetadata = PageMetadata | AssemblyMetadata;
 
@@ -126,10 +125,6 @@ const PLAYBACK = "preview.apng";
 
 function json(value: unknown): Buffer {
   return Buffer.from(JSON.stringify(value, null, 2) + "\n");
-}
-
-function sha256(bytes: Buffer): string {
-  return createHash("sha256").update(bytes).digest("hex");
 }
 
 function failure(action: Failure["action"], code: string, extra: Partial<Failure> = {}): Failure {
@@ -260,7 +255,7 @@ async function finishPage(
   if (action === "process" && !reserveJob(workspace, job)) return failure(action, "OUTPUT_EXISTS");
   const pageRecord: PageMetadata = {
     ...revision(page.catalog, page.templateId), page: page.pageIndex, palette: recipe.palette, chromaKey: recipe.chromaKey, releaseRegisterFrame: recipe.releaseRegisterFrame,
-    version: 1, kind: "battle-page", sha256: sha256(png),
+    version: 1, kind: "battle-page",
   };
   const names = [PAGE, "preview.png", RESULT];
   publish(workspace, join(job, PAGE), png);
@@ -341,7 +336,7 @@ function readMetadata(workspace: string, mod: string, source: string, names: rea
   if (!record || record.version !== 1 || typeof record.template !== "string" ||
     typeof record.build !== "string" || typeof record.packIndex !== "string") throw new Error("INVALID_RESULT_METADATA");
   if (record.kind === "battle-page" && Number.isSafeInteger(record.page) && Array.isArray(record.palette) &&
-    typeof record.chromaKey === "string" && /^[0-9a-f]{64}$/.test(record.sha256)) return record;
+    typeof record.chromaKey === "string") return record;
   if (record.kind === "battle-assembly" && Array.isArray(record.sources) && record.sources.every(path => typeof path === "string") &&
     (record.clips === undefined || (Array.isArray(record.clips) && record.clips.every(name => typeof name === "string")))) return record;
   throw new Error("INVALID_RESULT_METADATA");
@@ -352,9 +347,6 @@ async function readProcessedPage(workspace: string, catalog: BattleCatalog, asse
   const page = await pageOf(catalog, record.template, record.page);
   const png = readRequired(workspace, asset);
   const check = checkBattlePage({ ...record, page, png });
-  if (sha256(png) !== record.sha256) {
-    return { png, check: { ...check, ok: false, errors: [...check.errors, "Processed PNG differs from its saved result."] } };
-  }
   return { png, check };
 }
 
@@ -363,7 +355,7 @@ async function collectPages(
 ) {
   const pages = new Map<number, Buffer>();
   const required = requiredBattlePages(catalog, record.template, record.clips);
-  let palette: string[] | undefined;
+  const palette = new Set<string>();
   let releaseRegisterFrame: number | undefined;
   const pageSources = [];
   for (const input of record.sources) {
@@ -375,14 +367,12 @@ async function collectPages(
     if (pages.has(metadata.page)) throw new Error("DUPLICATE_PAGE");
     const { png, check } = await readProcessedPage(workspace, catalog, source, metadata);
     if (!check.ok) throw new Error(`PAGE_CHECK_FAILED: Battle page ${metadata.page}: ${check.errors.join(" ")}`);
-    const colors = validateBattleColors(metadata.palette, metadata.chromaKey).palette.sort();
-    if (palette && colors.join(",") !== palette.join(",")) throw new Error("PAGE_PALETTE_MISMATCH");
-    palette = colors;
+    for (const color of metadata.palette) palette.add(color);
     if (metadata.page === 0) releaseRegisterFrame = metadata.releaseRegisterFrame;
     pages.set(metadata.page, png);
     pageSources.push({ page: metadata.page, source, originalSource: metadata.source });
   }
-  return { pages, palette: palette ?? [], releaseRegisterFrame, pageSources, missing: required.filter(page => !pages.has(page)) };
+  return { pages, palette: [...palette].sort(), releaseRegisterFrame, pageSources, missing: required.filter(page => !pages.has(page)) };
 }
 
 function buildAssembly(catalog: BattleCatalog, record: AssemblyMetadata, pages: ReadonlyMap<number, Buffer>, card = false) {

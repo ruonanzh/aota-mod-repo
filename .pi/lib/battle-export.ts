@@ -66,7 +66,7 @@ interface ChampionBattleExportOptions {
   templateId: string;
   singles: Readonly<Record<SingleClip, Buffer>>;
   videos: Readonly<Record<VideoClip, { atlas: Buffer; fps: number }>>;
-  palette: readonly string[];
+  palette?: readonly string[];
   releaseRegisterFrame: number;
 }
 
@@ -232,7 +232,7 @@ export function exportChampionBattle({ catalog, templateId, singles, videos, pal
   const template = catalog.templates[templateId];
   const [frameWidth, frameHeight] = BATTLE_FRAME_SIZE;
   checkReleaseFrame(releaseRegisterFrame, VIDEO_FRAME_COUNT - 1);
-  const colors = normalizePalette(palette);
+  const colors = palette && normalizePalette(palette);
   const inputs = [
     ...BATTLE_VIDEO_CLIPS.map((name) => ({
       name, bytes: videos[name]?.atlas, fps: videos[name]?.fps, count: VIDEO_FRAME_COUNT, loop: name !== "release_forward", weight: 1,

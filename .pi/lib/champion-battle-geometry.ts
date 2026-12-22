@@ -33,11 +33,11 @@ export function hasBattleSourceSize({ width, height }: PngSize): boolean {
   return width === BATTLE_SOURCE_SIZE[0] && height === BATTLE_SOURCE_SIZE[1];
 }
 
-export function measureBattleFrame(image: PngImage, palette: readonly string[]) {
+export function measureBattleFrame(image: PngImage, palette?: readonly string[]) {
   const { width, height, rgba } = image;
   const size: ArtSize = [width, height];
   const alpha = { opaque: 0, transparent: 0, partial: 0 };
-  const allowed = new Set(palette.map(color => Number.parseInt(color.slice(1), 16)));
+  const allowed = palette && new Set(palette.map(color => Number.parseInt(color.slice(1), 16)));
   let paletteMismatches = 0;
   let left = width, top = height, right = -1, bottom = -1;
   for (let i = 0; i < rgba.length; i += 4) {
@@ -48,7 +48,7 @@ export function measureBattleFrame(image: PngImage, palette: readonly string[]) 
     }
     if (opacity === 255) alpha.opaque++;
     else alpha.partial++;
-    if (!allowed.has(rgba.readUIntBE(i, 3))) paletteMismatches++;
+    if (allowed && !allowed.has(rgba.readUIntBE(i, 3))) paletteMismatches++;
     const x = (i / 4) % width;
     const y = Math.floor(i / 4 / width);
     left = Math.min(left, x);

@@ -249,7 +249,6 @@ test("offline assembly rejects incomplete, duplicated or cross-template pages an
   assert.deepEqual((await call({ ...assembly, sources: [first, second] })).missingPages, [2]);
   assert.equal((await call({ ...assembly, sources: [first, first, second, third] })).code, "DUPLICATE_PAGE");
   assert.equal((await call({ ...assembly, sources: [foreign, second, third] })).code, "PAGE_TEMPLATE_MISMATCH");
-  assert.equal((await call({ ...assembly, sources: [first, second, differentPalette] })).code, "PAGE_PALETTE_MISMATCH");
   const metadataPath = join(root, firstMetadata);
   const metadataBytes = readFileSync(metadataPath);
   writeFileSync(metadataPath, JSON.stringify({ ...JSON.parse(metadataBytes), build: "0" }));
@@ -265,9 +264,12 @@ test("offline assembly rejects incomplete, duplicated or cross-template pages an
     }
   }
   writeFileSync(pagePath, encodePng(page));
-  const tampered = await call({ action: "check", source: first });
-  assert.deepEqual(tampered.check.errors, ["Processed PNG differs from its saved result."]);
-  assert.equal((await call({ ...assembly, sources: [first, second, third] })).code, "PAGE_CHECK_FAILED");
+  writeFileSync(metadataPath, JSON.stringify({ ...JSON.parse(metadataBytes), sha256: "0".repeat(64) }));
+  assert.equal((await call({ action: "check", source: first })).ok, true);
+  const edited = await call({ ...assembly, name: "edited", sources: [first, second, differentPalette] });
+  assert.equal(edited.ok, true);
+  assert.equal((await call({ action: "check", source: edited.path })).ok, true);
+  writeFileSync(metadataPath, metadataBytes);
   writeFileSync(pagePath, pageBytes);
   assert.equal(existsSync(join(root, modDir, ".preview/battle-art-archer")), false);
   const done = await call({ ...assembly, sources: [third, first, second] });

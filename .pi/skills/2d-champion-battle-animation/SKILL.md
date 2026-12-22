@@ -331,7 +331,8 @@ node tools/art-card/render-battle-clip.mjs --job "your_mods/<mod_directory_name>
 
 ## Bind the complete battle sprite
 
-Use all seven reviewed clips from the same approved starting frame and palette.
+Use the player's approved version of each clip.
+When the player revises an action, reuse the other approved clips.
 Each frame uses an 80 by 68 canvas. The ground origin is `(38, 50)` and the sprite offset is `(2, -16)`.
 
 **Example assembly.** Replace each job placeholder with its workspace-relative preview directory. Use the reviewed release index or the player's override.

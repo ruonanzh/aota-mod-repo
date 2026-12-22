@@ -336,7 +336,8 @@ test("battle review cards preserve the starting frame and each cumulative action
   receipt(pose, "request", { references: ["Bastion.png", concept], palette });
   file(`${dash}/raw.png`, raw);
   receipt(dash, "request", { references: [firstFrame], clip: "dash_forward", palette });
-  receipt(guard, "process", { firstFrame, source: `${dash}/raw.png`, clip: "mitigate_forward", palette });
+  file(preview + "/revised.png", raw);
+  receipt(guard, "process", { firstFrame: preview + "/revised.png", source: `${dash}/raw.png`, clip: "mitigate_forward", palette: ["#654321"] });
   const run = (...args) => execFileSync(process.execPath, [render, "--name", "Lamp <Keeper>", ...args],
     { cwd: root, stdio: "pipe", encoding: "utf8" }).trim();
 
@@ -353,6 +354,9 @@ test("battle review cards preserve the starting frame and each cumulative action
   assert.equal(run("--job", dash, "--job", guard, "--lang", "en", "--suggestion", "Raise <shield> & hold."),
     `${guard}/design-card.modpage.html`);
   const later = card(guard);
+  assert.match(later, /#123456/);
+  assert.match(later, /#654321/);
+  assert.equal(later.match(/class="setup"/g).length, 2);
   assert.match(later, /data-clip="dash_forward"/);
   assert.match(later, /data-clip="mitigate_forward"/);
   assert.match(later, /Suggested changes[\s\S]*Raise &lt;shield&gt; &amp; hold\./);
@@ -384,4 +388,8 @@ test("eight-frame card compares the same-slot Bastion animation and preserves a 
   assert.match(card,/1-second playback/);
   assert.match(card,/Original Bastion \(matched duration\)/);
   assert.match(card,/Keep &lt;shield&gt;/);
+  file("first-frame.png", readFileSync(join(root, job, "approved.png")));
+  unlinkSync(join(root, job, "approved.png"));
+  execFileSync(process.execPath, [render,"--job",job,"--name","Lamp <Keeper>","--lang","en","--suggestion","Keep <shield>"], {cwd:root,stdio:"pipe"});
+  assert.equal(readFileSync(join(root, job, "design-card.modpage.html"), "utf8"), card);
 });

@@ -155,7 +155,9 @@ test("process and atlas check stay local and allow choosing one register from th
   const result = await run({ source, prompt: undefined });
   await verifyOutput(cwd, result);
   assert.equal(result.releaseRegisterFrame, undefined);
-  const chosen = await run({ firstFrame: undefined, palette: undefined, prompt: undefined, releaseRegisterFrame: 4 });
+  // Selecting a cue on a finished job uses its saved frames even if the pose moved.
+  rmSync(join(cwd, params.firstFrame));
+  const chosen = await run({ palette: undefined, prompt: undefined, releaseRegisterFrame: 4 });
   assert.equal(chosen.ok, true);
   assert.equal(chosen.releaseRegisterFrame, 4);
   assert.equal(chosen.releaseRegister, result.frames[4]);
@@ -166,7 +168,7 @@ test("process and atlas check stay local and allow choosing one register from th
   const recoloring = await run({ action: "check", source: result.path, palette: ["#e9e2d6"], firstFrame: undefined, prompt: undefined });
   assert.equal(recoloring.code, "CHECK_FAILED");
   assert(recoloring.check.frames.every(frame => frame.paletteMismatches > 0));
-  const wrongAtlas = await run({ action: "check", source: params.firstFrame, firstFrame: undefined, prompt: undefined });
+  const wrongAtlas = await run({ action: "check", source: result.frames[0], firstFrame: undefined, prompt: undefined });
   assert.equal(wrongAtlas.code, "CHECK_FAILED");
   assert.deepEqual(calls, []);
   assert.deepEqual(confirms, []);

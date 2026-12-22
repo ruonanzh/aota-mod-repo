@@ -62,7 +62,6 @@ const labels = {
   damage_forward: ["受击", "Hit"], dead_forward: ["倒地", "Fallen"],
 };
 const frames = new Map();
-let palette, firstFrame;
 for (const { folder } of jobs) {
   const request = readReceipt(folder, "request.json");
   const localReceipt = pose ? undefined : readReceipt(folder, "process.json");
@@ -72,16 +71,12 @@ for (const { folder } of jobs) {
   if ((!pose && !SINGLE_BATTLE_CLIPS.includes(clip)) || frames.has(clip)) throw new Error("INVALID_BATTLE_REVIEW_JOBS");
   const reference = pose ? record.references?.[1] : request ? record.references?.[0] : record.firstFrame;
   if (typeof reference !== "string" || !Array.isArray(record.palette)) throw new Error("INVALID_BATTLE_REVIEW_RECEIPT");
-  const colors = normalizePalette(record.palette);
-  if (firstFrame !== undefined && (firstFrame !== reference || !isDeepStrictEqual([...palette].sort(), [...colors].sort()))) {
-    throw new Error("INCONSISTENT_BATTLE_REVIEW_INPUTS");
-  }
-  palette ??= colors;
-  firstFrame ??= reference;
   const raw = localReceipt ? localPng(record.source) : pngAt(folder, "raw.png");
-  frames.set(clip, { raw: requireSize(raw, 1200, 1020), finished: reviewFrame(pngAt(folder, "asset.png")) });
+  frames.set(clip, {
+    reference, palette: normalizePalette(record.palette),
+    raw: requireSize(raw, 1200, 1020), finished: reviewFrame(pngAt(folder, "asset.png")),
+  });
 }
-const reference = pose ? localPng(firstFrame) : requireSize(localPng(firstFrame), 1200, 1020);
 const { templates } = await loadBattleCatalog(ART_REPOSITORY);
 const bastion = templates.bastion;
 const ground = BATTLE_GROUND_ORIGIN;
@@ -97,12 +92,22 @@ const tr = (cn, en) => zh ? cn : en;
 const name = escapeCardText(values.name.trim());
 const title = pose ? tr("起始帧确认", "Starting frame approval") : tr("单帧动作验收", "Single-frame action review");
 const figure = (png, caption, sprite = false) => `<figure><div class="${sprite ? "sprite" : "image"}"><img src="${imageUri(png)}" alt="${escapeCardText(caption)}"></div><figcaption>${escapeCardText(caption)}</figcaption></figure>`;
-const colors = palette.map((hex) => `<li><span style="background:${hex}"></span><code>${hex.toUpperCase()}</code></li>`).join("");
 const referenceTitle = pose ? tr("角色设计稿", "Approved concept") : tr("已确认的起始帧 · 1200 × 1020", "Approved starting frame · 1200 × 1020");
+function renderSetup(frame) {
+  const reference = localPng(frame.reference);
+  if (!pose) requireSize(reference, 1200, 1020);
+  const colors = frame.palette.map((hex) => `<li><span style="background:${hex}"></span><code>${hex.toUpperCase()}</code></li>`).join("");
+  return `<section class="setup">${figure(inspectionPng(reference, 384), referenceTitle)}
+<div><h2>${tr("角色色板", "Champion palette")}</h2><ul class="colors">${colors}</ul></div></section>`;
+}
+let previous;
 const sections = (pose ? ["idle_forward"] : SINGLE_BATTLE_CLIPS).filter(clip => frames.has(clip)).map(clip => {
   const frame = frames.get(clip);
+  const setup = previous?.reference === frame.reference && isDeepStrictEqual(previous.palette, frame.palette)
+    ? "" : renderSetup(frame);
+  previous = frame;
   const heading = pose ? tr("确认这一版起始帧", "Review this starting frame") : labels[clip][zh ? 0 : 1];
-  return `<section class="action" data-clip="${clip}"><h2>${heading}</h2>${pose ? "" : `<p><code>${clip}</code></p>`}
+  return `${setup}<section class="action" data-clip="${clip}"><h2>${heading}</h2>${pose ? "" : `<p><code>${clip}</code></p>`}
 <div class="views">${figure(inspectionPng(frame.raw, 480), tr("方舟原图 · 1200 × 1020", "Ark original · 1200 × 1020"))}
 ${figure(frame.finished, pose ? tr("unfake 预览 · 80 × 68", "unfake preview · 80 × 68") : tr("unfake 成品 · 80 × 68", "unfake frame · 80 × 68"), true)}
 ${figure(originalFrame(clip), tr("堡垒原版 · 同一地面原点", "Original Bastion · same ground origin"), true)}</div></section>`;
@@ -123,8 +128,6 @@ body:has(> .battle-review){margin:0;background:#111827}
 .battle-review .suggestions{margin:1.4rem 0;padding:1rem;background:#372b17;color:#fff0c5;border-left:4px solid #f4c561}.battle-review .suggestions h2{color:#ffdc85}.battle-review .suggestions ol{margin:.2rem 0 0;padding-left:1.5rem}.battle-review .suggestions li+li{margin-top:.3rem}
 @media(max-width:35rem){.battle-review :is(.setup,.views){grid-template-columns:1fr}.battle-review :is(.sprite,.image){max-width:20rem}}
 </style></head><body><main class="battle-review"><header><h1>${name}</h1><p>${title}</p></header>
-<section class="setup">${figure(inspectionPng(reference, 384), referenceTitle)}
-<div><h2>${tr("角色色板", "Champion palette")}</h2><ul class="colors">${colors}</ul></div></section>
 ${sections}
 ${renderBattleCardSuggestions(values.suggestion, values.lang)}
 </main></body></html>\n`;

@@ -64,7 +64,8 @@ const tiles = record.frames.map((path,i) => {
   return figure(bytes,label+cue,`data-export-frame="${i}"`);
 }).join("\n");
 const preview = outputBytes(record.preview,"preview.apng");
-const pose = readRequired(workspace,modFile(workspace,mod,record.firstFrame,".png"));
+const pose = readChecked(workspace, join(job, "first-frame.png")) ??
+  readRequired(workspace, modFile(workspace, mod, record.firstFrame, ".png"));
 const palette = normalizePalette(record.palette).map(color=>`<li><i style="background:${color}"></i>${color.toUpperCase()}</li>`).join("");
 const raw = modFile(workspace,mod,record.raw,".mp4");
 const size = checkedPath(workspace,raw,"file")?.size;
