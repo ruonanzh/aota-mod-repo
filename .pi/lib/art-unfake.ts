@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { executable } from "../../tools/art-portrait/native.mjs";
+import { executable } from "../../tools/art-portrait/native.ts";
 import { decodePng, encodePng, type PngImage } from "./art-png.ts";
 
 const run = promisify(execFile);

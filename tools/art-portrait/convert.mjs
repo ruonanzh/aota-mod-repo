@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { checkDimensions, decodePng, readPngSize } from "../../.pi/lib/art-png.ts";
 
-import { executable, readPalette } from "./native.mjs";
+import { executable, readPalette } from "./native.ts";
 
 const run = promisify(execFile);
 const width = 172;

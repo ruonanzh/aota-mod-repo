@@ -4,7 +4,7 @@ import { link, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { decodePng, encodePng } from "../../.pi/lib/art-png.ts";
-import { executable, readPalette } from "./native.mjs";
+import { executable, readPalette } from "./native.ts";
 import { addOutline } from "./outline.ts";
 
 const run = promisify(execFile);

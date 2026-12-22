@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { cpSync, readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, dirname, relative } from "node:path";
 import { registerHooks } from "node:module";
@@ -472,6 +472,15 @@ test("the registered inspect tool keeps provenance out of text and distinguishes
   const translation = await output({ action: "translate", query: "match" });
   assert.match(translation, /RECORD_TOO_LARGE: Translation entry 1/);
   assert.doesNotMatch(translation, /offset=|More results/);
+  const reader = join(root, "tools/inspect-game/query.mjs");
+  const original = readFileSync(reader, "utf8");
+  for (const version of ["A", "B"]) {
+    writeFileSync(reader, original.replace("const source = basename(target);", 'const source = "' + version + '-" + process.pid;'));
+    const response = await read("wide.gd");
+    const firstLine = response.content[0].text.split("\n")[0];
+    assert.match(firstLine, new RegExp("^PASS: " + version + "-[0-9]+$"));
+    assert.notEqual(Number(firstLine.split("-")[1]), process.pid);
+  }
   writeFileSync(join(root, "tools/inspect-game/query.mjs"), 'throw new Error("fixture failure");');
   await assert.rejects(search("demo"), /^Error: PACK_READER_ERROR: fixture failure$/);
 });

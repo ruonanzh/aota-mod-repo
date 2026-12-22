@@ -9,7 +9,7 @@ export function executable() {
   throw new Error("Set UNFAKE_BIN to a native unfake executable for this platform.");
 }
 
-export async function readPalette(palette) {
+export async function readPalette(palette: string) {
   const colors = (await readFile(palette, "utf8")).split(/\r?\n/).map((v) => v.trim().toLowerCase()).filter(Boolean);
   if (!colors.length || colors.some((v) => !/^#[0-9a-f]{6}$/.test(v))) throw new Error("Use one #RRGGBB colour per line in the palette.");
   return colors;

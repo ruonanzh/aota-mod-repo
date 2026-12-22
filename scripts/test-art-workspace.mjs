@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 
@@ -42,5 +42,30 @@ test("the trusted workspace exposes direct art tools without loading project art
     }
   } finally {
     await session.dispose();
+  }
+});
+
+test("extension imports stay in reloadable TypeScript throughout the local dependency graph", async () => {
+  const { default: ts } = await import("../../pi-desktop/node_modules/typescript/lib/typescript.js");
+  const entries = join(cwd, ".pi/extensions");
+  const seen = new Set();
+  function visit(file) {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const imports = ts.preProcessFile(readFileSync(file, "utf8"), true, true).importedFiles;
+    for (const { fileName } of imports) {
+      if (!fileName.startsWith(".")) continue;
+      const target = resolve(dirname(file), fileName);
+      const local = existsSync(target) ? target : target + ".ts";
+      const name = relative(cwd, local).replaceAll("\\", "/");
+      if (name === "vendor/smol-toml/index.cjs") continue; // Vendored third-party parser.
+      assert.match(name, /\.ts$/, relative(cwd, file) + " imports " + name);
+      visit(local);
+    }
+  }
+  for (const entry of readdirSync(entries, { recursive: true })) {
+    if (!/\.[cm]?[jt]s$/.test(entry)) continue;
+    assert.match(entry, /\.ts$/);
+    visit(join(entries, entry));
   }
 });

@@ -9,10 +9,9 @@ import {
 } from "node:fs";
 import { join, basename, dirname } from "node:path";
 import { createHash } from "node:crypto";
-import { parentPort, workerData } from "node:worker_threads";
 import { PackError, Reader, resourceFields, scriptLines } from "./formats.mjs";
 
-function isPackError(error) {
+export function isPackError(error) {
   return error instanceof PackError ||
     ["ENOENT", "EACCES", "EPERM", "EISDIR", "EIO", "ENOTDIR"].includes(error?.code);
 }
@@ -381,20 +380,5 @@ export function queryGame(gameDir, platform, q) {
     };
   } finally {
     closeSync(fd);
-  }
-}
-
-if (parentPort && workerData?.gameDir) {
-  try {
-    parentPort.postMessage({
-      result: queryGame(
-        workerData.gameDir,
-        workerData.platform,
-        workerData.query,
-      ),
-    });
-  } catch (error) {
-    if (!isPackError(error)) throw error;
-    parentPort.postMessage({ error: error.message, code: error.code ?? "PACK_READ" });
   }
 }

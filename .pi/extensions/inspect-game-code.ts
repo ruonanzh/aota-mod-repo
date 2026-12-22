@@ -1,7 +1,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { join } from "node:path";
-import { Worker } from "node:worker_threads";
+import { spawn } from "node:child_process";
 import {
   checkGameDir,
   platformKey,
@@ -75,32 +75,38 @@ interface QueryResult {
   provenance: { steamBuild: string; godotVersion: string; packIndex: string };
 }
 
-function runQuery(path: string, workerData: object, signal?: AbortSignal) {
+function runQuery(cwd: string, request: object, signal?: AbortSignal) {
   return new Promise<QueryResult>((resolve, reject) => {
     signal?.throwIfAborted();
-    const worker = new Worker(path, { workerData });
+    const child = spawn(process.execPath, [join(cwd, "tools/inspect-game/run.mjs")], {
+      cwd,
+      stdio: ["ignore", "inherit", "inherit", "ipc"],
+      windowsHide: true,
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+    });
     const stop = () => {
-      void worker.terminate();
+      child.kill();
       reject(new Error("QUERY_CANCELLED: Inspection stopped."));
     };
     signal?.addEventListener("abort", stop, { once: true });
-    worker.once(
+    child.once(
       "message",
       (message: { result?: QueryResult; error?: string; code?: string }) => {
         if (message.result) resolve(message.result);
         else
           reject(
-            message.error
+            message.code && message.error
               ? Object.assign(new PackError(message.error), { code: message.code })
-              : new Error("The pack reader returned no result."),
+              : new Error(message.error || "The pack reader returned no result."),
           );
       },
     );
-    worker.once("error", reject);
-    worker.once("exit", () => {
+    child.once("error", reject);
+    child.once("close", () => {
       signal?.removeEventListener("abort", stop);
       reject(new Error("The pack reader exited before returning a result."));
     });
+    child.send(request);
   });
 }
 
@@ -186,7 +192,7 @@ export default function (pi: ExtensionAPI) {
       let result: QueryResult;
       try {
         result = await runQuery(
-          join(ctx.cwd, "tools/inspect-game/query.mjs"),
+          ctx.cwd,
           { gameDir: verdict.path, platform, query },
           signal,
         );
