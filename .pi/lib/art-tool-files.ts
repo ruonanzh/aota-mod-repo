@@ -1,6 +1,6 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { randomUUID } from "node:crypto";
-import { linkSync, mkdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
+import { linkSync, mkdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readGpl } from "./art-gpl.ts";
@@ -71,9 +71,9 @@ export function readRequired(root: string, path: string, limit?: number): Buffer
   return bytes;
 }
 
-/** Publish a complete file once. A retrieval may reuse a byte-identical artifact. */
-export function publish(root: string, path: string, bytes: Buffer): void {
-  const previous = readChecked(root, path);
+/** Only editable review files opt into replacement. Generated assets are write-once. */
+export function publish(root: string, path: string, bytes: Buffer, mode: "once" | "replace" = "once"): void {
+  const previous = mode === "once" ? readChecked(root, path) : undefined;
   if (previous) {
     if (!previous.equals(bytes)) throw new Error("OUTPUT_CONFLICT");
     return;
@@ -84,9 +84,14 @@ export function publish(root: string, path: string, bytes: Buffer): void {
   writeFileSync(temp, bytes, { flag: "wx", flush: true });
   try {
     if (!checkedPath(root, parent, "directory")) invalidPath();
+    if (mode === "replace") {
+      checkedPath(root, path, "file");
+      renameSync(temp, path);
+      return;
+    }
     linkSync(temp, path);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    if (mode === "replace" || (error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
     if (!readChecked(root, path)?.equals(bytes)) throw new Error("OUTPUT_CONFLICT");
   } finally {
     if (checkedPath(root, temp, "file")) unlinkSync(temp);

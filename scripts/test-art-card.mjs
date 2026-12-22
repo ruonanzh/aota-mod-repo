@@ -392,4 +392,15 @@ test("eight-frame card compares the same-slot Bastion animation and preserves a 
   unlinkSync(join(root, job, "approved.png"));
   execFileSync(process.execPath, [render,"--job",job,"--name","Lamp <Keeper>","--lang","en","--suggestion","Keep <shield>"], {cwd:root,stdio:"pipe"});
   assert.equal(readFileSync(join(root, job, "design-card.modpage.html"), "utf8"), card);
+  for (const index of [5, 4]) {
+    file("design-card.modpage.html", card + '<script id="pi-page-feedback" type="application/json">{"comments":["old note"]}</script>');
+    file("release-register.json", JSON.stringify({
+      kind: "battle-video-release-register", version: 1, clip: "release_forward", releaseRegisterFrame: index,
+    }));
+    execFileSync(process.execPath, [render, "--job", job, "--name", "Lamp", "--lang", "en"], { cwd: root, stdio: "pipe" });
+    const updated = readFileSync(join(root, job, "design-card.modpage.html"), "utf8");
+    assert.doesNotMatch(updated, /pi-page-feedback|old note|Keep &lt;shield&gt;/);
+    assert.ok(updated.includes(`Frame ${index + 1} · index ${index} · source ${index * 12} · Release cue`));
+    assert.equal((updated.match(/<figcaption>[^<]*Release cue/g) ?? []).length, 1);
+  }
 });

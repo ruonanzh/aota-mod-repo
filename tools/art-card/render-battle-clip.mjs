@@ -83,5 +83,5 @@ if (Buffer.byteLength(html) + 4 * Math.ceil(size/3) + 128 <= editorLimit) {
   html = makePage(`<video controls muted preload="metadata" src="data:video/mp4;base64,${readRequired(workspace,raw).toString("base64")}"></video>`);
 }
 const output = join(job,BATTLE_DESIGN_CARD);
-publish(workspace,output,Buffer.from(html));
+publish(workspace, output, Buffer.from(html), "replace");
 console.log(portablePath(workspace,output));

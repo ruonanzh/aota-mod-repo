@@ -161,7 +161,13 @@ test("process and atlas check stay local and allow choosing one register from th
   assert.equal(chosen.ok, true);
   assert.equal(chosen.releaseRegisterFrame, 4);
   assert.equal(chosen.releaseRegister, result.frames[4]);
-  assert.equal((await run({ releaseRegisterFrame: 3 })).code, "OUTPUT_CONFLICT");
+  for (const index of [5, 0, 7, 4]) {
+    const updated = await run({ prompt: undefined, releaseRegisterFrame: index });
+    assert.equal(updated.ok, true);
+    assert.equal(updated.releaseRegister, result.frames[index]);
+    const restored = await run({ prompt: undefined });
+    assert.equal(restored.releaseRegisterFrame, index);
+  }
   const atlasCheck = await run({ action: "check", source: result.path, firstFrame: undefined, prompt: undefined });
   assert.equal(atlasCheck.ok, true);
   assert.equal(atlasCheck.check.frames.length, 8);

@@ -107,7 +107,7 @@ function readBytes(job: Job, name: string, limit?: number): Buffer | undefined {
 function writeJson(job: Job, name: string, value: object): void {
   const bytes = Buffer.from(JSON.stringify(value, null, 2) + "\n");
   if (bytes.length > MAX_METADATA_BYTES) throw new Error("METADATA_TOO_LARGE");
-  writeBytes(job, name, bytes);
+  publish(job.workspace, taskPath(job, name), bytes, name === registerFile ? "replace" : "once");
 }
 
 function readJson(job: Job, name: string): unknown {
@@ -198,13 +198,14 @@ function selectedRegister(job: Job, selected: number | undefined) {
     if (previous?.kind !== "battle-video-release-register" || previous.version !== 1 ||
       previous.clip !== job.clip || previous.releaseRegisterFrame === undefined) throw new Error("INVALID_VIDEO_RECEIPT");
     registerIndex(previous.releaseRegisterFrame, job.clip);
-    if (selected !== undefined && previous.releaseRegisterFrame !== selected) throw new Error("OUTPUT_CONFLICT");
-    selected = previous.releaseRegisterFrame;
+    selected ??= previous.releaseRegisterFrame;
   }
   if (selected === undefined) return {};
-  if (!previous) writeJson(job, registerFile, {
-    kind: "battle-video-release-register", version: 1, clip: job.clip, releaseRegisterFrame: selected,
-  });
+  if (selected !== previous?.releaseRegisterFrame) {
+    writeJson(job, registerFile, {
+      kind: "battle-video-release-register", version: 1, clip: job.clip, releaseRegisterFrame: selected,
+    });
+  }
   return { releaseRegisterFrame: selected, releaseRegister: taskRelative(job, frameNames[selected]) };
 }
 
