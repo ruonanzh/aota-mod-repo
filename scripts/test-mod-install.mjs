@@ -108,6 +108,57 @@ test("validate and install the loose layout through the registered tools", t => 
   assert.equal(JSON.parse(readFileSync(s.record, "utf8")).installedDir, "arena_warden");
 });
 
+test("install, retry and update report the verified GDPatch ID, path and enabled state", t => {
+  const s = setup(t);
+  for (const [version, changed] of [["first", true], ["first", false], ["second", true]]) {
+    write(join(s.source, script), "extends Node\n# " + version);
+    const result = s.install();
+    assertPass(result);
+    const target = realpathSync(s.target);
+    const verb = changed ? "Installed and verified" : "Verified the existing installation of";
+    assert.equal(result.content.replace(/^--- content ---\r?\n/, '').trim(), [
+      `PASS: ${verb} arena_warden.`, `Installed path: ${target}`, "Enabled: yes",
+      "Restart the game through Steam to apply the mod.",
+    ].join("\n"));
+    assert.deepEqual(result.details, {
+      ok: true, action: "install", modId: "arena_warden", installedDir: "arena_warden",
+      installedPath: target, installed: true, verified: true, enabled: true, changed,
+    });
+    assert.equal(readFileSync(join(target, script), "utf8"), "extends Node\n# " + version);
+  }
+});
+
+test("a damaged final installation rolls back before committing the receipt", t => {
+  const s = setup(t);
+  assertPass(s.validate()); // Initialize the harness before using Bun preload hooks.
+  const preload = join(s.dir, "damage-install.mjs");
+  const target = join(realpathSync(s.mods), "arena_warden");
+  write(preload, `
+    import fs from "node:fs";
+    import { mock } from "bun:test";
+    const original = fs.renameSync;
+    mock.module("node:fs", () => ({
+      ...fs,
+      renameSync(from, to) {
+        original(from, to);
+        if (to === ${JSON.stringify(target)} && from.endsWith("incoming")) {
+          fs.unlinkSync(${JSON.stringify(join(target, script))});
+        }
+      },
+    }));
+  `);
+  const damaged = () => s.install(undefined, "install", ["--preload", preload]);
+  assertFail(damaged());
+  assert.equal(existsSync(s.target), false);
+  assert.equal(existsSync(s.record), false);
+  assertPass(s.install());
+  const previous = readFileSync(s.record);
+  write(join(s.source, script), "extends Node\n# update");
+  assertFail(damaged());
+  assert.deepEqual(readFileSync(s.record), previous);
+  assert.equal(readFileSync(join(target, script), "utf8"), "extends Node\n");
+});
+
 test("uninstall removes only the recorded copy and receipt; retry and reinstall work", t => {
   const s = setup(t);
   const other = join(s.mods, "other", "keep.txt");

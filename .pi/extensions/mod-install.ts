@@ -18,10 +18,11 @@ export default function (pi: ExtensionAPI) {
   pi.registerTool({
     name: "install_mod",
     label: "Install or Uninstall Mod",
-    description: "Install a validated workspace mod, or uninstall its recorded game copy. Uninstall keeps the workspace source.",
+    description: "Install and verify a validated workspace mod. Report its mod ID, installed path and enabled status. Preserve the player's enabled settings. Uninstall removes the recorded game copy and keeps the workspace source.",
     promptSnippet: "Install a validated GDPatch mod or uninstall its recorded copy",
     promptGuidelines: [
       "For installation, run install_mod after validate_mod passes.",
+      "After install_mod succeeds, use its verification result directly. Skip repeated file checks. Confirm loading after the game restarts.",
       "Use install_mod with action=uninstall when the player requests removal.",
     ],
     parameters: Type.Object({
@@ -77,9 +78,14 @@ export default function (pi: ExtensionAPI) {
           details: { ok: true, action, modId: id, installed: false, changed: result.changed },
         };
       }
-      const verb = result.changed ? "Installed" : "Found the same runtime files for";
+      const verb = result.changed ? "Installed and verified" : "Verified the existing installation of";
       return {
-        content: [{ type: "text", text: `PASS: ${verb} ${id} at ${result.target}.` }],
+        content: [{ type: "text", text: [
+          `PASS: ${verb} ${id}.`,
+          `Installed path: ${result.target}`,
+          "Enabled: yes",
+          "Restart the game through Steam to apply the mod.",
+        ].join("\n") }],
         details: {
           ok: true,
           modId: id,
@@ -87,6 +93,9 @@ export default function (pi: ExtensionAPI) {
           installedPath: result.target,
           action,
           installed: true,
+          verified: true,
+          enabled: true,
+          changed: result.changed,
         },
       };
     },

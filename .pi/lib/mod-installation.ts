@@ -216,6 +216,12 @@ export async function installArtifacts(
       renameSync(incoming, target);
       newMoved = true;
     }
+    const installed = inspectArtifacts(target);
+    if (!installed.ok || installed.identity.id !== id || checkMarker(target) ||
+        installed.files.length !== stagedArtifacts.files.length ||
+        installed.files.some((file, index) => file !== stagedArtifacts.files[index])) {
+      throw new InstallConflict(`The installed files failed verification for ${id}.`);
+    }
     if (recordStage) renameSync(join(recordStage, "record"), recordPath);
     previousMoved = false;
     return { ok: true, target, changed: !unchanged };

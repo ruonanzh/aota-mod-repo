@@ -11,7 +11,7 @@ description: 'Use when the player wants to install, try, or uninstall a workspac
 
 After `validate_mod` passes, run `install_mod modDir=your_mods/<mod_directory_name>`. If GDPatch setup is incomplete, follow `setup-workspace`.
 
-Check the installed manifest and entry at the path reported by `install_mod`. See [game facts](../../../docs/game.md) for the layout.
+Use the verified mod ID, installed path and enabled status from `install_mod`.
 
 ## 2. Uninstall
 
@@ -25,7 +25,7 @@ Ask the player to restart the game through Steam after installation or removal. 
 
 ## 4. Check the log
 
-When checking a new installation, read the current launch log. Use the mod's own startup message to identify that mod. A GDPatch mod count only shows that the loader found mods.
+Check the game log only after the player restarts the game. Use the mod's own startup message to identify that mod. A GDPatch mod count only shows that the loader found mods.
 
 On macOS, the game log is at `~/Library/Application Support/attack_of_the_astrals/logs/godot.log`.
 
