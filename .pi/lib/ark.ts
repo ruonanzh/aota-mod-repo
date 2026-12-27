@@ -35,8 +35,8 @@ const routes = {
     billing: "payg",
     path: "/api/v3",
     models: {
-      cn: { image: "doubao-seedream-5-5-261028", video: "doubao-seedance-2-5-flash-261115" },
-      global: { image: "dola-seedream-5-5-261028", video: "dreamina-seedance-2-5-flash-261115" },
+      cn: { image: "doubao-seedream-5-5-261028", video: "doubao-seedance-2-6-flash-261215" },
+      global: { image: "dola-seedream-5-5-261028", video: "dreamina-seedance-2-6-flash-261215" },
     },
   },
 } as const;

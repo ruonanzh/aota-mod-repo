@@ -2,7 +2,7 @@
 
 This repository is the Attack of the Astrals mod workspace for Mod Agent in Pi Desktop. Its skills and tools help Mod Agent create, test, and install mods.
 
-For new assets, Mod Agent uses Ark. Seedream 5.5 generates the artwork, and Seedance 2.5 Flash generates battle videos.
+For new assets, Mod Agent uses Ark. Seedream 5.5 generates the artwork. Battle videos use Seedance 2.6 Flash for pay-as-you-go billing and Seedance 2.5 Flash for Agent Plan.
 
 ## Multiplayer testing
 
