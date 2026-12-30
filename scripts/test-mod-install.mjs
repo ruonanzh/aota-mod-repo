@@ -58,7 +58,7 @@ function setup(t) {
   const disabled = join(dirname(mods), "disabled");
   const source = join(dir, "your_mods", "player-choice");
   const record = join(source, ".pi-mod.json");
-  const target = join(mods, "arena_warden");
+  const target = join(mods, "player-choice");
   const inactive = join(disabled, "arena_warden");
   const state = join(dir, ".gamer-agent.local.json");
   write(join(game, config.game.executable[platform]), "");
@@ -81,7 +81,6 @@ function setup(t) {
     dir, game, mods, disabled, source, record, target, inactive, state,
     validate: (modDir) => invoke("mod-lint", "validate_mod", modDir),
     install: (modDir, action, bunArgs) => invoke("mod-install", "install_mod", modDir, action, bunArgs),
-    uninstall: () => invoke("mod-install", "install_mod", source, "uninstall"),
   };
 }
 
@@ -105,34 +104,201 @@ test("validate and install the loose layout through the registered tools", t => 
   assert.equal(readFileSync(join(s.target, "gdpatch_mod.toml"), "utf8"), manifest);
   assert.equal(existsSync(join(s.target, ".preview")), false);
   assert.equal(existsSync(join(s.target, "README.md")), false);
-  assert.equal(JSON.parse(readFileSync(s.record, "utf8")).installedDir, "arena_warden");
+  assert.equal(JSON.parse(readFileSync(s.record, "utf8")).installedDir, "player-choice");
 });
 
-test("install, retry and update report the verified GDPatch ID, path and enabled state", t => {
+test("one project updates its own directory, including drift and stale files", (t) => {
   const s = setup(t);
-  for (const [version, changed] of [["first", true], ["first", false], ["second", true]]) {
-    write(join(s.source, script), "extends Node\n# " + version);
-    const result = s.install();
-    assertPass(result);
-    const target = realpathSync(s.target);
-    const verb = changed ? "Installed and verified" : "Verified the existing installation of";
-    assert.equal(result.content.replace(/^--- content ---\r?\n/, '').trim(), [
-      `PASS: ${verb} arena_warden.`, `Installed path: ${target}`, "Enabled: yes",
-      "Restart the game through Steam to apply the mod.",
-    ].join("\n"));
-    assert.deepEqual(result.details, {
-      ok: true, action: "install", modId: "arena_warden", installedDir: "arena_warden",
-      installedPath: target, installed: true, verified: true, enabled: true, changed,
+  for (const [version, verb] of [
+    ["v1", "Installed"],
+    ["v1", "Updated"],
+    ["v2", "Updated"],
+  ]) {
+    const code = "extends Node\n# " + version;
+    write(join(s.source, script), code);
+    if (version === "v2") {
+      write(join(s.target, script), "manual change");
+      write(join(s.target, "old.txt"), "obsolete");
+    }
+    const r = s.install();
+    assertPass(r);
+    assert.match(r.content, new RegExp("PASS: " + verb));
+    assert.ok(r.content.includes(realpathSync(s.target)));
+    assert.deepEqual(r.details, {
+      ok: true,
+      installed: true,
+      verified: true,
+      enabled: true,
+      modId: "arena_warden",
+      installedDir: "player-choice",
+      installedPath: realpathSync(s.target),
     });
-    assert.equal(readFileSync(join(target, script), "utf8"), "extends Node\n# " + version);
+    assert.deepEqual(readdirSync(s.mods), ["player-choice"]);
+    assert.equal(readFileSync(join(s.target, script), "utf8"), code);
+    assert.ok(!existsSync(join(s.target, "old.txt")));
+    assert.deepEqual(JSON.parse(readFileSync(s.record)), {
+      name: "arena_warden",
+      installedDir: "player-choice",
+      installRoot: realpathSync(s.mods),
+    });
   }
+});
+
+test("old actions are rejected before any write, including uninstall", (t) => {
+  const s = setup(t);
+  for (const action of ["uninstall", "install", "update"]) {
+    assert.throws(
+      () => s.install(undefined, action),
+      action === "uninstall" ? /UNSUPPORTED_ACTION/ : /INVALID_PARAMETER/,
+    );
+  }
+  assert.deepEqual(readdirSync(s.mods), []);
+  assert.ok(!existsSync(s.record));
+
+  assertPass(s.install());
+  const receipt = readFileSync(s.record);
+  assert.throws(() => s.install(undefined, "uninstall"), /UNSUPPORTED_ACTION/);
+  assert.deepEqual(readFileSync(s.record), receipt);
+  assert.equal(readFileSync(join(s.target, script), "utf8"), "extends Node\n");
+});
+
+test("choose free suffixes in order and keep the recorded name even after deletion", (t) => {
+  const s = setup(t);
+  write(join(s.target, "gdpatch_mod.toml"), 'id="foreign"');
+  write(s.target + "_pimod", "mine");
+  write(join(s.target + "_pimod1", "keep"), "other");
+  const actual = s.target + "_pimod2";
+  const first = s.install();
+  assertPass(first);
+  assert.match(first.content, /NOTE:.*occupied/);
+  assert.equal(first.details.installedPath, realpathSync(actual));
+  assert.equal(readFileSync(s.target + "_pimod", "utf8"), "mine");
+  assert.equal(readFileSync(join(s.target + "_pimod1", "keep"), "utf8"), "other");
+  renameSync(s.target, join(s.mods, "renamed"));
+  assertPass(s.install());
+  rmSync(actual, { recursive: true });
+  assertPass(s.install());
+  assert.ok(existsSync(join(actual, script)));
+  assert.ok(!existsSync(s.target));
+});
+
+test("an identical project cannot adopt a different project's installation", (t) => {
+  const s = setup(t);
+  const other = join(s.dir, "your_mods", "other");
+  cpSync(s.source, other, { recursive: true });
+  assertPass(s.install());
+  for (const v of ["extends Node\n", "changed"]) {
+    write(join(other, script), v);
+    const r = s.install(other);
+    assertFail(r);
+    assert.match(r.content, /GDPatch mod ID .*already in use/);
+    assert.ok(!existsSync(join(other, ".pi-mod.json")));
+    assert.equal(readFileSync(join(s.target, script), "utf8"), "extends Node\n");
+  }
+});
+
+test("keep disabled state when updating and ignore the legacy disabled directory", (t) => {
+  const s = setup(t);
+  write(join(s.inactive, "gdpatch_mod.toml"), manifest);
+  assertPass(s.install());
+  write(join(s.target, "gdpatch_disabled"), "keep");
+  write(join(s.source, script), "updated");
+  const r = s.install();
+  assertPass(r);
+  assert.equal(r.details.enabled, false);
+  assert.match(r.content, /Enabled: no/);
+  assert.equal(readFileSync(join(s.target, "gdpatch_disabled"), "utf8"), "keep");
+  assert.equal(readFileSync(join(s.target, script), "utf8"), "updated");
+  assert.equal(readFileSync(join(s.inactive, "gdpatch_mod.toml"), "utf8"), manifest);
+});
+
+test("changing the manifest ID updates in place but cannot collide with another active ID", (t) => {
+  const s = setup(t);
+  assertPass(s.install());
+  write(join(s.source, "gdpatch_mod.toml"), 'id="new_id"');
+  renameSync(join(s.source, "data/gdpatch/mods/arena_warden"), join(s.source, "data/gdpatch/mods/new_id"));
+  const other = join(s.mods, "another");
+  write(join(other, "gdpatch_mod.toml"), 'id="new_id"');
+  assertFail(s.install());
+  assert.ok(existsSync(join(s.target, script)));
+  write(join(other, "gdpatch_disabled"), "");
+  const result = s.install();
+  assertPass(result);
+  assert.match(result.content, /mod ID changed/);
+  assert.equal(result.details.modId, "new_id");
+  assert.equal(result.details.installedDir, "player-choice");
+  assert.ok(!existsSync(join(s.target, script)));
+});
+
+test("a foreign manifest at the recorded path is preserved", (t) => {
+  const s = setup(t);
+  assertPass(s.install());
+  write(join(s.target, "gdpatch_mod.toml"), 'id="somebody_else"');
+  const r = s.install();
+  assertPass(r);
+  assert.equal(r.details.installedDir, "player-choice_pimod");
+  assert.match(r.content, /belongs to another mod/);
+  assert.equal(readFileSync(join(s.target, "gdpatch_mod.toml"), "utf8"), 'id="somebody_else"');
+});
+
+test("switching games does not transfer ownership even for identical contents", (t) => {
+  const s = setup(t);
+  assertPass(s.install());
+  const game = join(s.dir, "game2"),
+    mods = join(game, config.modInstall.path[platform]);
+  cpSync(s.game, game, { recursive: true });
+  write(s.state, JSON.stringify({ gameDir: game, modInstallDir: join(s.dir, "fake") }));
+  write(join(s.source, script), "updated");
+  assertFail(s.install());
+  assert.equal(readFileSync(join(mods, "player-choice", script), "utf8"), "extends Node\n");
+  rmSync(join(mods, "player-choice"), { recursive: true });
+  const r = s.install();
+  assertPass(r);
+  assert.match(r.content, /different game directory/);
+  assert.equal(readFileSync(join(s.target, script), "utf8"), "extends Node\n");
+  assert.equal(JSON.parse(readFileSync(s.record)).installRoot, realpathSync(mods));
+  assert.ok(!existsSync(join(s.dir, "fake")));
+});
+
+test("ignore corrupt or escaping records without following them", (t) => {
+  const s = setup(t);
+  const outside = join(s.dir, "outside");
+  write(join(outside, "keep"), "keep");
+  for (const bad of ["{broken", "../outside", "..", ".", outside, "C:\\temp", "a/b", "a\\b"]) {
+    write(
+      s.record,
+      bad === "{broken"
+        ? bad
+        : JSON.stringify({ name: "arena_warden", installedDir: bad, installRoot: realpathSync(s.mods) }),
+    );
+    const r = s.install();
+    assertPass(r);
+    assert.match(r.content, /record was invalid/);
+    assert.equal(r.details.installedDir, "player-choice");
+    assert.equal(readFileSync(join(outside, "keep"), "utf8"), "keep");
+    rmSync(s.target, { recursive: true });
+  }
+});
+
+test("legacy records without an install root never authorize takeover by hash", (t) => {
+  const s = setup(t);
+  const old = join(s.mods, "arena_warden");
+  write(join(old, "gdpatch_mod.toml"), manifest);
+  write(join(old, script), "extends Node\n");
+  write(s.record, JSON.stringify({ name: "arena_warden", installedDir: "arena_warden", artifactHash: "a".repeat(64) }));
+  const r = s.install();
+  assertFail(r);
+  assert.match(r.content, /Cannot confirm ownership/);
+  rmSync(old, { recursive: true });
+  assertPass(s.install());
+  assert.equal(JSON.parse(readFileSync(s.record)).installRoot, realpathSync(s.mods));
 });
 
 test("a damaged final installation rolls back before committing the receipt", t => {
   const s = setup(t);
   assertPass(s.validate()); // Initialize the harness before using Bun preload hooks.
   const preload = join(s.dir, "damage-install.mjs");
-  const target = join(realpathSync(s.mods), "arena_warden");
+  const target = join(realpathSync(s.mods), "player-choice");
   write(preload, `
     import fs from "node:fs";
     import { mock } from "bun:test";
@@ -147,7 +313,7 @@ test("a damaged final installation rolls back before committing the receipt", t 
       },
     }));
   `);
-  const damaged = () => s.install(undefined, "install", ["--preload", preload]);
+  const damaged = () => s.install(undefined, undefined, ["--preload", preload]);
   assertFail(damaged());
   assert.equal(existsSync(s.target), false);
   assert.equal(existsSync(s.record), false);
@@ -157,123 +323,6 @@ test("a damaged final installation rolls back before committing the receipt", t 
   assertFail(damaged());
   assert.deepEqual(readFileSync(s.record), previous);
   assert.equal(readFileSync(join(target, script), "utf8"), "extends Node\n");
-});
-
-test("uninstall removes only the recorded copy and receipt; retry and reinstall work", t => {
-  const s = setup(t);
-  const other = join(s.mods, "other", "keep.txt");
-  write(other, "keep");
-  assertPass(s.install(undefined, "install"));
-  assert.equal(existsSync(s.disabled), false);
-  const changed = "extends Node\n# edited after installation\n";
-  write(join(s.source, script), changed);
-  assertPass(s.uninstall());
-  assert.equal(existsSync(s.target), false);
-  assert.equal(existsSync(s.record), false);
-  assert.equal(readFileSync(join(s.source, script), "utf8"), changed);
-  assert.equal(readFileSync(join(s.source, ".preview", "page.modpage.html"), "utf8"), "preview");
-  assert.equal(readFileSync(other, "utf8"), "keep");
-  assertPass(s.uninstall());
-  assertPass(s.install());
-  assert.equal(readFileSync(join(s.target, script), "utf8"), changed);
-});
-
-test("uninstall preserves foreign and locally modified mods", t => {
-  const s = setup(t);
-  assertPass(s.install());
-  const receipt = readFileSync(s.record);
-  write(join(s.target,"player-notes.txt"),"keep");
-  assertFail(s.uninstall());
-  assert.deepEqual(readFileSync(s.record), receipt);
-  assert.equal(readFileSync(join(s.target,"player-notes.txt"),"utf8"),"keep");
-  rmSync(join(s.target,"player-notes.txt"));
-  rmSync(s.record);
-  assertFail(s.uninstall());
-  assert.equal(existsSync(join(s.target,script)),true);
-});
-
-test("legacy inactive copies can be uninstalled without enabling them", t => {
-  const s = setup(t);
-  for (const moved of [false, true]) {
-    assertPass(s.install());
-    if (moved) {
-      mkdirSync(s.disabled);
-      renameSync(s.target, s.inactive);
-    }
-    const installed = moved ? s.inactive : s.target;
-    write(join(installed, "gdpatch_disabled"), "");
-    assertFail(s.install());
-    assert.equal(existsSync(join(installed, "gdpatch_disabled")), true);
-    assertPass(s.uninstall());
-    assert.equal(existsSync(installed), false);
-    assert.equal(existsSync(s.target), false);
-    assert.equal(existsSync(s.record), false);
-  }
-});
-
-test("uninstall validates the recorded ID and refuses ambiguous targets or links", t => {
-  const s = setup(t);
-  assertPass(s.install());
-  const receipt = JSON.parse(readFileSync(s.record));
-  write(s.record, JSON.stringify({...receipt, installedDir: "../other", name: "../other"}));
-  assertFail(s.uninstall());
-  assert.equal(existsSync(s.target),true);
-  write(s.record, JSON.stringify(receipt));
-  cpSync(s.target,s.inactive,{recursive:true});
-  assertFail(s.uninstall());
-  assert.ok(existsSync(s.target) && existsSync(s.inactive));
-  rmSync(s.inactive,{recursive:true});
-  renameSync(s.target,s.inactive);
-  symlinkSync(s.inactive,s.target,"junction");
-  assertFail(s.uninstall());
-  assert.ok(existsSync(join(s.inactive,script)));
-});
-
-test("uninstall tolerates a missing target and changed workspace manifest", t => {
-  const s = setup(t);
-  assertPass(s.install());
-  write(join(s.source,"gdpatch_mod.toml"),'invalid draft!\n');
-  assertPass(s.uninstall());
-  assert.equal(existsSync(s.target),false);
-  write(join(s.source,"gdpatch_mod.toml"),manifest);
-  assertPass(s.install());
-  rmSync(s.target,{recursive:true});
-  assertPass(s.uninstall());
-  assert.equal(existsSync(s.record),false);
-});
-
-test("adopt an identical installation and protect changed or extra files", t => {
-  const s = setup(t);
-  write(join(s.target, "gdpatch_mod.toml"), manifest);
-  write(join(s.target, script), "extends Node\n");
-  assertPass(s.install());
-  const extra = join(s.target, "notes.txt");
-  write(extra, "player notes");
-  write(join(s.source, script), "extends Node\n# updated\n");
-  assertFail(s.install());
-  assert.equal(readFileSync(extra, "utf8"), "player notes");
-  assert.equal(readFileSync(join(s.target, script), "utf8"), "extends Node\n");
-  rmSync(extra);
-  assertPass(s.install());
-  assert.equal(readFileSync(join(s.target, script), "utf8"), "extends Node\n# updated\n");
-});
-
-test("reject duplicate IDs, occupied paths, and a spoofed recorded mods directory", t => {
-  const s = setup(t);
-  const duplicate = join(s.mods, "different-name");
-  write(join(duplicate, "gdpatch_mod.toml"), manifest);
-  assertFail(s.install());
-  assert.equal(existsSync(s.target), false);
-  rmSync(duplicate, { recursive: true });
-  write(s.target, "keep me");
-  assertFail(s.install());
-  assert.equal(readFileSync(s.target, "utf8"), "keep me");
-  rmSync(s.target);
-  const fake = join(s.dir, "fake");
-  mkdirSync(fake);
-  write(s.state, JSON.stringify({ gameDir: s.game, modInstallDir: fake }));
-  assertPass(s.install());
-  assert.equal(existsSync(join(fake, "arena_warden")), false);
 });
 
 test("reject symlinked artifacts and destinations without writing through them", t => {
@@ -409,18 +458,6 @@ test("accept loose asset replacements with no mod entry", t => {
   assert.equal(readFileSync(join(f.target, asset), "utf8"), "replacement\n");
 });
 
-test("adopt an identical mod with a legacy workspace install record", t => {
-  const f = setup(t);
-  write(join(f.target, "gdpatch_mod.toml"), manifest);
-  write(join(f.target, script), "extends Node\n");
-  write(f.record, JSON.stringify({ name: "arena_warden", installedDir: "arena_warden" }));
-  write(join(f.source, script), "extends Node\n# changed\n");
-  assertFail(f.install());
-  write(join(f.source, script), "extends Node\n");
-  assertPass(f.install());
-  assert.match(JSON.parse(readFileSync(f.record, "utf8")).artifactHash, /^[0-9a-f]{64}$/);
-});
-
 test("install_mod leaves the read-only reference tree untouched", t => {
   const sample = setup(t);
   const reference = join(sample.dir, "reference", "arena_warden");
@@ -443,34 +480,6 @@ test("the contract describes the GDScript examples accepted by validate_mod", t 
   }
 });
 
-test("legacy receipts require an identical workspace copy before uninstall", t => {
-  const s = setup(t);
-  assertPass(s.install());
-  write(s.record, JSON.stringify({ name: "arena_warden", installedDir: "arena_warden" }));
-  write(join(s.source, script), "extends Node\n# changed\n");
-  assertFail(s.uninstall());
-  assert.equal(existsSync(s.target), true);
-  write(join(s.source, script), "extends Node\n");
-  assertPass(s.uninstall());
-  assert.equal(existsSync(s.target), false);
-  assert.equal(existsSync(s.record), false);
-});
-
-test("uninstall rolls back the game copy if receipt removal fails", { skip: process.platform === "win32" || process.getuid?.() === 0 }, t => {
-  const s = setup(t);
-  assertPass(s.install());
-  const before = readFileSync(s.record);
-  chmodSync(s.source, 0o555);
-  try {
-    assertFail(s.uninstall());
-    assert.deepEqual(readFileSync(s.record), before);
-    assert.equal(readFileSync(join(s.target, script), "utf8"), "extends Node\n");
-  } finally {
-    chmodSync(s.source, 0o755);
-  }
-  assertPass(s.uninstall());
-});
-
 test("an unrecorded game returns NO_TARGET and creates no installation", t => {
   const s = setup(t);
   rmSync(s.state);
@@ -481,33 +490,6 @@ test("an unrecorded game returns NO_TARGET and creates no installation", t => {
   assert.equal(existsSync(s.record), false);
   assert.equal(existsSync(s.state), false);
 });
-
-for (const conflict of ["active and inactive copies", "case variant", "invalid receipt"]) {
-  test(`install preserves files after a conflict: ${conflict}`, t => {
-    const s = setup(t);
-    assertPass(s.install());
-    let kept = s.target;
-    if (conflict === "active and inactive copies") {
-      cpSync(s.target, s.inactive, { recursive: true });
-    } else if (conflict === "case variant") {
-      kept = join(s.mods, "Arena_Warden");
-      renameSync(s.target, kept);
-    } else {
-      write(s.record, "{broken");
-    }
-    const receipt = readFileSync(s.record);
-    write(join(s.source, script), "extends Node\n# updated\n");
-    const result = s.install();
-    assertFail(result);
-    assert.equal(result.details.reason, "INSTALL_CONFLICT");
-    assert.deepEqual(readFileSync(s.record), receipt);
-    assert.deepEqual(readdirSync(s.mods), [conflict === "case variant" ? "Arena_Warden" : "arena_warden"]);
-    assert.equal(readFileSync(join(kept, script), "utf8"), "extends Node\n");
-    if (conflict === "active and inactive copies") {
-      assert.equal(readFileSync(join(s.inactive, script), "utf8"), "extends Node\n");
-    }
-  });
-}
 
 test("install restores the previous version if the final receipt rename fails", t => {
   const s = setup(t);
@@ -530,10 +512,11 @@ test("install restores the previous version if the final receipt rename fails", 
       },
     }));
   `);
-  const result = s.install(undefined, "install", ["--preload", preload]);
+  const result = s.install(undefined, undefined, ["--preload", preload]);
   assertFail(result);
   assert.equal(result.details.reason, "COPY_FAILED");
   assert.match(result.details.detail, /Injected receipt rename failure/);
+  assert.match(result.content, /NOTE: The previous installation was restored/);
   assert.deepEqual(readFileSync(s.record), receipt);
   assert.equal(readFileSync(join(s.target, script), "utf8"), "extends Node\n");
   assert.equal(readdirSync(dirname(s.mods)).some(name => name.startsWith(".pi-mod-stage-")), false);
@@ -574,4 +557,35 @@ test("validate a v4 PCK header and reject an out-of-bounds directory offset", t 
   const invalid = s.validate();
   assertFail(invalid);
   assert.match(invalid.content, /Godot pack header/);
+});
+
+test("a copied receipt cannot transfer another workspace project's directory", t => {
+  const s = setup(t);
+  assertPass(s.install());
+  const clone = join(s.dir, "your_mods", "clone");
+  cpSync(s.source, clone, { recursive: true });
+  write(join(clone, script), "cloned");
+  assertFail(s.install(clone));
+  assert.equal(readFileSync(join(s.target, script), "utf8"), "extends Node\n");
+});
+
+test("a record must not authorize a directory that has been replaced by a file", t => {
+  const s = setup(t);
+  assertPass(s.install());
+  rmSync(s.target, { recursive: true });
+  write(s.target, "another file");
+  const result = s.install();
+  assertPass(result);
+  assert.equal(result.details.installedDir, "player-choice_pimod");
+  assert.equal(readFileSync(s.target, "utf8"), "another file");
+});
+
+test("skip disabled duplicates without ignoring active duplicates reached through a directory link", t => {
+  const s = setup(t);
+  const external = join(s.dir, "external");
+  write(join(external, "gdpatch_mod.toml"), manifest);
+  symlinkSync(external, join(s.mods, "linked"), "junction");
+  assertFail(s.install());
+  assert.ok(!existsSync(s.record));
+  assert.equal(readFileSync(join(external, "gdpatch_mod.toml"), "utf8"), manifest);
 });

@@ -32,8 +32,9 @@ Keep the full path from `your_mods/` in each target, including the mod name and 
 | Situation | What to say |
 |---|---|
 | `validate_mod` returns PASS | The mod has the expected files. The game still needs to load it. |
-| Installation returns PASS | The mod files are installed. Restart the game before checking them. |
-| Uninstallation returns PASS | The game copy is gone. Restart the game. You can install it again from the workspace. |
+| Installation or update returns PASS | The mod files are installed. Report the actual location and enabled status. |
+| The installed mod is disabled | The files are installed. The mod will remain inactive until enabled. |
+| Another mod uses the same ID | Explain which mod conflicts and what the player can choose. |
 | The loader is missing | Set up GDPatch, then start the game through Steam. |
 | Gladiator Health was checked in the team picker | Gladiator now shows 18 HP in the team picker. |
 

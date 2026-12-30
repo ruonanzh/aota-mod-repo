@@ -470,3 +470,24 @@ test("matching relative names keep both absolute paths", () => {
   );
   for (const file of files) assert.ok(result.includes(file + ":7: bad"));
 });
+
+test("dependencies resolve by active GDPatch ID, including renamed directories", async t => {
+  const { resolveDependency } = await import("../tools/headless-test/run.mjs");
+  const mods = realpathSync(mkdtempSync(join(tmpdir(), "deps-")));
+  t.after(() => rmSync(mods, { recursive: true, force: true }));
+  const add = (name, id) => {
+    const path = join(mods, name);
+    mkdirSync(path);
+    writeFileSync(join(path, "gdpatch_mod.toml"), 'id="' + id + '"');
+    return path;
+  };
+  add("wanted", "another");
+  const dir = add("example_pimod1", "wanted");
+  assert.equal(resolveDependency(mods, "wanted"), dir);
+  const extra = add("third", "wanted");
+  assert.throws(() => resolveDependency(mods, "wanted"), /Multiple active.*\nNEXT:/);
+  writeFileSync(join(extra, "gdpatch_disabled"), "");
+  assert.equal(resolveDependency(mods, "wanted"), dir);
+  writeFileSync(join(dir, "gdpatch_disabled"), "");
+  assert.throws(() => resolveDependency(mods, "wanted"), /No active.*\nNEXT:/);
+});

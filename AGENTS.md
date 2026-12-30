@@ -20,7 +20,7 @@ Create player mods only inside `your_mods/<mod_directory_name>/`. Treat other wo
 
 1. Check resource paths and fields against game code, original resources, or observed results.
 2. Run `validate_mod` after changing mod sources.
-3. Validate before installing. Use `install_mod` with `action=uninstall` to remove a recorded game copy on the player's request.
+3. Get the player's approval before installation or update. Validate the mod before calling `install_mod`.
 4. Use the player's language and the game's localized names in player replies.
 
 Use codemode for tool calls when it is available.

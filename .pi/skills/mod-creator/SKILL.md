@@ -83,7 +83,7 @@ For a pool question, check the job resource instead. For example, Bastion's `spe
 12. Follow the runner's [probe output rules](../../../tools/headless-test/README.md#probe-output).
 13. Run the probe as soon as it can check the expected behavior.
 14. Run the command from the workspace root. By default, the game copy loads only the mod specified by `--mod-dir`.
-15. For dependencies or compatibility tests, pass `--with-mod <mod_id>` once for each additional installed mod.
+15. For each required active dependency, pass `--with-mod <mod_id>`. Use the ID from `gdpatch_mod.toml`.
 
 ```sh
 node tools/headless-test/run.mjs --mod-dir your_mods/my_mod --probe your_mods/my_mod/.preview/check.gd
@@ -97,4 +97,5 @@ node tools/headless-test/run.mjs --mod-dir your_mods/my_mod --probe your_mods/my
 
 ## Install when requested
 
-When the player requests installation into their game, follow `mod-installer`. Report isolated test results separately from observations in the player's installation.
+When the player agrees to installation or an update, follow `mod-installer`.
+Keep isolated test results separate from observations in the player's installation.

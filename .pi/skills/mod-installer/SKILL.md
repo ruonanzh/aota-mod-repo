@@ -1,39 +1,58 @@
 ---
 name: mod-installer
-description: 'Use when the player wants to install, try, or uninstall a workspace mod. Covers game files, restart, and gameplay checks.'
+description: 'Use when the player requests installation or an update of a workspace mod. Covers installation, restart, loading and gameplay checks.'
 ---
 
-# Install a mod into the game
+# Install or update a mod
 
-**Goal**. Install or uninstall the game copy requested by the player.
+## Get installation approval
 
-## 1. Install
+Install or update a mod only when the player agrees.
+Approval of a mod proposal covers development only.
+For an isolated test, follow `mod-creator`.
 
-After `validate_mod` passes, run `install_mod modDir=your_mods/<mod_directory_name>`. If GDPatch setup is incomplete, follow `setup-workspace`.
+## Install the current project
 
-Use the verified mod ID, installed path and enabled status from `install_mod`.
+1. Run `validate_mod` on the current project.
+2. If GDPatch setup is incomplete, follow `setup-workspace`.
+3. After validation passes, install the current project.
 
-## 2. Uninstall
+`install_mod`
 
-When the player requests removal, run `install_mod` with the same `modDir` and `action="uninstall"`. The workspace source stays available for reinstallation.
+```json
+{
+  "modDir": "your_mods/arena_warden"
+}
+```
 
-If the tool reports changed or unrecorded files, tell the player which copy needs review.
+Use the same call for updates. An update replaces the recorded game copy.
+Files added directly to that copy may be lost.
 
-## 3. Restart
+## Report the result
 
-Ask the player to restart the game through Steam after installation or removal. On the tested macOS setup, Steam starts the game through the GDPatch launcher.
+1. Use the mod ID, actual installation path and enabled status returned by `install_mod`.
+2. If the installer chose another directory, tell the player where it installed the mod.
+3. If the mod remains disabled, tell the player before checking gameplay.
+4. If another mod uses the same ID, explain the conflict. Get approval before changing the ID.
+5. If installation fails, follow the reported `NEXT` step. Preserve other projects and player files.
 
-## 4. Check the log
+## Restart the game
+
+After installation or update, ask the player to restart the game through Steam.
+On the tested macOS setup, Steam starts the game through the GDPatch launcher.
+
+## Check loading
 
 Check the game log only after the player restarts the game. Use the mod's own startup message to identify that mod. A GDPatch mod count only shows that the loader found mods.
 
 On macOS, the game log is at `~/Library/Application Support/attack_of_the_astrals/logs/godot.log`.
 
-## 5. Check capability behavior
+## Check gameplay
 
 Open the team picker and check the requested change. For example, select Gladiator and check 18 HP when testing the Gladiator Health reference.
 
-For a new champion, check the roster, select the champion in its role, and check that it enters battle. After removal, use a fresh run to check the original roster. Reinstall the mod before resuming a run that contains its champion.
+For a new champion, check the roster, select the champion in its role, and check that it enters battle.
+For an update, check the changed behavior and an unaffected case.
 
 Say whether each result came from visible play or a headless run. See [failure checks](../../../docs/traps.md) if the result differs.
 

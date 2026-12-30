@@ -14,7 +14,14 @@ Distributed mods cite relevant game paths and functions. Game excerpts stay loca
 | macOS | `astrals_game.app/Contents/MacOS/GDPatch/libgdpatch_loader.dylib` | `astrals_game.app/Contents/MacOS/GDPatch/mods/` |
 | Windows | `winmm.dll` beside `astrals_game.exe` | `GDPatch/mods/` |
 
-Paths in the table start at the Steam game directory. `install_mod` installs into `mods/<mod_id>/`. Uninstalling removes the recorded game copy and preserves the workspace source.
+Paths in the table start at the Steam game directory.
+
+GDPatch identifies a mod by the `id` in `gdpatch_mod.toml`.
+The installation directory name can differ from the mod ID.
+GDPatch skips duplicate mod IDs and directories containing `gdpatch_disabled`.
+
+`install_mod` records the actual installation directory in the project's `.pi-mod.json`.
+Updates reuse that directory. The workspace source stays separate from the installed copy.
 
 On macOS, Steam uses `GDPatchLauncher.app` in the game directory. The launcher sets a per-process file limit of `16384` before starting the game. If Steam is closed, the installer can fill an empty launch option for the current account. It preserves existing custom options. The repository config records the loader versions and digests.
 

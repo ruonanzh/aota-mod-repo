@@ -25,7 +25,8 @@ Check localized names against the game. The English and Simplified Chinese names
 |---|---|---|
 | mod directory name | The name immediately below `your_mods/`. Pass it as `name` to `create_mod_folder`. | `warden_ironwall_training` |
 | mod directory | The workspace directory containing the mod sources. Pass its path as `modDir` to `validate_mod` and `install_mod`. | `your_mods/warden_ironwall_training` |
-| mod ID | The top-level `id` in `gdpatch_mod.toml`. GDPatch uses it in the entry path. The installer uses it in `mods/<mod_id>/`. | `warden_ironwall_training` |
+| mod ID | The top-level `id` in `gdpatch_mod.toml`. GDPatch uses it to identify the mod and locate its entry. | `warden_ironwall_training` |
+| installation directory | The actual directory under the GDPatch `mods/` directory. Its name can differ from the mod ID. | `warden_ironwall_training_pimod` |
 | display name | The human-readable title in the manifest's `[meta]` table, under `name`. | `Iron Wall Training` |
 
 For new mods, use the mod directory name as the mod ID by default. Existing mods can use different values.

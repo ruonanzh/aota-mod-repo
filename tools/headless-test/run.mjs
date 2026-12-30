@@ -18,8 +18,8 @@ import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import { inspectArtifacts } from "../../.pi/lib/mod-artifacts.ts";
 import {
+  activeModPaths,
   assertModId,
-  DISABLED_MARKER,
   pathStat,
   relativeWithin,
   resolveModDir,
@@ -226,6 +226,19 @@ function probePath(mod, value) {
   return path;
 }
 
+export function resolveDependency(mods, id) {
+  assertModId(id);
+  const matches = activeModPaths(mods, id);
+  if (!matches.length)
+    throw Error(`No active GDPatch mod has ID "${id}".\nNEXT: Check that the dependency is installed and enabled.`);
+  if (matches.length > 1)
+    throw Error(`Multiple active GDPatch mods use ID "${id}".\nNEXT: Resolve the duplicate mod IDs before running the test.`);
+  const [installed] = matches;
+  if (relative(installed, realpathSync(installed)) !== "")
+    throw Error("Expected an active dependency: " + id);
+  return installed;
+}
+
 function stage(source, mods, expectedId) {
   const artifact = inspectArtifacts(source);
   if (!artifact.ok) throw Error(artifact.reason);
@@ -306,14 +319,7 @@ function run() {
     const mods = join(game, modsPath);
     mkdirSync(mods, { recursive: true });
     for (const dep of values["with-mod"]) {
-      assertModId(dep);
-      const installed = join(source, modsPath, dep);
-      if (
-        relative(installed, realpathSync(installed)) !== "" ||
-        existsSync(join(installed, DISABLED_MARKER))
-      )
-        throw Error("Expected an active dependency: " + dep);
-      stage(installed, mods, dep);
+      stage(resolveDependency(join(source, modsPath), dep), mods, dep);
     }
     const id = stage(mod, mods);
     console.log("Test mods: " + [...values["with-mod"], id].join(", "));

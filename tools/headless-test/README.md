@@ -85,7 +85,9 @@ The restart probe inspects the automatically restored run before resetting any s
 Both print `printerr("CHECK RUN ", Player.run_state.run_id)` and the final `CHECK PASS`.
 The runner compares the run IDs across processes. The probe checks the actual effect, such as maximum health.
 For a shared probe, read `OS.get_environment("AOTA_TEST_PHASE")`. The values are `initial` and `cold`.
-Use `--with-mod` once for each required active mod in the recorded installation.
+Use `--with-mod <mod_id>` once for each required active dependency.
+The runner identifies installed dependencies by their GDPatch manifest IDs.
+The installation directory name can differ from the mod ID.
 
 ## Rebuild the macOS libraries
 

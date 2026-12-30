@@ -1,4 +1,4 @@
-import { lstatSync, readFileSync, realpathSync } from "node:fs";
+import { lstatSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parse } from "../../vendor/smol-toml/index.cjs";
 
@@ -105,8 +105,9 @@ export function assertModId(id: unknown): asserts id is string {
 }
 
 /**
- * GDPatch v0.2.4 ModInfo. The loader keys mods by the manifest ID. AOTA also
- * uses the ID as the install directory name, so it must be usable on Windows.
+ * GDPatch v0.2.4 identifies mods by manifest ID.
+ * The installation directory name can differ from the ID.
+ * The mod ID is also a path component in the GDPatch entry directory.
  * https://github.com/GDPatch/GDPatch/blob/v0.2.4/crates/gdpatch/src/mods/mod.rs
  */
 export function readManifest(modDir: string): ManifestResult {
@@ -129,4 +130,17 @@ export function readManifest(modDir: string): ManifestResult {
     const reason = (error as Error).message.replace(/\s+/g, " ").slice(0, 500);
     return { ok: false, reason: `${MANIFEST_FILE}: ${reason}` };
   }
+}
+
+// GDPatch only registers enabled directories. A directory name is not a mod ID.
+export function activeModPaths(mods: string, id: string): string[] {
+  const paths: string[] = [];
+  for (const entry of readdirSync(mods, { withFileTypes: true })) {
+    if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
+    const dir = join(mods, entry.name);
+    if (pathStat(join(dir, DISABLED_MARKER))) continue;
+    const manifest = readManifest(dir);
+    if (manifest.ok && manifest.identity.id === id) paths.push(dir);
+  }
+  return paths;
 }
