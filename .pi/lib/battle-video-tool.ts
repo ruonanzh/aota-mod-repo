@@ -16,11 +16,11 @@ import {
 import {
   BATTLE_CHROMA_KEY, BATTLE_FRAME_SIZE, BATTLE_GROUND_ORIGIN, BATTLE_SOURCE_SIZE, BATTLE_SPRITE_OFFSET,
   BATTLE_VIDEO_ATLAS_SIZE, BATTLE_VIDEO_PLAYBACK_FPS, VIDEO_CLIPS, VIDEO_FRAME_COUNT,
-  hasBattleSourceSize, isBattleVideoReleaseIndex, measureBattleFrame, processBattleFrame, scaleBattleFrame,
+  hasBattleSourceSize, isBattleVideoReleaseIndex, measureBattleFrame, processBattleFrame,
 } from "./champion-battle-geometry.ts";
 import { failureCode, type ConsentDialog } from "./paid-art-job.ts";
-import { clipColors, usedClipColors } from "./battle-clip-colors.ts";
-import { blitNearest, cleanAlpha, cropPixels, newImage, validateChromaKey } from "./static-art.ts";
+import { processClipFrames } from "./battle-clip-colors.ts";
+import { blitNearest, cropPixels, newImage, validateChromaKey } from "./static-art.ts";
 import { askAssetPermissionResult } from "./asset-confirmation.ts";
 import { MAX_DOWNLOAD_BYTES, readDownloadBody } from "./download-body.ts";
 
@@ -223,18 +223,7 @@ async function processVideo(
   job: Job, recipe: FrameRecipe, raw: Buffer, approved: Awaited<ReturnType<typeof processApprovedFrame>>, decoder: VideoDecoder, signal?: AbortSignal,
 ): Promise<BattleVideoProcessReceipt> {
   const { frames: decoded, tail, video, sampledFrames, tailFrame } = await decodeBattleVideo(decoder, taskPath(job, rawFile), signal);
-  const { isBackground } = validateChromaKey(BATTLE_CHROMA_KEY, recipe.palette);
-  for (const image of decoded) cleanAlpha(image, true, isBackground);
-  const candidates = clipColors(approved.keyed, decoded, recipe.palette);
-  const scale = async (colors: readonly string[]) => {
-    const frames: PngImage[] = [];
-    for (const image of decoded) frames.push(await scaleBattleFrame(image, colors, signal));
-    return frames;
-  };
-  let frames = await scale([...recipe.palette, ...candidates]);
-  const addedColors = usedClipColors(frames, candidates);
-  const palette = [...recipe.palette, ...addedColors];
-  if (addedColors.length !== candidates.length) frames = await scale(palette);
+  const { frames, addedColors, palette } = await processClipFrames(approved.keyed, decoded, recipe.palette, signal);
   const frameChecks = frames.map(frame => measureBattleFrame(frame, palette));
   if (frameChecks.some(frame => !frame.ok)) throw new Error("CHECK_FAILED");
   const closing = await processBattleFrame(tail, palette, signal);

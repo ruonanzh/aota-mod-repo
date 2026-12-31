@@ -337,7 +337,7 @@ test("battle review cards preserve the starting frame and each cumulative action
   file(`${dash}/raw.png`, raw);
   receipt(dash, "request", { references: [firstFrame], clip: "dash_forward", palette });
   file(preview + "/revised.png", raw);
-  receipt(guard, "process", { firstFrame: preview + "/revised.png", source: `${dash}/raw.png`, clip: "mitigate_forward", palette: ["#654321"] });
+  receipt(guard, "process", { firstFrame: preview + "/revised.png", source: `${dash}/raw.png`, clip: "mitigate_forward", palette: ["#654321"], addedColors: ["#14a0ff"] });
   const run = (...args) => execFileSync(process.execPath, [render, "--name", "Lamp <Keeper>", ...args],
     { cwd: root, stdio: "pipe", encoding: "utf8" }).trim();
 
@@ -356,6 +356,9 @@ test("battle review cards preserve the starting frame and each cumulative action
   const later = card(guard);
   assert.match(later, /#123456/);
   assert.match(later, /#654321/);
+  assert.doesNotMatch(earlier, /动画新增颜色/);
+  assert.equal(later.match(/Additional clip colors/g).length, 1);
+  assert.match(later, /data-clip="mitigate_forward"[\s\S]*Additional clip colors[\s\S]*#14A0FF/);
   assert.equal(later.match(/class="setup"/g).length, 2);
   assert.match(later, /data-clip="dash_forward"/);
   assert.match(later, /data-clip="mitigate_forward"/);

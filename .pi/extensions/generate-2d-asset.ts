@@ -200,6 +200,7 @@ function renderSingleBattleFrame(result: SingleBattleFrameResult): string {
   lines.push("Full-resolution action PNG before unfake.", `raw: ${result.raw}`,
     "Game-size action PNG. Use this path as source for check.", `path: ${result.path}`,
     "Comparison preview. The action is on the left and the approved starting frame is on the right.",
+    `addedColors: ${JSON.stringify(result.addedColors)}`,
     `preview: ${result.preview}`, `firstFrame: ${result.firstFrame}`, `receipt: ${result.receipt}`, `size: ${result.size.join("x")}`);
   return lines.join("\n");
 }
@@ -373,7 +374,7 @@ export default function artTool(pi: ExtensionAPI) {
       modDir: Type.Optional(Type.String()),
       name: Type.Optional(Type.String()),
       prompt: Type.Optional(Type.String()),
-      palette: Type.Optional(Type.Union([Type.String(), Type.Array(Type.String())], { description: "For static poses, single battle frames, battle videos and champion Scrolls, pass the approved champion palette. Battle videos automatically add up to four colors from the clip. For common Scrolls, omit palette." })),
+      palette: Type.Optional(Type.Union([Type.String(), Type.Array(Type.String())], { description: "For static poses, single battle frames, battle videos and champion Scrolls, pass the approved champion palette. Single battle frames and battle videos automatically add up to four colors per action. For common Scrolls, omit palette." })),
       source: Type.Optional(Type.String()),
       styleRef: Type.Optional(Type.String({ description: "For a champion concept, use the original champion ID. For a Zodiac concept, use the original ID from zodiac_portrait references." })),
       playerRef: Type.Optional(Type.String({ description: "Workspace-relative path to a JPG, JPEG, PNG or WebP player reference. The file must be at most 20 MB. Its width and height must each be at least 32 pixels. Copy chat attachments into the .preview/ directory of the bound mod first. For a static pose, pass the approved champion concept here. Omit playerRef for Upgrades, Scrolls and Zodiac Moves." })),

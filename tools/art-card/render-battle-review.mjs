@@ -73,7 +73,7 @@ for (const { folder } of jobs) {
   if (typeof reference !== "string" || !Array.isArray(record.palette)) throw new Error("INVALID_BATTLE_REVIEW_RECEIPT");
   const raw = localReceipt ? localPng(record.source) : pngAt(folder, "raw.png");
   frames.set(clip, {
-    reference, palette: normalizePalette(record.palette),
+    reference, palette: normalizePalette(record.palette), addedColors: record.addedColors ?? [],
     raw: requireSize(raw, 1200, 1020), finished: reviewFrame(pngAt(folder, "asset.png")),
   });
 }
@@ -93,10 +93,13 @@ const name = escapeCardText(values.name.trim());
 const title = pose ? tr("起始帧确认", "Starting frame approval") : tr("单帧动作验收", "Single-frame action review");
 const figure = (png, caption, sprite = false) => `<figure><div class="${sprite ? "sprite" : "image"}"><img src="${imageUri(png)}" alt="${escapeCardText(caption)}"></div><figcaption>${escapeCardText(caption)}</figcaption></figure>`;
 const referenceTitle = pose ? tr("角色设计稿", "Approved concept") : tr("已确认的起始帧 · 1200 × 1020", "Approved starting frame · 1200 × 1020");
+function swatches(colors) {
+  return colors.map((hex) => `<li><span style="background:${hex}"></span><code>${hex.toUpperCase()}</code></li>`).join("");
+}
 function renderSetup(frame) {
   const reference = localPng(frame.reference);
   if (!pose) requireSize(reference, 1200, 1020);
-  const colors = frame.palette.map((hex) => `<li><span style="background:${hex}"></span><code>${hex.toUpperCase()}</code></li>`).join("");
+  const colors = swatches(frame.palette);
   return `<section class="setup">${figure(inspectionPng(reference, 384), referenceTitle)}
 <div><h2>${tr("角色色板", "Champion palette")}</h2><ul class="colors">${colors}</ul></div></section>`;
 }
@@ -107,10 +110,13 @@ const sections = (pose ? ["idle_forward"] : SINGLE_BATTLE_CLIPS).filter(clip => 
     ? "" : renderSetup(frame);
   previous = frame;
   const heading = pose ? tr("确认这一版起始帧", "Review this starting frame") : labels[clip][zh ? 0 : 1];
+  const additional = frame.addedColors.length
+    ? `<h3>${tr("动画新增颜色", "Additional clip colors")}</h3><ul class="colors">${swatches(normalizePalette(frame.addedColors))}</ul>`
+    : "";
   return `${setup}<section class="action" data-clip="${clip}"><h2>${heading}</h2>${pose ? "" : `<p><code>${clip}</code></p>`}
 <div class="views">${figure(inspectionPng(frame.raw, 480), tr("方舟原图 · 1200 × 1020", "Ark original · 1200 × 1020"))}
 ${figure(frame.finished, pose ? tr("unfake 预览 · 80 × 68", "unfake preview · 80 × 68") : tr("unfake 成品 · 80 × 68", "unfake frame · 80 × 68"), true)}
-${figure(originalFrame(clip), tr("堡垒原版 · 同一地面原点", "Original Bastion · same ground origin"), true)}</div></section>`;
+${figure(originalFrame(clip), tr("堡垒原版 · 同一地面原点", "Original Bastion · same ground origin"), true)}</div>${additional}</section>`;
 }).join("\n");
 const [groundX, groundY] = ground;
 const html = `<!doctype html>

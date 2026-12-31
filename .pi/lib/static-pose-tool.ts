@@ -1,14 +1,15 @@
 import { realpathSync, rmdirSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { loadArkConfig } from "./ark-config-loader.ts";
 import { arkImageParameters, requestArkImage } from "./ark-image.ts";
 import type { ArkConfig } from "./ark.ts";
 import { decodePng, encodePng, readPngSize, type PngImage } from "./art-png.ts";
 import {
   ART_REPOSITORY, checkedPath, findBoundMod, getPalette, imageUri, jobPath, MAX_METADATA_BYTES,
-  MAX_REFERENCE_BYTES, modFile, portablePath, publish, readPlayerReference, readRequired, requireArtPrompt, reserveJob,
+  MAX_REFERENCE_BYTES, modFile, portablePath, publish, readChecked, readPlayerReference, readRequired, requireArtPrompt, reserveJob,
   type ArtSettingsSource, type ArtToolContext,
 } from "./art-tool-files.ts";
+import { processClipFrames } from "./battle-clip-colors.ts";
 import { loadBattleCatalog } from "./battle-art.ts";
 import { alignedBastionFrame, readBattleOriginalSheet } from "./battle-design-card.ts";
 import {
@@ -53,7 +54,7 @@ export type SingleBattleFrameResult = {
   action: "generate" | "process";
   type: "single_battle_frame";
   clip: SingleBattleClip;
-} & Outcome<PoseFiles & { firstFrame: string }>;
+} & Outcome<PoseFiles & { firstFrame: string; addedColors: string[] }>;
 
 type StaticPoseCheckParams = Pick<StaticPoseParams, "modDir" | "palette"> & { source?: string };
 type PoseCheckResult = {
@@ -66,13 +67,22 @@ type PoseCheckResult = {
 export type StaticPoseCheckResult = PoseCheckResult & { type: "static_pose" };
 export type SingleBattleFrameCheckResult = PoseCheckResult & { type: "single_battle_frame"; clip: SingleBattleClip };
 
-function checkPose(ctx: ArtToolContext, params: StaticPoseCheckParams, input: string): PoseCheckResult {
+function checkPose(ctx: ArtToolContext, params: StaticPoseCheckParams, input: string, clip?: SingleBattleClip): PoseCheckResult {
   const workspace = realpathSync(ctx.cwd);
   const mod = findBoundMod(ctx, workspace, params);
   const palette = getPalette(workspace, mod, params.palette);
   if (!palette) throw new Error("PALETTE_REQUIRED");
   const source = modFile(workspace, mod, input, ".png");
   const image = decodePng(readRequired(workspace, source));
+  const job = dirname(source);
+  if (clip && basename(source) === "asset.png" && basename(job).startsWith("single-battle-frame-")) {
+    const bytes = readChecked(workspace, join(job, "process.json"), MAX_METADATA_BYTES) ??
+      readChecked(workspace, join(job, "request.json"), MAX_METADATA_BYTES);
+    if (bytes) {
+      const record = JSON.parse(bytes.toString("utf8"));
+      if (record.clip === clip && Array.isArray(record.addedColors)) palette.push(...record.addedColors);
+    }
+  }
   const check = measureBattleFrame(image, palette);
   const result = { action: "check" as const,
     source: portablePath(workspace, source), groundOrigin: BATTLE_GROUND_ORIGIN, check };
@@ -86,7 +96,7 @@ export async function checkStaticPose(ctx: ArtToolContext, params: StaticPoseChe
 
 export async function checkSingleBattleFrame(ctx: ArtToolContext, params: SingleBattleFrameParams): Promise<SingleBattleFrameCheckResult> {
   if (!params.source) throw new Error("BATTLE_FRAME_SOURCE_REQUIRED");
-  return { ...checkPose(ctx, params, params.source), type: "single_battle_frame", clip: params.clip };
+  return { ...checkPose(ctx, params, params.source, params.clip), type: "single_battle_frame", clip: params.clip };
 }
 
 async function readStaticPoseReference() {
@@ -129,10 +139,10 @@ function fail(code: string, raw?: string): Failure {
   return { ok: false, code, raw };
 }
 
-function writeReceipt(workspace: string, path: string, data: object) {
+function writeReceipt(workspace: string, path: string, data: object, mode: "once" | "replace" = "once") {
   const bytes = Buffer.from(JSON.stringify(data, null, 2) + "\n");
   if (bytes.length > MAX_METADATA_BYTES) throw new Error("METADATA_TOO_LARGE");
-  publish(workspace, path, bytes);
+  publish(workspace, path, bytes, mode);
 }
 
 interface PoseRequest {
@@ -272,13 +282,18 @@ export async function runSingleBattleFrameTool(
 
   if (!hasBattleSourceSize(image)) return { ...base, ...fail("BATTLE_FRAME_SIZE_MISMATCH", raw) };
   try {
-    const png = await downscalePose(image, palette, signal);
+    const { frames: [frame], addedColors, palette: colors } = await processClipFrames(startingImage, [image], palette, signal);
+    if (!measureBattleFrame(frame, colors).ok) throw new Error("CHECK_FAILED");
+    const png = encodePng(frame);
     if (action === "process") {
       if (!reserveJob(workspace, job)) return { ...base, ...fail("OUTPUT_EXISTS", raw) };
-      writeReceipt(workspace, receipt, { ...base, firstFrame, source: raw, palette });
+      writeReceipt(workspace, receipt, { ...base, firstFrame, source: raw, palette, addedColors });
+    } else {
+      const request = JSON.parse(readRequired(workspace, receipt, MAX_METADATA_BYTES).toString("utf8"));
+      writeReceipt(workspace, receipt, { ...request, addedColors }, "replace");
     }
     const files = writePose(workspace, job, png, comparison, raw, receipt);
-    return { ...base, ok: true, ...files, firstFrame };
+    return { ...base, ok: true, ...files, firstFrame, addedColors };
   } catch (error) {
     return { ...base, ...fail(failureCode(error, "PROCESS_FAILED", signal), raw) };
   }

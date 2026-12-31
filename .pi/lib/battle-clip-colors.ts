@@ -1,5 +1,6 @@
 import type { PngImage } from "./art-png.ts";
-import { colorDistance, rgb } from "./static-art.ts";
+import { BATTLE_CHROMA_KEY, scaleBattleFrame } from "./champion-battle-geometry.ts";
+import { cleanAlpha, colorDistance, rgb, validateChromaKey } from "./static-art.ts";
 import type { Rgb } from "../../tools/art-portrait/outline.ts";
 
 type Bin = { red: number; green: number; blue: number; count: number };
@@ -91,4 +92,22 @@ export function usedClipColors(frames: PngImage[], candidates: string[]) {
     }
     return appearances === 1 || edges < pixels * 0.8;
   });
+}
+
+export async function processClipFrames(
+  pose: PngImage, decoded: PngImage[], base: readonly string[], signal?: AbortSignal,
+) {
+  const { isBackground } = validateChromaKey(BATTLE_CHROMA_KEY, base);
+  for (const image of decoded) cleanAlpha(image, true, isBackground);
+  const candidates = clipColors(pose, decoded, base);
+  const scale = async (colors: readonly string[]) => {
+    const frames: PngImage[] = [];
+    for (const image of decoded) frames.push(await scaleBattleFrame(image, colors, signal));
+    return frames;
+  };
+  let frames = await scale([...base, ...candidates]);
+  const addedColors = usedClipColors(frames, candidates);
+  const palette = [...base, ...addedColors];
+  if (addedColors.length !== candidates.length) frames = await scale(palette);
+  return { frames, addedColors, palette };
 }

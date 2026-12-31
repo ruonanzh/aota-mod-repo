@@ -105,7 +105,7 @@ Resume pose generation with the newly approved concept and its palette. Check th
 ## Create single-frame actions
 
 Pass the approved starting frame as `firstFrame`. The tool sends it as the only image reference.
-Keep the approved champion palette for local processing.
+Pass the approved champion palette. The tool automatically adds up to four colors from each action.
 Generate one image for each requested action.
 
 ### Build the action prompt

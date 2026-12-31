@@ -321,6 +321,9 @@ test("single battle frame: preserve the approved input and exact prompt in a one
     const firstFrame = params.modDir + "/.preview/approved.png";
     const approved = fixturePng();
     writeFileSync(join(cwd, firstFrame), approved);
+    const shield = decodePng(approved);
+    shield.rgba.fill(Buffer.from([20, 160, 255, 255]), 4 * 1200 * 400, 4 * 1200 * 415);
+    reply.png = encodePng(shield);
     const prompt = "  Raise the shield.\nKeep the pose. <palette_colors>  ";
     const input = { action: "generate", type: "single_battle_frame", clip: "mitigate_forward",
       modDir: params.modDir, name: "guard-v2", firstFrame, palette: params.palette, prompt };
@@ -364,6 +367,11 @@ test("single battle frame: preserve the approved input and exact prompt in a one
     const receipt = JSON.parse(readFileSync(join(cwd, result.details.receipt), "utf8"));
     assert.equal(receipt.clip, input.clip);
     assert.deepEqual(receipt.references, [firstFrame]);
+    assert.deepEqual(receipt.addedColors, ["#14a0ff"]);
+    assert.deepEqual(result.details.addedColors, receipt.addedColors);
+    const checked = await call({ action: "check", name: undefined, firstFrame: undefined, prompt: undefined, source: result.details.path });
+    assert.equal(checked.details.ok, true);
+    assert.match(result.content[0].text, /addedColors: \["#14a0ff"\]/);
     assert.equal(receipt.firstFrameSha256, undefined);
     assert.equal(receipt.prompt, prompt);
     assert.equal((await call()).details.code, "OUTPUT_EXISTS");
@@ -379,6 +387,9 @@ test("single battle frame: processes past full-resolution sources and keeps art 
   const action = decodePng(approved);
   for (let y = 500; y < 530; y++) {
     for (let x = 390; x < 420; x++) action.rgba.set([17, 24, 39, 255], (y * action.width + x) * 4);
+  }
+  for (let y = 450; y < 465; y++) {
+    action.rgba.fill(Buffer.from([255, 196, 36, 255]), (y * 1200 + 60) * 4, (y * 1200 + 360) * 4);
   }
   const raw = encodePng(action);
   writeFileSync(join(cwd, firstFrame), approved);
@@ -400,6 +411,10 @@ test("single battle frame: processes past full-resolution sources and keeps art 
   const receipt = JSON.parse(readFileSync(join(cwd, result.details.receipt), "utf8"));
   assert.equal(receipt.clip, "dash_forward");
   assert.equal(receipt.source, source);
+  const finished = decodePng(readFileSync(join(cwd, result.details.path)));
+  assert.equal(finished.rgba.readUInt32BE((30 * 80 + 8) * 4), 0xffc424ff);
+  assert.deepEqual(receipt.addedColors, ["#ffc424"]);
+  assert.match(result.content[0].text, /addedColors: \["#ffc424"\]/);
   assert.equal(receipt.firstFrame, firstFrame);
   const preview = decodePng(readFileSync(join(cwd, result.details.preview)));
   assert.deepEqual([preview.width, preview.height], [648, 272]);
