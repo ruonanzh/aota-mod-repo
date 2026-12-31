@@ -310,7 +310,7 @@ To resume a submitted task, use `action=check` with the original mod directory, 
 4. Reserve source frame `N - 1` for comparison with source frame zero. Export only the eight calculated indices.
 5. Normalize the entire source canvas to 1200 by 1020 with nearest-neighbor sampling.
 6. Key out magenta. Keep the same ground origin, scale and placement throughout the clip.
-7. Use unfake with the approved palette to export eight transparent 80 by 68 PNGs.
+7. The tool adds up to four colors from the clip to the approved palette. All eight frames share this palette. Unfake exports eight transparent 80 by 68 PNGs.
 8. Check the foot positions against the approved starting frame. Compare the last source frame with the first source frame.
 9. For idle and cast, compare the eighth exported frame with the first at the loop boundary.
 10. For release, identify one exported frame showing the Move's release cue. Record its zero-based index as `release_register_frame`.

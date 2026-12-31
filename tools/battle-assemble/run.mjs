@@ -96,7 +96,7 @@ async function run() {
   const output = jobPath(workspace, mod, "champion-battle-", values.out);
   const inputs = clipNames.map((clip) => readClip(mod, preview, clip));
   const firstFrames = new Set(inputs.map(input => input.firstFrame));
-  const palette = normalizePalette(inputs.flatMap(input => input.receipt.palette)).sort();
+  const palette = normalizePalette(inputs.flatMap(({ receipt }) => [...receipt.palette, ...(receipt.addedColors ?? [])])).sort();
 
   const release = inputs.find(({ clip }) => clip === "release_forward");
   const releaseRegisterFrame = releaseFrame(release);

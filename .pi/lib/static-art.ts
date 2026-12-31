@@ -88,7 +88,7 @@ export function normalizePalette(palette: readonly string[]): string[] {
   return [...new Set(palette.map(normalizeColor))];
 }
 
-function rgb(color: string): Rgb {
+export function rgb(color: string): Rgb {
   const [r, g, b] = Buffer.from(color.slice(1), "hex");
   return [r, g, b];
 }
@@ -380,7 +380,7 @@ function auditGrid(image: PngImage, [columns, rows]: ArtSize) {
   return { mixedCells, cells: columns * rows };
 }
 
-function colorDistance(a: Rgb, b: Rgb) {
+export function colorDistance(a: Rgb, b: Rgb) {
   return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
 }
 

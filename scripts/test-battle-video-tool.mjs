@@ -242,3 +242,43 @@ test("uses the saved route for a pending task and rejects a different route with
   assert.equal(mismatch.code, "TASK_REGION_MISMATCH");
   assert.equal(calls.length, requests);
 });
+
+test("a one-frame gold slash survives at one pixel thick and the saved atlas passes the base palette check", async t => {
+  const { cwd, source, params, run } = fixture(t, "process");
+  // The 240x204 fixture adds a 60x3 gold stroke to source frame 24 only.
+  copyFileSync(new URL("./fixtures/battle-video-flash.mp4", import.meta.url), join(cwd, source));
+  const result = await run({ source, prompt: undefined });
+  assert.equal(result.ok, true, result.code);
+  const gold = result.frames.map(file => {
+    const { rgba } = decodePng(readFileSync(join(cwd, file)));
+    let count = 0;
+    for (let i = 0; i < rgba.length; i += 4) {
+      if (rgba[i+3] && rgba[i] > 220 && rgba[i+1] > 150 && rgba[i+2] < 80) count++;
+    }
+    return count;
+  });
+  assert.deepEqual(gold, [0, 0, 0, 0, 20, 0, 0, 0]);
+  assert.deepEqual(result.palette, params.palette);
+  assert.equal(result.addedColors.length, 1);
+  assert.deepEqual(JSON.parse(readFileSync(join(cwd, result.receipt))).addedColors, result.addedColors);
+  const checked = await run({ action: "check", source: result.path, firstFrame: undefined, prompt: undefined });
+  assert.equal(checked.ok, true);
+  const resumed = await run({ source, prompt: undefined, releaseRegisterFrame: 4 });
+  assert.deepEqual(resumed.addedColors, result.addedColors);
+});
+
+test("the first sample can introduce a flash and the clip adds at most four distinct colors", async () => {
+  const { clipColors } = await import("../.pi/lib/battle-clip-colors.ts");
+  const blank = { width: 160, height: 24, rgba: Buffer.alloc(160 * 24 * 4) };
+  const flash = { ...blank, rgba: Buffer.from(blank.rgba) };
+  const colors = ["#ffc524", "#1ac8fd", "#00ff00", "#f01010", "#f09948"];
+  for (const [index, hex] of colors.entries()) {
+    const pixel = Buffer.from(hex.slice(1) + "ff", "hex");
+    for (let y = 1; y < 23; y++) {
+      const start = 4 * (y * blank.width + index * 30);
+      flash.rgba.fill(pixel, start, start + 4 * (27 - index));
+    }
+  }
+  assert.deepEqual(clipColors(blank, [flash, ...Array(7).fill(blank)], palette), colors.slice(0, 4));
+  assert.deepEqual(clipColors(blank, Array(8).fill(flash), palette), []);
+});

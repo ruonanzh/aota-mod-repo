@@ -298,6 +298,7 @@ test("the assembly command requires seven matching local receipts and an explici
       writeFileSync(join(workspace, atlas), tallFrames(i, 8));
       writeFileSync(join(dir, "process.json"), JSON.stringify({
         kind: "battle-video", version: 1, clip, atlas, palette, firstFrame, firstFrameSha256, fps: 8,
+        addedColors: clip === "release_forward" ? ["#ffcc11"] : undefined,
         frameSize: [80, 68], groundOrigin: [38, 50], spriteOffset: [2, -16],
       }));
     } else {
@@ -357,6 +358,7 @@ test("the assembly command requires seven matching local receipts and an explici
   const mixedReceipt = JSON.parse(readFileSync(join(mixedDir, "result.json")));
   assert.equal(mixedReceipt.firstFrame, undefined);
   assert.ok(mixedReceipt.palette.includes("#abcdef"));
+  assert.ok(mixedReceipt.palette.includes("#ffcc11"));
   const atlas = decodePng(readFileSync(join(mixedDir, "battle-atlas.png")));
   const hitSlot = manifest.clips.damage_forward.frames[0].slot;
   assert.deepEqual(cropPixels(atlas, manifest.slots[hitSlot].region).rgba, hit.rgba);

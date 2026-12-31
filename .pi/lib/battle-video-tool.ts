@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { realpathSync, rmdirSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { loadArkConfig } from "./ark-config-loader.ts";
 import type { ArkConfig } from "./ark.ts";
@@ -16,10 +16,11 @@ import {
 import {
   BATTLE_CHROMA_KEY, BATTLE_FRAME_SIZE, BATTLE_GROUND_ORIGIN, BATTLE_SOURCE_SIZE, BATTLE_SPRITE_OFFSET,
   BATTLE_VIDEO_ATLAS_SIZE, BATTLE_VIDEO_PLAYBACK_FPS, VIDEO_CLIPS, VIDEO_FRAME_COUNT,
-  hasBattleSourceSize, isBattleVideoReleaseIndex, measureBattleFrame, processBattleFrame,
+  hasBattleSourceSize, isBattleVideoReleaseIndex, measureBattleFrame, processBattleFrame, scaleBattleFrame,
 } from "./champion-battle-geometry.ts";
 import { failureCode, type ConsentDialog } from "./paid-art-job.ts";
-import { blitNearest, cropPixels, newImage, validateChromaKey } from "./static-art.ts";
+import { clipColors, usedClipColors } from "./battle-clip-colors.ts";
+import { blitNearest, cleanAlpha, cropPixels, newImage, validateChromaKey } from "./static-art.ts";
 import { askAssetPermissionResult } from "./asset-confirmation.ts";
 import { MAX_DOWNLOAD_BYTES, readDownloadBody } from "./download-body.ts";
 
@@ -61,6 +62,7 @@ type LocalInputReceipt = FrameRecipe & { sourceSha256: string };
 type LocalContext = { raw: string; sourceSha256: string };
 type FrameCheck = ReturnType<typeof measureBattleFrame>;
 export type BattleVideoProcessReceipt = FrameRecipe & LocalContext & typeof checks & {
+  addedColors?: string[];
   kind: "battle-video"; version: 1; clip: BattleVideoClip; atlas: string; preview: string; gif: string; frames: string[];
   fps: number; playbackSeconds: number; sampledFrames: number[]; tailFrame: number; tailCheck: string;
   frameChecks: FrameCheck[]; tailValidation: FrameCheck; tailVsFirst: number; tailVsApproved: number;
@@ -162,7 +164,7 @@ function restoreRecipe(job: Job, name: string, kind: string): FrameRecipe | unde
 async function processApprovedFrame(image: PngImage, palette: readonly string[], signal?: AbortSignal) {
   const approved = await processBattleFrame(image, palette, signal);
   if (!measureBattleFrame(approved, palette).ok) throw new Error("INVALID_BATTLE_VIDEO_FIRST_FRAME");
-  return approved;
+  return { keyed: image, small: approved };
 }
 
 function restoreApprovedFrame(job: Job) {
@@ -218,14 +220,24 @@ function differingPixels(a: PngImage, b: PngImage): number {
 }
 
 async function processVideo(
-  job: Job, recipe: FrameRecipe, raw: Buffer, approved: PngImage, decoder: VideoDecoder, signal?: AbortSignal,
+  job: Job, recipe: FrameRecipe, raw: Buffer, approved: Awaited<ReturnType<typeof processApprovedFrame>>, decoder: VideoDecoder, signal?: AbortSignal,
 ): Promise<BattleVideoProcessReceipt> {
   const { frames: decoded, tail, video, sampledFrames, tailFrame } = await decodeBattleVideo(decoder, taskPath(job, rawFile), signal);
-  const frames: PngImage[] = [];
-  for (const image of decoded) frames.push(await processBattleFrame(image, recipe.palette, signal));
-  const frameChecks = frames.map(frame => measureBattleFrame(frame, recipe.palette));
+  const { isBackground } = validateChromaKey(BATTLE_CHROMA_KEY, recipe.palette);
+  for (const image of decoded) cleanAlpha(image, true, isBackground);
+  const candidates = clipColors(approved.keyed, decoded, recipe.palette);
+  const scale = async (colors: readonly string[]) => {
+    const frames: PngImage[] = [];
+    for (const image of decoded) frames.push(await scaleBattleFrame(image, colors, signal));
+    return frames;
+  };
+  let frames = await scale([...recipe.palette, ...candidates]);
+  const addedColors = usedClipColors(frames, candidates);
+  const palette = [...recipe.palette, ...addedColors];
+  if (addedColors.length !== candidates.length) frames = await scale(palette);
+  const frameChecks = frames.map(frame => measureBattleFrame(frame, palette));
   if (frameChecks.some(frame => !frame.ok)) throw new Error("CHECK_FAILED");
-  const closing = await processBattleFrame(tail, recipe.palette, signal);
+  const closing = await processBattleFrame(tail, palette, signal);
   const [w] = BATTLE_FRAME_SIZE;
   const atlas = newImage(...BATTLE_VIDEO_ATLAS_SIZE);
   const paths = frameNames.map((name, i) => {
@@ -244,12 +256,12 @@ async function processVideo(
   writeBytes(job, "tail-check.png", encodePng(closing));
   const result: BattleVideoProcessReceipt = {
     kind: "battle-video", version: 1, clip: job.clip, ...checks,
-    firstFrame: recipe.firstFrame, palette: recipe.palette,
+    firstFrame: recipe.firstFrame, palette: recipe.palette, addedColors,
     atlas: taskRelative(job, "atlas.png"), preview: taskRelative(job, "preview.apng"), gif: taskRelative(job, "preview.gif"), frames: paths,
     raw: taskRelative(job, rawFile), sourceSha256: sha256(raw),
     sampledFrames, tailFrame, fps, playbackSeconds,
-    tailCheck: taskRelative(job, "tail-check.png"), frameChecks, tailValidation: measureBattleFrame(closing, recipe.palette),
-    tailVsFirst: differingPixels(closing, frames[0]), tailVsApproved: differingPixels(closing, approved),
+    tailCheck: taskRelative(job, "tail-check.png"), frameChecks, tailValidation: measureBattleFrame(closing, palette),
+    tailVsFirst: differingPixels(closing, frames[0]), tailVsApproved: differingPixels(closing, approved.small),
     sampledEndVsFirst: differingPixels(frames[VIDEO_FRAME_COUNT - 1], frames[0]),
     uniqueOutputs: new Set(frames.map(frame => sha256(frame.rgba))).size, video,
   };
@@ -375,6 +387,13 @@ export async function runBattleVideoTool(
     if (!palette) throw new Error("PALETTE_REQUIRED");
     const path = modFile(workspace, mod, params.source, ".png");
     const source = portablePath(workspace, path);
+    const jobDir = dirname(path);
+    if (basename(path) === "atlas.png" && basename(jobDir).startsWith("battle-video-")) {
+      const receipt = readJson({ workspace, mod, job: jobDir, clip }, processFile) as Partial<BattleVideoProcessReceipt> | undefined;
+      if (receipt?.atlas === source && receipt.clip === clip && Array.isArray(receipt.addedColors)) {
+        palette.push(...receipt.addedColors);
+      }
+    }
     const check = checkAtlas(decodePng(readRequired(workspace, path)), palette);
     return check.issues.length ? { ...base, ok: false, code: "CHECK_FAILED", source, check } : { ...base, ok: true, source, check };
   }
@@ -408,7 +427,7 @@ export async function runBattleVideoTool(
     if (action === "check" && !trace.taskId && !raw) return fail(request ? "VIDEO_TASK_ID_MISSING" : "MISSING_VIDEO_JOB");
 
     const findDecoder = dependencies.findDecoder ?? findVideoDecoder;
-    let approved: PngImage | undefined;
+    let approved: Awaited<ReturnType<typeof processApprovedFrame>> | undefined;
     let decoder: VideoDecoder | undefined;
     let recipe: FrameRecipe | undefined;
     if (action === "generate") {

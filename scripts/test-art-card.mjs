@@ -386,12 +386,15 @@ test("eight-frame card compares the same-slot Bastion animation and preserves a 
   assert.match(card,/Lamp &lt;Keeper&gt;/);
   assert.match(card,/Frame 5 · index 4 · source 48 · Release cue/);
   assert.match(card,/1-second playback/);
+  assert.doesNotMatch(card, /Additional clip colors/);
   assert.match(card,/Original Bastion \(matched duration\)/);
   assert.match(card,/Keep &lt;shield&gt;/);
   file("first-frame.png", readFileSync(join(root, job, "approved.png")));
   unlinkSync(join(root, job, "approved.png"));
   execFileSync(process.execPath, [render,"--job",job,"--name","Lamp <Keeper>","--lang","en","--suggestion","Keep <shield>"], {cwd:root,stdio:"pipe"});
   assert.equal(readFileSync(join(root, job, "design-card.modpage.html"), "utf8"), card);
+  const receipt = JSON.parse(readFileSync(join(root, job, "process.json")));
+  file("process.json", JSON.stringify({ ...receipt, addedColors: ["#ffc524"] }));
   for (const index of [5, 4]) {
     file("design-card.modpage.html", card + '<script id="pi-page-feedback" type="application/json">{"comments":["old note"]}</script>');
     file("release-register.json", JSON.stringify({
@@ -399,6 +402,7 @@ test("eight-frame card compares the same-slot Bastion animation and preserves a 
     }));
     execFileSync(process.execPath, [render, "--job", job, "--name", "Lamp", "--lang", "en"], { cwd: root, stdio: "pipe" });
     const updated = readFileSync(join(root, job, "design-card.modpage.html"), "utf8");
+    assert.match(updated, /Champion palette.*#123456.*Additional clip colors.*#FFC524/s);
     assert.doesNotMatch(updated, /pi-page-feedback|old note|Keep &lt;shield&gt;/);
     assert.ok(updated.includes(`Frame ${index + 1} · index ${index} · source ${index * 12} · Release cue`));
     assert.equal((updated.match(/<figcaption>[^<]*Release cue/g) ?? []).length, 1);

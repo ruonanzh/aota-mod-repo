@@ -73,6 +73,10 @@ export async function processBattleFrame(
   if (!hasBattleSourceSize(image)) throw new Error("BATTLE_FRAME_SIZE_MISMATCH");
   const { isBackground } = validateChromaKey(BATTLE_CHROMA_KEY, palette);
   cleanAlpha(image, true, isBackground);
+  return scaleBattleFrame(image, palette, signal);
+}
+
+export async function scaleBattleFrame(image: PngImage, palette: readonly string[], signal?: AbortSignal) {
   const frame = await unfakePixels(image, BATTLE_FRAME_SCALE, palette, signal);
   cleanAlpha(frame, true);
   return frame;
